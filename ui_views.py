@@ -575,6 +575,10 @@ def tab_evm(res):
     _mk("**Earned value**: track progress against the baseline built from the ticked cost lines and the schedule. "
         "Enter % complete and actual cost per work package, or upload a CSV in the same layout.")
     base = EV.baseline(res)
+    mr = EV.management_reserve(res)
+    if mr:
+        _cp(f"Planning contingency {R.money(mr)} is held outside the baseline as management reserve: it earns no value "
+            "until it is released into a work package (standard earned value practice).")
     c1, c2 = st.columns([1, 2])
     status = float(c1.number_input("Status month (months from start)", 0.0, 240.0,
                                    float(round(min(S["ntp"] + 12, S["sc"]))), step=1.0, key="ev_month"))

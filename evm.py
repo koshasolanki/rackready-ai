@@ -41,16 +41,29 @@ def windows(res) -> dict:
             "gpu": (sc, sc + 3.0), "fabric": (sc, sc + 3.0)}
 
 
+def management_reserve(res) -> float:
+    """Planning contingency in the ticked lines. It is a reserve held outside the performance measurement baseline
+    (standard earned value practice, e.g. EIA-748): it earns no value until it is moved into a work package."""
+    cl = res["design"]["cost_lines"]
+    on = any(r["key"] == "contingency" and r["included"] for r in cl["rows"])
+    return float(cl.get("carve", {}).get("contingency", 0.0)) if on else 0.0
+
+
 def baseline(res) -> pd.DataFrame:
-    """Work packages from the ticked cost lines (budget = line amount), with zero progress."""
+    """Work packages from the ticked cost lines (budget = line amount), with zero progress. The planning contingency
+    is held outside the baseline as management reserve (see management_reserve); escalation stays in, as its own
+    work package, because it is expected price growth on the works."""
     W = windows(res)
     S = res["cx"]["schedule"]
+    reserve = management_reserve(res)
     rows = []
     for r in res["design"]["cost_lines"]["rows"]:
-        if not r["included"] or r["amount"] <= 0:
+        amt = r["amount"] - (reserve if r["key"] == "contingency" else 0.0)
+        if not r["included"] or amt <= 0.5:
             continue
+        label = "Escalation (to the construction mid-point)" if r["key"] == "contingency" else r["label"]
         s, f = W.get(r["key"], (S["ntp"], S["sc"]))
-        rows.append({"Work package": r["label"], "Budget ($)": round(r["amount"]), "Planned start (month)": round(s, 1),
+        rows.append({"Work package": label, "Budget ($)": round(amt), "Planned start (month)": round(s, 1),
                      "Planned finish (month)": round(max(f, s + 0.1), 1), "% complete": 0.0, "Actual cost ($)": 0.0})
     return pd.DataFrame(rows, columns=COLUMNS)
 

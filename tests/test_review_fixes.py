@@ -129,7 +129,10 @@ def test_evm_formulas():
 
 def test_evm_baseline_and_csv_roundtrip(base):
     b = EV.baseline(base)
-    assert b["Budget ($)"].sum() == pytest.approx(base["design"]["cost_lines"]["total"], rel=1e-6)
+    # contingency is management reserve, outside the baseline (expert review, Dec 2026)
+    assert b["Budget ($)"].sum() + EV.management_reserve(base) == pytest.approx(base["design"]["cost_lines"]["total"],
+                                                                               rel=1e-6)
+    assert EV.management_reserve(base) > 0
     assert (b["Planned finish (month)"] > b["Planned start (month)"]).all()
     back = EV.read_csv(EV.example_progress(b, 30).to_csv(index=False))
     T = EV.compute(back, 30)["totals"]
