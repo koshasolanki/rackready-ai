@@ -50,16 +50,47 @@ RISK_PROBABILITY = {
 }
 DEFAULT_RISK_PROBABILITY = 0.25
 
+# Calibration (Round 7). The per-risk values above are generic workshop starting points, not sourced. They are
+# scaled by one factor so that, on the reference project (100 MW AI campus preset), the simulated chance of
+# finishing more than 3 months after the deterministic date matches published 2026 evidence: a satellite-imagery
+# study (reported 22 Apr 2026) found nearly 40% of data center projects due in 2026 likely to miss their dates by
+# more than three months, and a Feb 2026 pipeline outlook put 30-50% of 2026 large-site capacity at risk of delay.
+CAL_TARGET = 0.40          # share of projects more than CAL_THRESHOLD months late (sourced, see above)
+CAL_RANGE = (0.30, 0.50)   # published range
+CAL_THRESHOLD = 3.0        # months
+CAL_SOURCE = ("nearly 40% of data center projects due in 2026 likely to miss completion by more than 3 months "
+              "(satellite-imagery study, trade press 22 Apr 2026); 30-50% of the 2026 pipeline at risk of delay "
+              "(pipeline outlook, Feb 2026)")
+CALIBRATION = 0.232        # calibrate() on the 100 MW preset (Round 7, 2 Dec 2026); re-run it if risks change
+
 
 # Risks that move the utility power date itself (no float against the power wait)
 POWER_DATE_RISKS = {"Utility interconnection", "Transmission constraints", "Gas supply for on-site power",
                     "Bridging power availability"}
 
 
+def calibrate(res, target: float = CAL_TARGET, threshold: float = CAL_THRESHOLD) -> float:
+    """Factor k on every base probability so P(ready for IT > deterministic + threshold) = target (bisection)."""
+    global CALIBRATION
+    keep = CALIBRATION
+    lo, hi = 0.05, 4.0
+    try:
+        for _ in range(40):
+            CALIBRATION = (lo + hi) / 2
+            share = simulate(res, n=3000)["late_share"]
+            if share < target:
+                lo = CALIBRATION
+            else:
+                hi = CALIBRATION
+        return round((lo + hi) / 2, 3)
+    finally:
+        CALIBRATION = keep
+
+
 def schedule_float(res) -> float:
     """Months the design-permits-construction path can slip before it delays ready for IT."""
     S = res["cx"]["schedule"]
-    path = S["drivers"].get("Design, permits and construction", S["sc"])
+    path = (S.get("drivers") or {}).get("Design, permits and construction", S["sc"])
     return max(0.0, S["sc"] - path)
 
 
@@ -76,8 +107,13 @@ def _tri(rng, lo, mode, hi, n):
 BRIDGING_RISKS = {"Gas supply for on-site power", "Bridging power availability"}
 
 
+def _case(res) -> dict:
+    """The priced case: the greenfield design, or the future-ready fit-out (fit-out is feature-flagged off)."""
+    return res.get("design") if res.get("mode") == "greenfield" else res.get("future")
+
+
 def _bridging_planned(res) -> bool:
-    inc = (res.get("design") or {}).get("cost_lines", {}).get("include") or {}
+    inc = (_case(res) or {}).get("cost_lines", {}).get("include") or {}
     return bool(inc.get("onsite"))
 
 
@@ -85,7 +121,8 @@ def risk_rows(res) -> list[dict]:
     """Active risks with probability and delay range (editable copy for the app). Bridging-power risks are left out
     unless on-site or bridging power is ticked in the cost lines."""
     bridging = _bridging_planned(res)
-    return [{"Risk": r["category"], "Probability": RISK_PROBABILITY.get(r["category"], DEFAULT_RISK_PROBABILITY),
+    return [{"Risk": r["category"],
+             "Probability": min(0.95, CALIBRATION * RISK_PROBABILITY.get(r["category"], DEFAULT_RISK_PROBABILITY)),
              "Delay low (months)": float(r["impact_low"]),
              "Delay high (months)": float(r["impact_high"]),
              "Uses float": bool(r["phase"].startswith("Pre-construction") and r["category"] not in POWER_DATE_RISKS)}
@@ -96,7 +133,7 @@ def simulate(res, rows: list[dict] | None = None, n: int = ITERATIONS, seed: int
     rows = risk_rows(res) if rows is None else rows
     rng = np.random.default_rng(seed)
     S = res["cx"]["schedule"]
-    d = res["design"]
+    d = _case(res)
     cl = d["cost_lines"]
     i = res["inputs"]
     it_ticked = sum(r["amount"] for r in cl["rows"] if r["included"] and r["key"] in ("gpu", "fabric"))
@@ -106,7 +143,7 @@ def simulate(res, rows: list[dict] | None = None, n: int = ITERATIONS, seed: int
     cont_in = (cl.get("carve", {}).get("contingency", 0.0)
                if any(r["key"] == "contingency" and r["included"] for r in cl["rows"]) else 0.0)
     non_it -= cont_in
-    facility = d["cost"]["facility"]
+    facility = (d.get("cost") or {}).get("facility") or float(d.get("construction_cost") or non_it)
     esc = float(i.get("escalation") or 0)
     per_month = facility * TIME_COST_PCT + facility * 0.5 * esc / 12
 
@@ -128,6 +165,8 @@ def simulate(res, rows: list[dict] | None = None, n: int = ITERATIONS, seed: int
 
     def pct(x, q):
         return float(np.percentile(x, q))
+    base_p50 = pct(base_t, 50)
+    late_share = float((t - S["sc"] > CAL_THRESHOLD).mean())
 
     contrib = []
     for k, r in enumerate(rows):
@@ -141,6 +180,8 @@ def simulate(res, rows: list[dict] | None = None, n: int = ITERATIONS, seed: int
         "cost_p10": pct(cost, 10), "cost_p50": pct(cost, 50), "cost_p80": pct(cost, 80), "cost_p90": pct(cost, 90),
         "rfi_p10": pct(t, 10), "rfi_p50": pct(t, 50), "rfi_p80": pct(t, 80), "rfi_p90": pct(t, 90),
         "delay_p50": pct(delay, 50), "delay_p80": pct(delay, 80), "cost_per_month_delay": per_month,
+        "p50_gap": pct(t, 50) - S["sc"], "p50_gap_base": base_p50 - S["sc"], "p50_gap_risks": pct(t, 50) - base_p50,
+        "late_share": late_share, "calibration": CALIBRATION,
         "net_revenue_per_month": net_month, "cost_samples": cost, "rfi_samples": t, "contributions": contrib,
         "steps": [
             f"Base ready for IT: triangular({S['sc_low']:.1f}, {S['sc']:.1f}, {S['sc_high']:.1f}) months",
@@ -158,6 +199,12 @@ def simulate(res, rows: list[dict] | None = None, n: int = ITERATIONS, seed: int
             + (f" + IT lines ${it_ticked / 1e6:,.0f}M x triangular{IT_SPREAD}" if it_ticked else ""),
             f"Cost of delay per month = facility ${facility / 1e6:,.0f}M x {TIME_COST_PCT:.1%} + escalation "
             f"{esc:.1%}/yr / 12 x 50% of facility = ${per_month / 1e6:,.1f}M",
+            f"Probabilities: generic starting values x {CALIBRATION:.2f}, the factor that makes the reference 100 MW "
+            f"project finish more than {CAL_THRESHOLD:.0f} months late in {CAL_TARGET:.0%} of runs ({CAL_SOURCE})",
+            f"P50 vs the deterministic date ({S['sc']:.1f} months): +{pct(t, 50) - S['sc']:.1f} months = "
+            f"+{base_p50 - S['sc']:.1f} from the schedule range (the base spread is skewed late: shortest "
+            f"{S['sc_low']:.1f}, longest {S['sc_high']:.1f}) + {pct(t, 50) - base_p50:.1f} from risks that occur; "
+            f"{late_share:.0%} of runs finish more than {CAL_THRESHOLD:.0f} months late",
             f"{n:,} iterations, fixed seed (same inputs give the same results)",
         ],
     }

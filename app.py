@@ -19,12 +19,14 @@ import importlib as _il
 import platforms as _pl, design as _ds, buildcx as _cx, engine as _engine, report as _rep, llm as _llm, ui_common as _uic, ui_views as _uiv
 import guide as _gd, codes as _cd, costlines as _cl, procurement as _pr
 import delivery as _dv, dsx_pod as _dx, risk_mc as _mc, evm as _evm, schedule_export as _sx, sources_named as _sn
-for _m in (_pl, _ds, _dx, _dv, _gd, _cd, _cx, _cl, _engine, _mc, _evm, _sx, _sn, _pr, _rep, _llm, _uic, _uiv):
+import climate as _clm, finance as _fn
+for _m in (_clm, _fn, _pl, _ds, _dx, _dv, _gd, _cd, _cx, _cl, _engine, _mc, _evm, _sx, _sn, _pr, _rep, _llm, _uic, _uiv):
     _il.reload(_m)
 
 import buildcx as CX
 import delivery as DV
 import dsx_pod as DX
+import climate as CLM
 import engine as E
 import guide as G
 import platforms as PL
@@ -113,7 +115,7 @@ UTILITY_WAITS = {"Type the months below": None, "18 months (power already at or 
 def _on_region():
     """Location changed: months to utility power follows the region's sourced default (E.GRID_WAIT)."""
     ss = st.session_state
-    ss["w_mtp"] = int(E.region_wait(ss.get("w_region"))[0])
+    ss["w_mtp"] = int(E.region_wait(ss.get("w_region"), ss.get("w_mw"))[0])
     ss["w_wait"] = "Type the months below"
 
 
@@ -295,6 +297,12 @@ with st.sidebar:
         gp = float(st.number_input("GPU rental $/GPU-hr (0 = platform default)", 0.0, 60.0, 0.0, step=0.25,
                                    help="Contract rate for the new GPUs. Defaults sit inside public market ranges."))
         inputs["gpu_price"] = gp or None
+        inputs["gpu_rate_basis"] = st.radio(
+            "GPU rate basis (when no rate is entered)", [E.GPU_BASIS_CONTRACT, E.GPU_BASIS_ONDEMAND], 0,
+            format_func=lambda x: "3-year contract (default)" if x == E.GPU_BASIS_CONTRACT else "On-demand list price",
+            horizontal=True, key="w_gpu_basis",
+            help="One basis for every platform. Contract: 3-year reserved rates (sourced where a market exists, "
+                 "estimated by capex parity otherwise). On-demand: median list prices, optional upside case.")
         inputs["utilization"] = st.slider("Utilization", 0.3, 1.0, D["utilization"], 0.05,
                                           help="Share of hours the GPUs are sold.")
         pc = float(st.number_input("Power price $/kWh (0 = location default)", 0.0, 0.5, 0.0, step=0.005,
@@ -319,6 +327,10 @@ with st.sidebar:
             inputs["land_per_acre"] = land or None
         inputs["escalation"] = st.slider("Escalation per year", 0.0, 0.12, D["escalation"], 0.005,
                                          help="Construction cost inflation to the mid-point of construction.")
+        inputs["tax_rate"] = st.slider("Income tax rate (after-tax NPV and IRR)", 0.0, 0.40, 0.21, 0.01,
+                                       key="w_tax",
+                                       help="US federal corporate rate 21% by default; state tax not included. "
+                                            "Straight-line depreciation: non-IT 39 years, IT 5 years.")
 
     with st.expander("⚙️ Advanced: engineering, schedule, horizon", expanded=False):
         inputs["project_name"] = st.text_input("Project name", key="w_name", help="Shown on reports.")
@@ -347,7 +359,7 @@ with st.sidebar:
             inputs["months_to_power"] = int(st.number_input("Months to utility power", 6, 120, key="w_mtp",
                                                             help="Months from start until the utility can energize the site "
                                                                  "(use the utility's committed timing)."))
-            _gw, _gk, _gb = E.region_wait(inputs["region"])
+            _gw, _gk, _gb = E.region_wait(inputs["region"], inputs.get("it_mw"))
             st.caption(("Published figure for this location: " if _gk == "published" else
                         "Modelled estimate (not a utility date): " if _gk == "estimate" else
                         "No sourced figure for this location, placeholder kept: ") + f"{_gw} months. {_gb}")
@@ -405,6 +417,38 @@ with st.sidebar:
                                         step=1e4, key="w_dc_rate",
                                         help="Your own unit rate. No cost adder is assumed."))
             inputs["dc_cost_per_mw"] = dcr or None
+        st.markdown("**Climate and site checks**")
+        inputs["climate_basis"] = st.selectbox(
+            "Design weather (ASHRAE 2021)", CLM.BASES, 0, key="w_clim",
+            help="Dry-bulb used to choose dry, adiabatic or chiller-assisted heat rejection for 45 C liquid supply.")
+        c1, c2 = st.columns(2)
+        ap_ = float(c1.number_input("CDU + cooler approach (K, 0 = 9 K)", 0.0, 30.0, 0.0, step=0.5, key="w_appr",
+                                    help="4 K across the CDU + 5 K across the dry cooler by default."))
+        inputs["cooler_approach_k"] = ap_ or None
+        db_ = float(c2.number_input("Design dry-bulb (C, 0 = ASHRAE)", 0.0, 60.0, 0.0, step=0.5, key="w_db",
+                                    help="Your own design ambient; 0 uses the ASHRAE station for the location."))
+        inputs["design_drybulb_c"] = db_ or None
+        c1, c2 = st.columns(2)
+        chm = float(c1.number_input("Clear height available (m, 0 = not entered)", 0.0, 30.0, 0.0, step=0.5,
+                                    key="w_clear"))
+        inputs["clear_height_m"] = chm or None
+        sa = float(c2.number_input("Site area available (acres, 0 = not entered)", 0.0, 1e5, 0.0, step=5.0,
+                                   key="w_acres"))
+        inputs["site_acres"] = sa or None
+        c1, c2 = st.columns(2)
+        sds = float(c1.number_input("Seismic S_DS (g, 0 = not entered)", 0.0, 3.0, 0.0, step=0.05, key="w_sds",
+                                    help="Design short-period spectral acceleration from the ASCE 7 hazard tool."))
+        inputs["seismic_sds"] = sds or None
+        inputs["risk_category"] = c2.selectbox("Risk category (ASCE 7)", ["II", "III", "IV"], 0, key="w_rc")
+        c1, c2 = st.columns(2)
+        ub = int(c1.number_input("UPS modules per block (N+1 per block; 0 = 4)", 0, 16, 0, key="w_upsb",
+                                 help="Modules per paralleled UPS system. N+1 adds one spare module per block."))
+        inputs["ups_block_modules"] = ub or None
+        us_ = float(c2.number_input("MV/LV unit substation $ (0 = list-price basis)", 0.0, 5e6, 0.0, step=10_000.0,
+                                    key="w_usub",
+                                    help="3 MVA transformer + 4,000 A switchboard, equipment only. Default: midpoint "
+                                         "of 2026 list prices (about $254k)."))
+        inputs["unit_sub_price"] = us_ or None
         st.markdown("**Future-proof horizon**")
         fk = float(st.number_input("Target kW/rack (0 = horizon default)", 0.0, 2000.0, 0.0, step=10.0,
                                    help="Override the horizon's target density."))
@@ -448,10 +492,16 @@ st.markdown('<div class="rr-sub"><b>What this is:</b> a planning model that work
             unsafe_allow_html=True)
 st.markdown(f'<div class="rr-start">{G.START_HERE.replace("**Start here:**", "<b>Start here:</b>")}</div>',
             unsafe_allow_html=True)
+@st.cache_data(max_entries=32, show_spinner=False)
+def _run_cached(inp: dict):
+    """The model is deterministic, so the same inputs reuse the last result (Streamlit cache, returns a copy)."""
+    r = E.run_model(inp)
+    return r, E.summary_for_llm(r)
+
+
 try:
     with st.spinner("Calculating design, costs and schedule..."):
-        res = E.run_model(inputs)
-        payload = E.summary_for_llm(res)
+        res, payload = _run_cached(inputs)
 except Exception as e:  # clear error, never a stack trace
     st.error(f"Could not compute this case: {type(e).__name__}: {e}. Check the inputs (size above zero, "
              "density within 5-1,500 kW/rack) or reload a preset.")

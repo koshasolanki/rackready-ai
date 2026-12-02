@@ -174,9 +174,9 @@ rackready_ai/
 | Cooling | 105.6 MW / 3.517 | 30,024 tons; 90 MW to liquid, 67 CDUs (1.6 MW, N+1) |
 | Liquid flow | Q = 90 MW / (1017 x 3.93 x 10 K) | 2,252 L/s (35,691 gpm) |
 | Heat rejection | Q + compressor work | 108.2 MW |
-| Water | WUE 0.20 L/kWh (dry/adiabatic) | 140,160 m3/yr (37 M gal) |
+| Water | Adiabatic water only above 36 C: 6 h/yr at Dulles (ASHRAE 2021 monthly data); 0.148 L per kWh rejected per K | WUE 0.0001 L/kWh; about 70 m3/yr |
 | Floor | 3,500 lb on a 0.6 x 1.068 m rack | 507 psf (24.3 kPa) on the footprint |
-| Building and land | 2,600 sf per MW; 35% site coverage | 260,000 sf; 26.2 acres |
+| Building and land | 2,600 sf per MW; 35% site coverage; cooler yard 188 sf/MW | 260,000 sf; 25.4 acres |
 | MV switchgear | 80 MVA / (sqrt3 x 34.5 kV) = 1,339 A x 1.25 | 2,000 A bus per lineup (38 kV class) |
 | A/B rack check | each side carries the whole rack: 155 kW / 0.99 | 157 kVA per side; 300 A breaker |
 | Busway loading | 2,178 A / 3,000 A | 72.6% (limit 80%) |
@@ -193,6 +193,22 @@ rackready_ai/
 ![Future-ready tab: present cost of the three paths and the provisions to build in](docs/future_ready.png)
 
 ## Changelog
+
+### Round 7 (Dec 2026): the review's judgement calls, resolved with sources
+Every item is listed with its source in docs/EXPERT_REVIEW.md (Round 7) and docs/VERIFICATION.md (Round 7).
+- **GPU rates:** one basis for every platform (3-year contract per GPU package; Kyber is 144 packages). GB200 $11.90 → $5.45 (derived). Vera Rubin $9.00 → $12.54, Kyber $3.00/die → $30.68/package, ASIC $3.00 → $2.66 (capex parity with GB300). Kyber rack $21M → $41.6M (analyst, Aug 2026). Optional on-demand list toggle in Financial.
+- **Finance:** after-tax NPV from construction start, IRR (after and pre tax) and payback from construction start, with construction draws, 21% federal tax and straight-line depreciation (non-IT 39 years, IT 5 years). The headline pre-tax NPV and payback stay as before for comparison. 100 MW: IRR 9.7% after tax; after-tax NPV $474M; payback 10.3 years from construction start, which includes about 4 years of waiting for power.
+- **Climate:** ASHRAE 2021 design weather for each location picks dry, adiabatic or trim-chiller heat rejection for 45 C liquid and sets WUE. DSX check 5 uses the same data.
+- **Monte Carlo:** probabilities calibrated to 2026 evidence (about 40% of projects more than 3 months late). 100 MW P50 ready for IT 73.6 → 62.1 months; the gap to the deterministic date is explained.
+- **Grid wait:** sites under 20 MW use 2026 distribution-service ranges.
+- **One cooler-yard basis:** 188 sf/MW; 100 MW land −$2.0M.
+- **$/MW bridge:** each step from the base rate to the app's $/MW against the $17.6M/MW guide.
+- **Unit substation:** $450k → $254k, from 2026 list prices; now an input.
+- **Core and shell:** clear height, seismic design category and site-area checks.
+- **UPS:** N+1 is now one spare per paralleled block, and the block size is an input.
+- **Speed:** Streamlit cache. Python pinned to 3.12.
+- **Fit-out:** the risk run is fixed. Fit-out stays hidden.
+- New tests: tests/test_round7.py.
 
 ### Round 6 (Dec 2026): independent expert review
 The full review (10 lenses, with severity, evidence and fix for each finding) is in docs/EXPERT_REVIEW.md. Verified fixes:
@@ -225,7 +241,9 @@ The full review (10 lenses, with severity, evidence and fix for each finding) is
 - Codes, procurement and suppliers are US only. Other locations change only the cost, land and power price factors.
 - No site-specific utility or interconnection data; utility timing is one input (months to utility power).
 - Schedules are month ranges from start; real timing depends on the utility and the AHJ.
-- Risk probabilities and delay ranges are generic planning assumptions; replace them with your own.
+- Risk probabilities are generic planning values scaled to match 2026 delay evidence in aggregate; replace them with your own.
+- Climate uses ASHRAE design and monthly statistics, not hourly weather; hours above the dry-cooler limit are estimates.
+- After-tax view: federal tax only, straight-line depreciation, no terminal value.
 - The AI text can be wrong; every number comes from the engine.
 - Pod timing uses the vendor's delivery-to-first-token claim; pod size and price must come from the pod maker.
 - NVIDIA DSX POD option: whole PODs of 7 Vera Rubin NVL72 racks, a tagged cost build-up (Sourced / Estimate / Claim / Input), the POD clock after the site is ready and ten site checks. POD integration price and lead time have no public figure and must be entered.
@@ -236,7 +254,8 @@ The full review (10 lenses, with severity, evidence and fix for each finding) is
 - Site and utility inputs (load study results, interconnection timing).
 - Local cost data for more locations.
 - More GPU platforms as they are announced.
-- Risk probabilities calibrated from completed projects.
+- Risk probabilities calibrated per risk from completed projects.
+- Hourly weather files for heat rejection and PUE.
 - Nemotron answering what-if questions by calling the engine as a tool.
 
 ## Compliance

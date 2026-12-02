@@ -131,8 +131,11 @@ def test_ten_checks_pass_fail_enter():
     assert [c["#"] for c in ck] == list(range(1, 11))
     assert {c["When"] for c in ck} <= {"Must be right now", "Can add later"}
     by = {c["#"]: c for c in ck}
-    assert by[2]["Result"] == "Enter" and by[5]["Result"] == "Enter"
-    r2 = _run(dsx_soil_kpa=10.0, dsx_design_drybulb_c=40.0, dsx_approach_k=8.0, dsx_yard_m2=1e6,
+    # Round 7: check 5 defaults to ASHRAE 2021 (n=20-year extreme 39.7 C at Dulles) and the 9 K approach; dry
+    # coolers alone fail (48.7 C) but adiabatic pre-cooling holds 45 C, so it passes and says so
+    assert by[2]["Result"] == "Enter" and by[5]["Result"] == "Pass"
+    assert "adiabatic" in by[5]["Basis"] and "ASHRAE 2021" in by[5]["Basis"]
+    r2 = _run(dsx_soil_kpa=10.0, dsx_design_drybulb_c=40.0, dsx_approach_k=20.0, dsx_yard_m2=1e6,
               dsx_crane_t=500, dsx_route_t=40)
     by = {c["#"]: c for c in r2["design"]["dsx"]["checks"]}
     assert by[2]["Result"] == "Fail" and by[5]["Result"] == "Fail" and by[4]["Result"] == "Pass"
@@ -161,7 +164,9 @@ def test_no_company_names_in_dsx_outputs(kw):
 
 
 # Totals with DSX off, pinned after stacking on PR #2 (benchmark update: diesel $5.47, 13% size factor below 20 MW)
-PINNED = {"100 MW AI campus": 2367916484.34, "10 MW edge AI hall": 215066978.66}
+# Round 7: one cooler-yard basis (57 kW/m2, 188 sf/MW instead of 300 sf/MW) shrinks the land line only:
+# 100 MW -$1.97M (26.2 -> 25.4 acres), 10 MW -$0.04M.
+PINNED = {"100 MW AI campus": 2365944403.44, "10 MW edge AI hall": 215022068.74}
 
 
 @pytest.mark.parametrize("name", list(PINNED))

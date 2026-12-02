@@ -87,7 +87,7 @@ _MIX = {
 # liquid    = share of rack heat captured by liquid when D2C-cooled (vendor data where public)
 # rate/low/high = facility $ per MW IT (see module docstring); gsf_per_mw = gross building area
 # white_sf  = white-space area per rack position (rack + aisle share + CDU/row-end/circulation)
-# gpu_hr    = indicative multi-year contract rental $/GPU-hour (below on-demand list prices)
+# gpu_hr    = 3-year contract / reserved rental $ per GPU package-hour (one basis; see GPU_RATE_BASIS)
 # status    = shipping | announced (roadmap; values estimated) | estimated
 P = {
     "H100 HGX": dict(
@@ -115,7 +115,7 @@ P = {
         label="NVIDIA GB200 NVL72", status="shipping", year=2024,
         kw=120.0, kw_peak=132.0, gpus=72, it_per_rack=3_200_000, weight_lb=3_000, rack_w_m=0.6, rack_d_m=1.068,
         liquid=0.85, cdu_mw=1.6, rate=19_000_000, low=17_800_000, high=24_000_000, gsf_per_mw=2_700,
-        white_sf=30, fabric_per_mw=5_000_000, gpu_hr=11.90, mix=_MIX["GB200"],   # was 6.00; 3-yr list price (hyperscaler region), https://computemarketprice.com/contracts/ (row dated 30 Oct 2026)
+        white_sf=30, fabric_per_mw=5_000_000, gpu_hr=5.45, mix=_MIX["GB200"],   # derived 3-yr basis, see GPU_RATE_BASIS (large-cloud 3-yr list $11.90 kept as a reference)
         
         spec_note="About 120 kW typical, up to about 132 kW; about 1,360 kg (3,000 lb); about 85% to liquid."),
     "GB300 NVL72": dict(
@@ -136,7 +136,7 @@ P = {
                   "assumed the same as GB300 (600 x 1,068 mm). Peak power, price and rental rate are estimates."),
     "Kyber NVL144 (Vera Rubin Ultra)": dict(
         label="NVIDIA Kyber NVL144 rack, Vera Rubin Ultra (announced)", status="announced", year=2027,
-        kw=600.0, kw_peak=660.0, gpus=576, it_per_rack=21_000_000, weight_lb=8_000, rack_w_m=1.2, rack_d_m=1.2,
+        kw=600.0, kw_peak=660.0, gpus=144, it_per_rack=41_600_000, weight_lb=8_000, rack_w_m=1.2, rack_d_m=1.2,
         liquid=0.95, cdu_mw=1.0, rate=30_316_600, low=26_633_200, high=40_000_000, gsf_per_mw=1_400,
         white_sf=40, fabric_per_mw=8_000_000, gpu_hr=3.00, mix=_MIX["KYBER"],
         # 600 kW: NVIDIA's CEO at GTC 2025, reported 18 Mar 2025 (https://www.datacenterdynamics.com/en/news/nvidias-rubin-
@@ -145,11 +145,11 @@ P = {
         # gpus/nvidias-kyber-rack-for-rubin-ultra-slips-to-2028, re-read 1 Dec 2026); NVIDIA: "Our roadmap is intact".
         timing_note="Announced for 2H 2027; an analyst report (6 Jul 2026) says 2028, while NVIDIA says its roadmap is intact. "
                     "Plan for either date.",
-        spec_note="NVIDIA: the Kyber rack holds 144 Vera Rubin Ultra GPU packages (576 dies; GPUs counted here "
-                  "as dies, with a per-die rental rate). An analyst report "
+        spec_note="NVIDIA: the Kyber rack holds 144 Vera Rubin Ultra GPU packages (576 dies); GPUs are counted here "
+                  "as packages, with a per-package rental rate. An analyst report "
                   "(Jul 2026) says Kyber slips to 2028; NVIDIA says its roadmap is intact. Vera Rubin Ultra NVL576 now means eight MGX racks, not one Kyber rack. About 600 kW per "
-                  "rack and 800 VDC power with a sidecar (GTC 2025 figure; estimate). Rack width, weight, price and "
-                  "rental rate are estimates."),
+                  "rack and 800 VDC power with a sidecar (GTC 2025 figure; estimate). Rack price $41.6M is an analyst estimate "
+                  "(Aug 2026; earlier $21M, Jul 2026). Rack width, weight, price and rental rate are estimates."),
     "ASIC rack (estimated)": dict(
         label="Custom AI accelerator (ASIC) rack (estimated)", status="estimated", year=2025,
         kw=100.0, kw_peak=110.0, gpus=64, it_per_rack=1_600_000, weight_lb=2_800, rack_w_m=0.6, rack_d_m=1.2,
@@ -158,6 +158,43 @@ P = {
         spec_note="Accelerator-maker-specified liquid-cooled racks; the facility interface follows that spec. kW, "
                   "price and rental rate are estimates (no public per-rack spec)."),
 }
+
+# ---------------------------------------------------------------- GPU rental rate basis (one basis for all)
+# Default basis: 3-year contract / reserved $ per GPU-hour, one GPU = one GPU package.
+GB300_RACK_PER_GPU = 4_000_000 / 72
+
+
+def _parity(name: str) -> float:
+    """Capex-parity rate: GB300 3-yr rate x (this rack's $/GPU / GB300 rack's $/GPU), so payback per GPU is
+    the same as GB300 when no market price exists yet."""
+    q = P[name]
+    return round(P["GB300 NVL72"]["gpu_hr"] * (q["it_per_rack"] / q["gpus"]) / GB300_RACK_PER_GPU, 2)
+
+
+for _n in ("Vera Rubin NVL72", "Kyber NVL144 (Vera Rubin Ultra)", "ASIC rack (estimated)"):
+    P[_n]["gpu_hr"] = _parity(_n)
+
+# GB300 on-demand / contract ratio, used to scale platforms with no on-demand market (labelled estimate)
+_OD_RATIO = 16.58 / 5.90
+GPU_RATE_BASIS = {
+    "H100 HGX": ("Sourced", "3-yr commitment low, public GPU price tracker (Dec 2026)", 4.59),
+    "H200 HGX": ("Sourced", "3-yr commitment low, public GPU price tracker (Dec 2026)", 5.99),
+    "B200 HGX": ("Sourced", "3-yr commitment low, public GPU price tracker (Dec 2026)", 8.50),
+    "GB200 NVL72": ("Estimate (derived)", "GB300 3-yr midpoint x one seller's reserved GB200/GB300 ratio "
+                    "(3.425/3.70); large-cloud 3-yr list $11.90 is the high reference", 16.00),
+    "GB300 NVL72": ("Sourced", "midpoint of 3-yr list prices $4.62-7.15 from three sellers (contract price tracker, Oct 2026)", 16.58),
+    "Vera Rubin NVL72": ("Estimate (capex parity)", "GB300 rate x rack $/GPU ratio; no market price yet", None),
+    "Kyber NVL144 (Vera Rubin Ultra)": ("Estimate (capex parity)", "GB300 rate x rack $/GPU ratio, per GPU "
+                                        "package (not per die); no market price yet", None),
+    "ASIC rack (estimated)": ("Estimate (capex parity)", "GB300 rate x rack $/GPU ratio; no public price", None),
+}
+for _n, (_lab, _src, _od) in GPU_RATE_BASIS.items():
+    P[_n]["gpu_hr_label"] = _lab
+    P[_n]["gpu_hr_source"] = _src
+    P[_n]["gpu_hr_ondemand"] = _od if _od is not None else round(P[_n]["gpu_hr"] * _OD_RATIO, 2)
+    P[_n]["gpu_hr_ondemand_label"] = ("Sourced (median on-demand, public GPU price tracker, Dec 2026)" if _od is not None
+                                      else "Estimate (contract rate x GB300 on-demand/contract ratio)")
+
 for _k, _v in P.items():
     _v["name"] = _k
     _v["mix"] = _mix(_v["mix"])
@@ -183,6 +220,10 @@ UNIT_PRICES = {
     "generator_3mw": 3_500_000, "generator_multiplier_n2": 1.15, "generator_multiplier_2n": 1.30,
     "ups_module_1mw": 600_000, "ups_multiplier_2n": 1.20, "cdu_skid": 1_050_000,
     "soft_on_change": 0.13,
+    # MV/LV unit substation = 3,000 kVA pad-mount transformer + 4,000 A 480 V main switchboard, equipment only
+    # (installation not included). Midpoints of new-equipment list prices read 2 Dec 2026: transformer
+    # $79,051-$138,775 (three sellers), switchboard $138,612-$152,473 (three sellers). Was a flat $450,000.
+    "unit_sub_3mva": (79_051 + 138_775) / 2 + (138_612 + 152_473) / 2,
 }
 GC_AND_CONTINGENCY_DIVISOR = 1.13       # rate includes ~9% GC + 4% contingency on hard cost
 BASE_CONTINGENCY = 0.04

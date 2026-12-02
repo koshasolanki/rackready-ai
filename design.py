@@ -56,7 +56,10 @@ DEFAULTS = {
     "gen_mw": 3.0,              # standby generator rating (data-centre continuous)
     "gen_group": 8,             # N+1 = one spare per group of up to 8 running sets
     "ups_module_mw": 1.0,
-    "ups_group": 4,             # N+1 = one spare per group of up to 4 modules
+    "ups_group": 4,             # modules per paralleled UPS system (block); N+1 = one spare module per system.
+                                # Parallel redundant N+1: spare capacity >= one module per paralleled system (UPS
+                                # maker's configuration white paper); the paralleling limit is maker-specific, so
+                                # 4 modules per block is an assumption you can change (Advanced: UPS block size).
     "cdu_group": 6,             # N+1 = one spare CDU per group of up to 6
     "battery_min": 5.0,         # minutes at full UPS load (assumption; no universal value)
     "battery_dis_eff": 0.96,
@@ -72,7 +75,9 @@ DEFAULTS = {
     "aisle_m": 1.2,             # aisle depth attributed to each rack (half cold + half hot aisle)
     "stories": 1,
     "site_coverage": 0.35,      # building + yards as share of site (setbacks, roads, stormwater)
-    "yard_sf_per_gen": 1_200, "yard_sf_per_mva": 300, "yard_sf_per_mw_reject": 300,
+    "yard_sf_per_gen": 1_200, "yard_sf_per_mva": 300,
+    # heat-rejection plot: one basis for every design and the DSX check (cooler maker's 57 kW of rejection per m2)
+    "yard_m2_per_mw_reject": 1000 / 57, "yard_sf_per_mw_reject": 1000 / 57 * 10.7639,
     "floor_rating_psf": 250,    # TIA-942 recommended computer-room floor loading (12 kPa)
     # MV distribution
     "mv_kv_onsite": 34.5,       # on-site substation secondary (35 kV class, 38 kV switchgear)
@@ -274,7 +279,8 @@ def design(*, racks: float, kw: float, kw_peak: float, cooling: str, liquid: flo
     c.add("ups_modules", S, "UPS modules", f"N = ceil(P_UPS / {p['ups_module_mw']:.1f} MW) + spares",
           f"ceil({ups_load / 1000:,.1f} / {p['ups_module_mw']:.1f}) = {u_run}; +{u_sp} ({resilience})",
           u_run + u_sp, "units", f"{p['ups_module_mw'] * 1000:,.0f} kW each",
-          note=f"N+1 = one spare per group of up to {p['ups_group']} modules.")
+          note=f"N+1 = one spare module per paralleled UPS system of up to {p['ups_group']} modules "
+               "(block size is an input; the paralleling limit is maker-specific).")
     c.v["ups_run"] = u_run
     c.add("battery_kwh", S, "Battery energy (nameplate)", "E = P_UPS x t / eta_discharge / ageing",
           f"{fmt(ups_load)} kW x {p['battery_min']:.0f}/60 h / {p['battery_dis_eff']:.2f} / {p['battery_ageing']:.2f}",
@@ -407,9 +413,14 @@ def design(*, racks: float, kw: float, kw_peak: float, cooling: str, liquid: flo
     # ---------------------------------------------------------------- 6. water
     S = "6. Water use"
     if is_d2c:
-        wue = c.add("wue", S, "Water use effectiveness (WUE)", "assumed for dry/adiabatic coolers",
-                    "spray only on hot hours", p["wue_dry"], "L/kWh",
-                    note="Closed liquid loops circulate; they do not consume water.")
+        wn = p.get("wue_note")
+        wue = c.add("wue", S, "Water use effectiveness (WUE)",
+                    ("adiabatic water = reject/IT x 0.148 L per kWh per K x K-hours above the dry limit / 8,760"
+                     if wn else "assumed for dry/adiabatic coolers"),
+                    wn or "spray only on hot hours", p["wue_dry"], "L/kWh",
+                    note="Closed liquid loops circulate; they do not consume water."
+                         + (" Location estimate from ASHRAE 2021 monthly statistics; pad bleed-off not included."
+                            if wn else ""))
         c.v["evap_m3h"] = 0.0
     else:
         evap = q_rej / p["h_fg"]                      # kg/s
