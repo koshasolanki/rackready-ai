@@ -2,13 +2,13 @@
 
 [![tests](https://github.com/koshasolanki/rackready-ai/actions/workflows/tests.yml/badge.svg)](https://github.com/koshasolanki/rackready-ai/actions/workflows/tests.yml)
 
-**Design, price and schedule an AI data center in seconds, from today's 135 kW GB300 racks to tomorrow's 600 kW.**
+**Design, price and schedule an AI data center in seconds, from today's 227 kW Vera Rubin racks to tomorrow's 600 kW Kyber racks.**
 
 Built by a data center construction cost professional to solve a problem they face at work.
 
 **Live app:** https://rackready-ai.streamlit.app · Built for the **Nebius x NVIDIA Global AI Hackathon** (2026)
 
-![RackReady AI first screen: total cost, cost per MW, payback, ready-for-IT months and the verdict](docs/hero.png)
+![RackReady AI first screen: total cost, cost per MW, ready-to-run month and the share earned back in a 3-year contract](docs/hero.png)
 
 ## What it does
 
@@ -18,12 +18,12 @@ level and a future-proof horizon. In seconds you get:
 | Tab | What you get |
 |---|---|
 | 💰 Costs | 13 end-to-end cost lines with **Include in total** tick boxes; every total everywhere is the sum of the ticked lines |
-| 🔮 Future-ready | Retrofit later vs provisions now vs full future build for 5, 10 or 15 years (230, 600, 1,000 kW/rack), the provisions to build in, and a core-and-shell pass/fail check (floor load, slab, clear height, reserved CDU space, spare transformer capacity) against Vera Rubin NVL72 and Kyber NVL144 racks |
+| 🔮 Future-ready | For 5, 10 or 15 years (230, 600, 1,000 kW/rack): the provisions to build in (path costs Under research: no published price for those racks), and a core-and-shell pass/fail check (floor load, slab, clear height, reserved CDU space, spare transformer capacity) against Vera Rubin NVL72 and Kyber NVL144 racks |
 | 📐 Design calculations | Power architecture choice (AC, rack-level 800 VDC or hall-level 800 VDC) with rack currents; power, cooling, fire, water, stormwater, network, floor and land, step by step with formula, inputs and code basis |
-| 🗓️ Schedule & risks | Gantt in months from start, phased delivery for large campuses (a ready-for-IT range per phase), what sets the finish, stick-built vs factory-integrated pods (prepared-site clock, pod delivery-to-first-token clock and a site-readiness check), when to order each long-lead item (large transformers planned at 162 weeks), auto-enabled risk register, Monte Carlo P50 and P80 cost and ready-for-IT, how to avoid delays, MS Project XML and XER schedule export |
+| 🗓️ Schedule & risks | Gantt in months from start, phased delivery for large campuses (a ready-for-IT range per phase), what sets the finish, stick-built vs factory-integrated pods (prepared-site clock, pod delivery-to-first-token clock and a site-readiness check), when to order each long-lead item (large transformers planned at 162 weeks), auto-enabled risk register, a risk simulation (likely and cautious cost and date) once you enter your own probabilities, how to avoid delays, MS Project XML and XER schedule export |
 | 📜 Codes & procurement | Latest US code editions, a confirm-locally checklist, US long-lead procurement and verified suppliers (alphabetical) |
 | 🏗️ Build & commission | L1-L5 commissioning, the liquid-loop hard stop, load banks, IST scenarios, handoffs, QA checklists |
-| 📈 Operations & ROI | Opex, revenue, NPV, payback, cumulative cash flow and a sensitivity (tornado) chart |
+| 📈 Operations & ROI | Published operating costs, rental and token revenue, the share of the full cost earned back in a 3-year contract, the price needed to earn it all back, and what moves it most. Payback and value over 10 years are Under research |
 | 📊 Earned value | Baseline from the ticked cost lines and the schedule; enter or upload progress to get PV, EV, AC, SPI, CPI and EAC |
 | 📚 Assumptions & sources | Benchmark checks, main assumptions, stage gates, spec quick reference, platforms and sources |
 
@@ -33,10 +33,18 @@ full Markdown report, CSV tables and an Excel file with every table.
 
 **Preset results** (default ticks; early budget estimate ±30–50%, 2026 US dollars):
 
-| Preset | Design | Total | Per MW IT | Every line ticked | Payback | Ready for IT | Verdict |
-|---|---|---|---|---|---|---|---|
-| 100 MW AI campus | GB300 NVL72, 741 racks, D2C, PUE 1.20 | $2.37B | $23.7M | $6.12B | 3.9 years | about 59–62 months from start (54-month N. Virginia utility wait) | Build today + future-ready provisions |
-| 10 MW edge AI hall | H200 HGX, 239 racks, rear-door hybrid, PUE 1.35 | $215.1M | $21.5M | $588.6M | 3.2 years | about 25–38 months from start | Build today + future-ready provisions |
+| Preset | Design | Total | Per MW IT | Every line ticked | Earned back in a 3-year contract | Ready for IT |
+|---|---|---|---|---|---|---|
+| 100 MW AI campus | Vera Rubin NVL72, 441 racks, direct-to-chip liquid | $2.40B | $24.0M | $6.68B | 75% of the full cost at $7.35/GPU-hr; all of it at about $9.58 | about 59–62 months from start (54-month N. Virginia utility wait) |
+| 10 MW edge AI hall | Vera Rubin NVL72, 45 racks, direct-to-chip liquid | $238.8M | $23.9M | $673.3M | 77% at $7.35/GPU-hr; all of it at about $9.42 | about 39–40 months from start |
+
+Vera Rubin numbers use the median of two published 3-year pre-order prices ($7.25 and $7.45 per GPU-hour, read 2 Dec
+2026) and a $7.85M rack plus $1.2M networking (analyst estimates as reported). For comparison GB300 NVL72 at the
+published $5.10 median earns back 97% in a 3-year contract. Operating costs are Epoch AI's published per-MW figures and
+overhead is CoreWeave's 15.5% of revenue. Payback and value over 10 years, future-ready path costs, owner costs and the
+risk simulation's placeholder probabilities are shown as "Under research". Cost per MW is reconciled step by step with Bernstein ($19.2M per MW of rack load) and the 2026 Data Center Development Cost Guide ($17.6M) in docs/VERIFICATION.md section 0. Anything without a verified figure (Kyber, ASIC racks, the Vera Rubin
+token view, default DSX POD pricing) shows "In development" and is left out of totals and headlines. Sources last
+checked 2 December 2026; see [docs/VERIFICATION.md](docs/VERIFICATION.md) section 0. The DSX POD information still needed is listed in [docs/DSX_POD_DATA_REQUEST.md](docs/DSX_POD_DATA_REQUEST.md).
 
 ## Try it
 
@@ -60,15 +68,16 @@ export NEBIUS_API_KEY="your-key-here"
 
 streamlit run app.py
 ```
-The app opens at http://localhost:8501. You can also paste a key into **🤖 AI narrative settings** in the sidebar.
+The app opens at http://localhost:8501. The key is server-side only: the app has no key, URL or model fields.
 Get a key from Nebius Token Factory: **API keys → Create API key**.
 
-The key is looked up in this order: env `NEBIUS_API_KEY`, then `st.secrets["NEBIUS_API_KEY"]`, then the sidebar field.
+The key is looked up in this order: env `NEBIUS_API_KEY`, then `st.secrets["NEBIUS_API_KEY"]`.
 Never commit `.streamlit/secrets.toml`; it is in `.gitignore`.
 
 **Switch endpoint or model**
-- **Sidebar → 🤖 AI narrative settings**: edit *Base URL* and pick a model, or choose *Custom...* and type any model id.
-- Or set env vars before launching:
+- Visitors cannot change the endpoint, model or key: there are no such fields in the public app. The endpoint is
+  `NEBIUS_BASE_URL` (or the default) and the model `NEBIUS_MODEL` (or the default), limited to the suggested list.
+- Set env vars before launching:
   ```bash
   export NEBIUS_BASE_URL="https://api.tokenfactory.nebius.com/v1/"
   export NEBIUS_MODEL="nvidia/Nemotron-3-Ultra-550b-a55b"
@@ -193,6 +202,12 @@ rackready_ai/
 ![Future-ready tab: present cost of the three paths and the provisions to build in](docs/future_ready.png)
 
 ## Changelog
+
+### Round 7 (Dec 2026): contingency 15%, one GPU rate basis, PR #3 merged in
+- **Default contingency 15% (was 8%).** The cost-engineering profession's risk-analysis guide gives 20%, 15% and 10% as simple example contingencies for early, feasibility and budget-stage estimates, and ties a +50/-30% accuracy range to about 25% (sources and links in docs/VERIFICATION.md). 15% is a planning assumption at the low end; the Monte Carlo tab still replaces it rather than adding to it.
+- **One rental-rate basis for every GPU:** the median 3-year reserved price across providers on one public tracker (AM Compute, updated Dec 1, 2026): H100 $2.24, H200 $2.37, B200 $3.98, GB300 $5.10. GB200 ($4.73), Vera Rubin ($10.84), Kyber ($3.35 per die) and the ASIC rack ($2.29) have no 3-year price there and are labelled estimates with the derivation shown. The older GB200 no longer out-earns GB300.
+- **Headline changes:** 100 MW total $2.37B → $2.50B ($23.7M → $25.0M per MW), NPV from ready for IT $2.47B → $838M, from today $1.25B → $109M, payback 3.8 → 6.5 years. 10 MW total $215.1M → $227.5M, NPV $413M → −$203M, no payback within the 10-year analysis period: H200 3-year rates ($2.37) do not cover a new 10 MW build. Most of the swing is the GPU rate, not the contingency.
+- Build early and wait for power stays the default; the later-start alternative's extra escalation (now about $328M at 100 MW, was $309M at 8% contingency) is shown, not added.
 
 ### Round 6 (Dec 2026): independent expert review
 The full review (10 lenses, with severity, evidence and fix for each finding) is in docs/EXPERT_REVIEW.md. Verified fixes:

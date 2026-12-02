@@ -69,6 +69,7 @@ def test_app_dsx_complete_inputs_every_tab():
     app = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app.py")
     at = AppTest.from_file(app, default_timeout=180).run()
     at.sidebar.selectbox(key="w_delivery").set_value(DX.DSX).run()
+    at.checkbox(key="w_dsx_have_quote").check().run()        # quote fields are optional and hidden by default
     at.number_input(key="w_dsx_int").set_value(2_000_000.0).run()
     at.number_input(key="w_dsx_lead").set_value(40.0).run()
     assert not at.exception, [e.message for e in at.exception]

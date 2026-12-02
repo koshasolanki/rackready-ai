@@ -38,7 +38,7 @@ def test_monte_carlo_counts_contingency_once():
 def test_deterministic_total_has_one_contingency():
     r = _res(P100)
     a = r["design"]["cost_lines"]["total"]
-    b = _res(P100, contingency=0.14)["design"]["cost_lines"]["total"]
+    b = _res(P100, contingency=0.20)["design"]["cost_lines"]["total"]
     assert b > a  # contingency still moves the deterministic estimate, once
 
 

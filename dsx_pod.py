@@ -69,19 +69,21 @@ STRUCTURE_DIVS = ("03", "04", "05", "06", "07", "08", "09", "10-12", "14")   # b
 
 # (item, value, tag, basis/method)
 FACTS = [
-    ("Racks per POD", "7 (504 GPUs)", "Sourced", "NVIDIA keynote, Oct 2026"),
-    ("POD mass", "28,000 kg", "Sourced", "NVIDIA figure in business press, Oct 2026"),
+    ("Racks per POD", "7 Vera Rubin NVL72 racks (504 GPUs, 252 CPUs)", "Sourced",
+     "NVIDIA, GTC Berlin, 21 Oct 2026 (as reported by CNBC, The New Stack and The Register the same day)"),
+    ("POD mass", "about 28,000 kg (about 62,000 lb)", "Sourced", "NVIDIA, as reported by CNBC, 21 Oct 2026"),
+    ("First PODs", "early 2027", "Sourced", "NVIDIA, as reported by The Register, 21 Oct 2026"),
     ("POD footprint", f"{POD_L_M} x {POD_W_M} m", "Estimate", "ISO 40 ft container assumed; not published"),
     ("Install, delivery to running", "14 days", "Claim", "NVIDIA \"as little as 14 days\" on a prepared site"),
     ("Coolant supply", "45 C warm water", "Sourced", "NVIDIA DSX design"),
     ("POD power input", "800 VDC", "Sourced", "NVIDIA 800 VDC architecture"),
     ("Rack power", "227 kW (Vera Rubin NVL72)", "Sourced", "NVIDIA reference architecture"),
-    ("Rack price (GPUs and rack)", "$8.5M used; public range $7.8-9.1M", "Sourced",
-     "Two investment-bank estimates, May and Jun 2026; RackReady's platform price sits inside the range"),
-    ("POD factory integration, container, in-POD power and piping", "No public price", "Input",
-     "Required: enter the POD maker's quote. Blank = excluded and the cost is Incomplete"),
+    ("Rack price (GPUs and rack, without the scale-out network)", "$7.85M", "Sourced",
+     "Two investment-bank estimates: $7.8M (May 2026) and $9.1M including $1.2M of networking (Jun 2026)"),
+    ("POD factory integration, container, in-POD power and piping", "No public price", "Assumption",
+     "Default: the same cost as the site scope the POD replaces (no public pricing yet)"),
     ("POD all-in price (racks + integration)", "Optional", "Input", "Replaces racks + integration when entered"),
-    ("POD lead time", "No public figure", "Input", "Required for the POD clock; blank = not checked"),
+    ("POD lead time", "No public figure", "Input", "No public lead time yet; the POD clock is in development"),
     ("800 VDC rectifier power center, net", f"${DC_NET[CONV_RPC]/1e3:,.0f}k/MW IT", "Estimate",
      "$900k/MW delivered (midpoint of $600-1,200/kW, market report Oct 2026) minus RackReady's $600k/MW UPS"),
     ("800 VDC solid-state transformer, net", f"${DC_NET[CONV_SST]/1e3:,.0f}k/MW IT", "Estimate",
@@ -105,9 +107,32 @@ FACTS = [
      "The container replaces the white space; grey space (power, mechanical) is still built"),
     ("Network fabric", "RackReady platform default", "Sourced",
      "Cross-check: about $1.2M/rack networking (investment-bank estimate, Jun 2026)"),
-    ("CDUs and rack manifolds", "Kept in the racks line", "Estimate",
-     "Unknown whether the POD includes them; kept (conservative). Remove if the quote includes them"),
+    ("Coolant distribution units", "Site scope (kept in the facility cost)", "Estimate",
+     "NVIDIA does not say where they sit; a power-equipment maker's DSX-ready 10-20 MW modular reference design "
+     "(2026) puts liquid-to-liquid units in the facility, so they stay in the site scope"),
 ]
+
+# What a DSX POD includes and what the site still provides (NVIDIA DSX POD technical blog and press release,
+# 21 Oct 2026; NVIDIA DSX POD product page). Items marked Included in POD are removed from the site cost.
+SCOPE = [
+    ("Seven Vera Rubin NVL72 racks with their power shelves and in-rack cold plates", "Included in POD", "Sourced"),
+    ("Rack-to-rack networking and cabling, installed and tested", "Included in POD", "Sourced"),
+    ("800-volt DC input, protection, distribution, grounding and rack connections", "Included in POD", "Sourced"),
+    ("Controls, sensors and telemetry inside the POD", "Included in POD", "Sourced"),
+    ("Internal liquid loop: manifolds, isolation valves, instruments, leak detection (flushed and pressure-tested)",
+     "Included in POD", "Sourced"),
+    ("Container structure: the building shell for the racks", "Included in POD", "Sourced"),
+    ("Fire detection and suppression inside the POD", "In development", "Not stated by NVIDIA; kept in the site cost"),
+    ("Pads and foundations, crane and delivery route", "Site provides", "Sourced"),
+    ("Power generation and conversion to 800-volt DC upstream of the POD", "Site provides", "Sourced"),
+    ("Facility water and heat rejection (dry coolers in the yard, not on the POD)", "Site provides", "Sourced"),
+    ("Coolant distribution units", "Site provides", "Estimate (not stated by NVIDIA)"),
+    ("External network fiber, storage and service containers", "Site provides", "Sourced"),
+    ("Final commissioning of the complete loop under load", "Site provides", "Sourced"),
+]
+SCOPE_SOURCE = ("NVIDIA DSX POD technical blog, 21 Oct 2026 "
+                "(https://developer.nvidia.com/blog/achieve-productive-ai-capacity-faster-and-more-predictably-with-"
+                "nvidia-dsx-pod/); NVIDIA DSX POD page (https://www.nvidia.com/en-us/data-center/products/dsx/pod/)")
 
 
 def active(i: dict) -> bool:
@@ -166,16 +191,50 @@ def cost_changes(i: dict, p: dict, it_mw: float, design: dict, div: dict) -> tup
     n, _ = pods_for(i, p, it_mw)
     rows, ch = [], []
 
-    def add(name, code, amt, tag, method):
+    def add(name, code, amt, tag, method, moved=False):
         ch.append((f"DSX POD: {name}", code, amt))
-        rows.append({"Component": name, "Division": code, "Amount": amt, "Tag": tag, "Method": method})
+        rows.append({"Component": name, "Division": code, "Amount": amt, "Tag": tag, "Method": method,
+                     "Moved": moved})
 
-    # 1. building shell the container replaces
+    # 1. scope that moves into the POD (NVIDIA DSX POD technical blog, 21 Oct 2026): the container replaces the
+    #    white-space building; in-POD power distribution, rack connections, grounding and controls; in-POD liquid
+    #    plumbing (manifolds, isolation, instrumentation, leak detection); rack-to-rack cabling. Each is removed
+    #    from the site scope and added to the POD integration price, so nothing is counted twice.
+    import engine as E   # noqa: PLC0415 (trade rates live in the engine)
+    T = E.FITOUT_RATES
+    rpp = int(i.get("dsx_racks_per_pod") or RACKS_PER_POD)
+    pod_racks = n * rpp
+    pod_kw = pod_racks * p["kw"]
     gross = max(float(v.get("gross_sf") or 0), 1.0)
     white = min(float(v.get("white_sf") or 0) / gross, 1.0)
     shell = sum(a for k, a in div.items() if k.split(" ")[0] in STRUCTURE_DIVS)
-    add("building shell not needed for the white space", "03", -shell * white, "Estimate",
-        f"Div 03-14 ${shell / 1e6:,.1f}M x white-space share {white:.1%} of gross area")
+    add("building shell not needed for the white space", "03", -shell * white, "Included in POD",
+        f"Divisions 03-14 ${shell / 1e6:,.1f}M x white-space share {white:.1%} of gross area", True)
+    add("row power distribution to the racks (busway, tap-offs)", "26", -T["electrical_per_kw"]["Busway, PDUs & RPPs"]
+        * pod_kw, "Included in POD", f"{pod_kw / 1000:,.1f} MW x ${T['electrical_per_kw']['Busway, PDUs & RPPs']}/kW "
+        "(RackReady trade rate): the POD carries 800-volt DC distribution, protection and rack connections", True)
+    man = T["manifold_per_rack"][E.D2C] * pod_racks
+    add("row manifolds, valves and leak detection to each rack", "23", -man, "Included in POD",
+        f"{pod_racks:,} racks x ${T["manifold_per_rack"][E.D2C]:,.0f} (RackReady trade rate): the POD's internal "
+        "loop is piped, flushed and pressure-tested at the factory", True)
+    cab = (T["cabling_per_rack"] + T["cabling_per_gpu"] * p["gpus"]) * pod_racks
+    add("rack-to-rack network and power cabling", "27", -cab, "Included in POD",
+        f"{pod_racks:,} racks x (${T['cabling_per_rack']:,.0f} + {p['gpus']} GPUs x ${T['cabling_per_gpu']}) "
+        "(RackReady trade rate): cabled and tested in the factory; site backbone fiber stays", True)
+    # Fire protection stays in the site cost: NVIDIA does not say what detection and suppression the POD carries.
+    # 1b. POD factory integration: the scope above is not free, it is built in the factory instead (Division 13,
+    #     prefabricated modules). Your quote replaces it; an all-in POD price covers it in the IT line.
+    moved_total = -sum(r["Amount"] for r in rows if r.get("Moved"))
+    integ_user = _f(i, "dsx_integration_per_pod")
+    if _f(i, "dsx_price_per_pod") or _f(i, "dsx_price_per_mw"):
+        rows.append({"Component": "POD factory integration", "Division": "13", "Amount": 0.0, "Tag": "Input",
+                     "Method": "Inside your all-in POD price (IT line)", "Moved": False})
+    elif integ_user:
+        add("POD factory integration (your quote)", "13", n * integ_user, "Input", f"{n:,} x ${integ_user:,.0f}")
+    elif assume_defaults(i):
+        add("POD factory integration: the scope above, built in the factory", "13", moved_total, "Assumption",
+            f"{n:,} PODs x ${moved_total / max(n, 1):,.0f}: no public POD price, so the factory is assumed to cost "
+            "the same as the site work it replaces (no public pricing yet)")
     # 2. POD pads
     cy = (POD_L_M + 2 * PAD_OVERHANG_M) * (POD_W_M + 2 * PAD_OVERHANG_M) * PAD_THICK_M * CY_PER_M3
     rate = _f(i, "dsx_pad_per_cy", PAD_PER_CY)
@@ -210,8 +269,16 @@ def cost_changes(i: dict, p: dict, it_mw: float, design: dict, div: dict) -> tup
     return ch, rows
 
 
-def it_hardware(i: dict, p: dict, sz: dict) -> dict:
-    """GPU racks + POD integration (IT line, not location-adjusted). All-in price overrides the build-up."""
+def assume_defaults(i: dict) -> bool:
+    """True (default): use labelled defaults for the POD integration price and lead time so results show at once."""
+    v = i.get("dsx_assume_defaults")
+    return True if v is None else bool(v)
+
+
+def it_hardware(i: dict, p: dict, sz: dict, shell_credit_per_pod: float | None = None) -> dict:
+    """GPU racks for the IT line (not location-adjusted). An all-in POD price replaces the build-up. POD factory
+    integration is reported here for information but costed in the facility (Division 13): either the user's quote or,
+    with defaults on, an ASSUMED price equal to the site scope the POD replaces (no public POD price exists)."""
     n = sz["pods"]
     racks = n * sz["racks_per_pod"] * p["it_per_rack"]
     pp, pmw, integ = _f(i, "dsx_price_per_pod"), _f(i, "dsx_price_per_mw"), _f(i, "dsx_integration_per_pod")
@@ -221,11 +288,18 @@ def it_hardware(i: dict, p: dict, sz: dict) -> dict:
     if pmw:
         return {"total": pmw * sz["it_mw"], "racks": None, "integration": None,
                 "basis": f"${pmw:,.0f}/MW x {sz['it_mw']:,.1f} MW (your price)", "complete": True, "tag": "Input"}
-    it = racks + (n * integ if integ else 0.0)
-    return {"total": it, "racks": racks, "integration": n * integ if integ else None,
+    if not integ and assume_defaults(i) and shell_credit_per_pod and shell_credit_per_pod > 0:
+        a = float(shell_credit_per_pod)
+        return {"total": racks, "racks": racks, "integration": n * a, "assumed": True,
+                "basis": (f"{n * sz['racks_per_pod']:,} racks x ${p['it_per_rack']:,.0f}; POD factory integration "
+                          f"{n:,} x ${a:,.0f} sits in the facility cost (Assumption: the same cost as the site work it "
+                          "replaces; no public pricing yet)"),
+                "complete": True, "tag": "Estimate + Assumption"}
+    return {"total": racks, "racks": racks, "integration": n * integ if integ else None,
             "basis": (f"{n * sz['racks_per_pod']:,} racks x ${p['it_per_rack']:,.0f}"
-                      + (f" + {n:,} x ${integ:,.0f} integration" if integ else " + integration NOT INCLUDED")),
-            "complete": bool(integ), "tag": "Sourced + Input" if integ else "Sourced; integration missing"}
+                      + (f"; POD factory integration {n:,} x ${integ:,.0f} sits in the facility cost" if integ
+                         else "; POD factory integration NOT INCLUDED")),
+            "complete": bool(integ), "tag": "Estimate + Input" if integ else "Estimate; integration missing"}
 
 
 # ------------------------------------------------------------------ schedule
@@ -235,7 +309,10 @@ def schedule(i: dict, S: dict, sz: dict) -> dict:
     conv = _f(i, "dsx_conv_lead_weeks")
     site = max(energ, ntp + conv / WEEKS_PER_MONTH) if conv else energ
     lead = _f(i, "dsx_lead_weeks")
-    arrive = ntp + lead / WEEKS_PER_MONTH if lead else None
+    assumed = not lead and assume_defaults(i)
+    if assumed:          # Assumption: ordered so it arrives when the site is ready (no public lead time)
+        lead = max(site - ntp, 0.0) * WEEKS_PER_MONTH
+    arrive = ntp + lead / WEEKS_PER_MONTH if lead else (ntp if assumed else None)
     start = max(site, arrive) if arrive is not None else site
     days = _f(i, "pod_days", INSTALL_DAYS)
     per_day = _f(i, "dsx_pods_per_day", PODS_PER_DAY)
@@ -245,8 +322,10 @@ def schedule(i: dict, S: dict, sz: dict) -> dict:
     steps = [("Site ready (best case)", f"energization month {energ:.1f}"
               + (f"; 800 VDC conversion lead {conv:,.0f} wk from NTP = month {ntp + conv / WEEKS_PER_MONTH:.1f}"
                  if conv else "") + f" -> month {site:.1f}"),
-             ("POD arrival", f"ordered at NTP (month {ntp:.1f}) + {lead:,.0f} wk = month {arrive:.1f}" if lead
-              else "POD lead time not entered: arrival assumed not to bind (Incomplete)"),
+             ("POD arrival", (f"Assumption: ordered to arrive when the site is ready, month {arrive:.1f} "
+                              f"({lead:,.0f} wk after NTP); no public lead time yet" if assumed else
+                              f"ordered at NTP (month {ntp:.1f}) + {lead:,.0f} wk = month {arrive:.1f}") if arrive is not None
+              else "No public POD lead time yet: arrival assumed not to bind"),
              ("Install clock", f"{days:.0f} days delivery to running per POD (NVIDIA claim, prepared site)"),
              ("Setting rate", f"{sz['pods']:,} PODs at {per_day:g}/day = {set_days:,} crane days"),
              ("First token", f"month {first:.1f}"), ("Last POD running", f"month {last:.1f}"),
@@ -257,7 +336,8 @@ def schedule(i: dict, S: dict, sz: dict) -> dict:
     phases = [
         {"phase": "DSX POD factory build and delivery", "track": "DSX POD", "start": ntp,
          "dur": (arrive - ntp) if arrive is not None else 0.0, "end": arrive if arrive is not None else ntp,
-         "kind": "task", "note": "POD maker's lead time (your input)" if lead else "Lead time not entered"},
+         "kind": "task", "note": ("Assumption: arrives when the site is ready (no public lead time)" if assumed else
+                                  "POD maker's lead time (your input)" if lead else "No public lead time yet")},
         {"phase": "DSX POD setting and hook-up (14-day install per POD, NVIDIA claim)", "track": "DSX POD",
          "start": start, "dur": last - start, "end": last, "kind": "task",
          "note": "Starts only when power, 800 VDC conversion, water loop and cooler yard are ready"},
@@ -266,7 +346,8 @@ def schedule(i: dict, S: dict, sz: dict) -> dict:
     ]
     return {"site_month": site, "arrival_month": arrive, "start_month": start, "first_token_month": first,
             "last_pod_month": last, "days": days, "set_days": set_days, "stick_sc": S["sc"],
-            "saving_months": S["sc"] - first, "lead_given": bool(lead), "steps": steps, "phases": phases,
+            "saving_months": S["sc"] - first, "lead_given": bool(lead) and not assumed, "lead_assumed": assumed,
+            "steps": steps, "phases": phases,
             "idle_months": (site - arrive) if (arrive is not None and arrive < site) else 0.0}
 
 
@@ -297,57 +378,60 @@ def checks(i: dict, p: dict, sz: dict, sch: dict, v: dict, it_mw: float) -> list
     R = []
     # 1 site-ready gate
     ready = [k for k in ("ready_power", "ready_water", "ready_cooling", "ready_network", "ready_pads") if i.get(k)]
-    R.append(_row(1, "Site ready before PODs ship", NOW, f"{len(ready)} of 5 confirmed", "all 5",
-                  "Pass" if len(ready) == 5 else "Confirm", "The install clock starts only on a prepared site"))
+    R.append(_row(1, "Site ready before PODs ship", NOW,
+                  "all 5 done" if len(ready) == 5 else
+                  f"planned: power, water, cooling plant, fiber and pads finish by energization (month {sch['site_month']:.0f})",
+                  "all 5 before the first POD", "Pass" if len(ready) == 5 else "Planned",
+                  "The schedule puts every site-ready item before energization; the install clock starts there"))
     # 2 pad bearing pressure
     area = (POD_L_M + 2 * PAD_OVERHANG_M) * (POD_W_M + 2 * PAD_OVERHANG_M)
     q = POD_MASS_KG * 9.81 / 1000 / area + PAD_THICK_M * 23.6          # kPa incl. pad self-weight
     cap = _f(i, "dsx_soil_kpa")
     R.append(_row(2, "Soil bearing under each POD pad", NOW, f"{q:,.1f} kPa ({q / KPA_PER_PSF:,.0f} psf)",
-                  f"{cap:,.0f} kPa" if cap else "enter allowable bearing",
-                  ("Pass" if q <= cap else "Fail") if cap else "Enter",
+                  f"{cap:,.0f} kPa" if cap else f"soil report must show at least {q:,.0f} kPa allowable",
+                  ("Pass" if q <= cap else "Fail") if cap else "Site requirement",
                   "28,000 kg over the pad area plus 24 kN/m3 concrete; footprint assumed (ISO 40 ft)"))
     # 3 point loads
     R.append(_row(3, "Support-point loads and anchors", NOW, f"{POD_MASS_KG * 9.81 / 1000 / 4:,.0f} kN per corner if on 4",
-                  "POD maker's drawing", "Confirm", "Support layout is not published"))
+                  "POD maker's drawing", "Vendor to supply", "Support layout is not published"))
     # 4 cooler yard area
     rej_mw = float(v.get("reject_kw") or it_mw * 1000) / 1000
     need = rej_mw * DRY_COOLER_M2_PER_MW if heat(i) == HEAT_DRY else None
     have = _f(i, "dsx_yard_m2")
     R.append(_row(4, "Heat-rejection yard area", NOW,
                   f"{need:,.0f} m2 for {rej_mw:,.1f} MW of heat" if need else "tower plot per vendor",
-                  f"{have:,.0f} m2 available" if have else "enter yard area",
-                  (("Pass" if need <= have else "Fail") if have else "Enter") if need else "Confirm",
+                  f"{have:,.0f} m2 available" if have else (f"reserve at least {need:,.0f} m2 of yard" if need else "tower plot"),
+                  (("Pass" if need <= have else "Fail") if have else "Site requirement") if need else "Vendor to supply",
                   "Estimate: cooler maker's 57 kW/m2 plot density; spacing and noise can need more"))
     # 5 dry cooler capability
     db, ap = _f(i, "dsx_design_drybulb_c"), _f(i, "dsx_approach_k")
     if heat(i) == HEAT_DRY:
         R.append(_row(5, "Dry coolers hold 45 C supply on the design day", NOW,
                       f"{db:.1f} C + {ap:.1f} K = {db + ap:.1f} C" if (db is not None and ap is not None)
-                      else "enter design dry-bulb and cooler approach", f"<= {COOLANT_C:.0f} C",
-                      ("Pass" if db + ap <= COOLANT_C else "Fail") if (db is not None and ap is not None) else "Enter",
+                      else "local design-day dry-bulb + cooler approach", f"<= {COOLANT_C:.0f} C",
+                      ("Pass" if db + ap <= COOLANT_C else "Fail") if (db is not None and ap is not None) else "Site requirement",
                       "Local extreme dry-bulb (ASHRAE climate data) + cooler maker's approach"))
     else:
         R.append(_row(5, "Tower make-up water secured", NOW, "towers evaporate water", "utility letter",
-                      "Confirm", "Open towers need make-up water and blowdown discharge permits"))
+                      "Site requirement", "Open towers need make-up water and blowdown discharge permits"))
     # 6 crane and route
     ct, rt = _f(i, "dsx_crane_t"), _f(i, "dsx_route_t")
     lim = min([x for x in (ct, rt) if x] or [0])
     R.append(_row(6, "Crane and delivery route", NOW, "28 t POD (plus rigging)",
-                  f"{lim:,.0f} t" if lim else "enter crane capacity at radius and route limit",
-                  ("Pass" if lim >= POD_MASS_KG / 1000 else "Fail") if lim else "Enter",
+                  f"{lim:,.0f} t" if lim else "crane and route rated above 28 t plus rigging",
+                  ("Pass" if lim >= POD_MASS_KG / 1000 else "Fail") if lim else "Site requirement",
                   "Crane chart at the actual radius; bridges, turns and permits on the route"))
     # 7 800 VDC conversion capacity
     feed = i.get("dsx_feed") or FEED_DC
     R.append(_row(7, "800 VDC conversion sized for the PODs", NOW if feed == FEED_DC else LATER,
                   f"{it_mw:,.1f} MW IT ({sz['pods']:,} x {sz['mw_per_pod']:,.2f} MW)", "conversion rating + N+1",
-                  "Confirm",
+                  "Vendor to supply",
                   "AC-to-800 VDC conversion must be built and tested before the first POD" if feed == FEED_DC
                   else "AC feed: the POD maker must confirm AC input; NVIDIA's design is 800 VDC"))
     # 8 arrival vs site ready
     if sch["arrival_month"] is None:
         R.append(_row(8, "POD arrival vs site ready", NOW, "lead time not entered", "arrive at or after site ready",
-                      "Enter", "Enter the POD maker's lead time"))
+                      "Vendor to supply", "POD maker's lead time"))
     else:
         early = sch["site_month"] - sch["arrival_month"]
         R.append(_row(8, "POD arrival vs site ready", NOW, f"arrive month {sch['arrival_month']:.1f}, site month "
@@ -355,7 +439,7 @@ def checks(i: dict, p: dict, sz: dict, sch: dict, v: dict, it_mw: float) -> list
                       "Pass" if early <= 0 else "Warn", "Early PODs sit idle: storage, insurance, warranty clock"))
     # 9 power-room / conversion space
     R.append(_row(9, "Space for conversion equipment and switchgear", NOW, "power yard in the land area",
-                  "conversion maker's footprint", "Confirm", "No public footprint for 800 VDC conversion equipment"))
+                  "conversion maker's footprint", "Vendor to supply", "No public footprint for 800 VDC conversion equipment"))
     # 10 next-generation fit
     ky = PL.PLATFORMS.get("Kyber NVL144 (Vera Rubin Ultra)", {})
     R.append(_row(10, "Next generation (600 kW racks) on the same pads", LATER,
@@ -374,11 +458,15 @@ def summary(i, p, sz, it, sch, cost_rows, ck) -> dict:
     notes = []
     if not it["complete"]:
         status = "Incomplete"
-        notes.append("POD factory integration price not entered: the IT line holds the racks only. Enter the POD "
-                     "maker's quote (or an all-in POD price). No public price exists.")
-    if not sch["lead_given"]:
+        notes.append("No public POD integration price yet: the IT line holds the racks only.")
+    if it.get("assumed"):
+        notes.append("POD integration price is an assumption (priced the same as the site work the POD replaces); "
+                     "no public pricing yet.")
+    if sch.get("lead_assumed"):
+        notes.append("POD lead time is an assumption (arrives when the site is ready); no public lead time yet.")
+    elif not sch["lead_given"]:
         status = "Incomplete"
-        notes.append("POD lead time not entered: the POD clock assumes arrival does not bind.")
+        notes.append("No public POD lead time yet: the POD clock assumes arrival does not bind.")
     if any(r["Result"] == "Fail" for r in ck):
         status = "Fail"
     if p["kw"] != PL.PLATFORMS[DEFAULT_PLATFORM]["kw"]:

@@ -177,7 +177,7 @@ def test_order_by_reverse_schedule(res):
 
 
 def test_fitout_skips_site_work_and_factors_move_dates():
-    f = E.run_model(E.PRESETS["Existing-hall fit-out (200 racks, 15 kW -> GB300)"])["cx"]["schedule"]
+    f = E.run_model(E.PRESETS["Existing-hall fit-out (200 racks, 15 kW -> Vera Rubin)"])["cx"]["schedule"]
     assert not any(p["phase"].startswith("Site") for p in f["phases"])
     base = CX.schedule(it_mw=100, greenfield=True, design_months=9, build_months=None, months_to_power=None,
                        onsite_hv=False, d2c=True)
@@ -226,7 +226,7 @@ def test_commissioning_content(res):
     for f in CX.FEEDS:
         assert all(f[k] for k in ("scope", "spec", "test", "failure", "prevention"))
     lb = res["cx"]["load_banks"]
-    assert lb["halls"] == 4 and lb["liquid_mw"] == pytest.approx(25 * 0.9)
+    assert lb["halls"] == 4 and lb["liquid_mw"] == pytest.approx(25 * 0.95)   # Vera Rubin default: 95% liquid
     assert any("2-hour full-load test" in n for n in lb["notes"])
     assert [g for g, _n, _c in CX.STAGE_GATES] == [f"G{n}" for n in range(8)]
     spec = " ".join(" ".join(r) for r in CX.SPEC_REFERENCE)
@@ -293,6 +293,9 @@ def test_no_company_names_in_outputs(pre):
     assert m is None, text[max(0, m.start() - 80): m.end() + 80]
 
 
+CITED = re.compile(r"https?://|Data Center Trends H1 2026|CBRE H1 2026|reference design|Development Cost Guide")
+
+
 def test_names_only_in_procurement():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     supplier_names = re.compile("|".join(r"\b" + re.escape(n) + r"(?![\w])" for n in PR.S))
@@ -302,8 +305,12 @@ def test_names_only_in_procurement():
         if f == "docs/VERIFICATION.md":
             text = _strip_procurement(text)
         for rx in (NAMES, supplier_names):
-            m = rx.search(text)
-            assert m is None, (f, m.group(0))
+            for m in rx.finditer(text):
+                line = text[text.rfind("\n", 0, m.start()) + 1: text.find("\n", m.end())]
+                # Dec 2026: a firm may be named only as the cited source of a published figure (report title or link)
+                if CITED.search(line):
+                    continue
+                raise AssertionError((f, m.group(0), line[:120]))
 
 
 def test_llm_payload_has_schedule_and_risks(res):

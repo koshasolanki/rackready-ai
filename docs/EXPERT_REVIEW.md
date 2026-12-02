@@ -77,8 +77,8 @@ Severity: **High** = wrong number or crash a user can reach; **Medium** = mislea
 | # | Sev | Finding | Evidence | Fix |
 |---|---|---|---|---|
 | N1 | OK | Names: GB300 NVL72, Vera Rubin NVL72 (earlier NVL144), Kyber NVL144, NVL576 = 8 racks, DSX POD = 7 racks | platforms, dsx_pod, VERIFICATION | none |
-| N2 | Judgement | GB200 rate $11.90/GPU-hr (large-cloud list) is double GB300 $5.90 (contract range $4.62–7.15), so the older rack looks more profitable | platforms gpu_hr; sourced to different price types | Use one price type across platforms (needs a sourced GB200 contract rate) |
-| N3 | Judgement | Vera Rubin $9.00/GPU-hr and $8.5M/rack are estimates; 100 MW VR NPV is negative ($−182M, DSX) | platforms | Labelled estimates; confirm with market data |
+| N2 | Judgement | GB200 rate $11.90/GPU-hr (large-cloud list) is double GB300 $5.90 (contract range $4.62–7.15), so the older rack looks more profitable | platforms gpu_hr; sourced to different price types | **Fixed (Dec 2, 2026)**: one basis for every platform, median 3-year reserved price on one tracker; GB200 $4.73 is a labelled estimate |
+| N3 | Judgement | Vera Rubin $9.00/GPU-hr and $8.5M/rack are estimates; 100 MW VR NPV is negative ($−182M, DSX) | platforms | Labelled estimates; Dec 2, 2026: derived from GB300's 3-year median by IT hardware cost per GPU (Vera Rubin $10.84) |
 | N4 | Judgement | Kyber counted as 576 dies at $3.00/die (VR works out to $4.50/die) | platforms | Labelled; align per-die rates when sourced |
 
 ## 9. UX / product

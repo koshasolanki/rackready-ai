@@ -8,6 +8,127 @@ advice: a licensed professional engineer and the authority having jurisdiction (
 Status: **Verified** = matches a public 2025-2026 source. **Derived** = computed from verified inputs with a
 standard formula. **Assumption** = planning judgement with no single public source; you can change it.
 
+## 0. Fact check of 2 December 2026 (Vera Rubin default, DSX POD scope, returns)
+
+Status: **Verified** = read on the primary or cited page on the date shown. **Sourced, indicative** = published
+but a pre-order or "from" price. **Estimate** = derived, method shown. **Assumption** = planning judgement.
+
+| Item | Value used | Source | Date read | Status |
+|---|---|---|---|---|
+| Vera Rubin NVL72 GPUs and CPUs per rack | 72 GPUs (packages), 36 CPUs | [NVIDIA reference architecture, system hardware](https://docs.nvidia.com/reference-architectures/vera-rubin-nvl72-ai-factory/system-hardware) | 2 Dec 2026 | Verified |
+| Vera Rubin NVL72 rack power | up to 227 kW thermal design power; four 110 kW power shelves | same page | 2 Dec 2026 | Verified |
+| Vera Rubin NVL72 leak detection | tray-level and rack-level, integrated | same page | 2 Dec 2026 | Verified |
+| Vera Rubin NVL72 rack price | $7.85M without the scale-out network (was $8.5M) | Morgan Stanley $7.80M ([Tom's Hardware, 21 May 2026](https://www.tomshardware.com/tech-industry/artificial-intelligence/nvidias-memory-costs-soar-485-percent-latest-ai-systems-now-cost-usd7-8-million-to-build-memory-now-comprises-25-percent-of-the-total-cost-rubin-gpus-a-mere-usd50-000-apiece)); Bernstein $9.1M including about $1.2M networking ([Investing.com, 12 Jun 2026](https://www.investing.com/news/technology-news/what-it-costs-to-deploy-1gw-of-nvidia-vera-rubin-infrastructure-4740730)) | 2 Dec 2026 | Sourced (analyst estimates) |
+| Vera Rubin scale-out network | $1.2M per rack ($5.29M per MW at 227 kW) | Bernstein, same article | 2 Dec 2026 | Sourced (analyst estimate) |
+| Vera Rubin rental rate | $7.35 per GPU-hour, 3-year reserved (was $10.84 estimate) | median of [Runware](https://runware.ai/compute) $7.25 (3 years, 50% upfront) and [STN](https://www.stninc.com/pricing) $7.45 (3 years, indicative; "GPUs are counted as packages") | 2 Dec 2026 | Sourced, indicative (pre-orders for 2027 capacity; two providers) |
+| GB300 NVL72 rental rate | $5.10 per GPU-hour, 3-year reserved median | [AM Compute GB300 page](https://www.amcompute.com/gpu-cloud-prices/gb300): $4.62, $5.10, $5.95 | 2 Dec 2026 | Verified |
+| H100 / H200 / B200 rental rates | $2.24 / $2.37 / $3.98, 3-year reserved medians | [AM Compute](https://www.amcompute.com/gpu-cloud-prices/), "Reserved vs on-demand" table | 2 Dec 2026 | Verified |
+| Wholesale lease rate (facility-only view) | $172.50 per kW per month, Northern Virginia (midpoint of $160-185, 10 MW and up); Phoenix $145; elsewhere $165.31 primary-market average | [CBRE North America Data Center Trends H1 2026](https://www.cbre.com/insights/books/north-america-data-center-trends-h1-2026), bands as tabulated by [Data Center Scouts](https://datacenterscouts.com/data-center-lease-rates/) | 2 Dec 2026 | Sourced (asking rents) |
+| Power price, Phoenix | $0.065 per kWh (was $0.080) | CBRE H1 2026: $0.06-0.07 | 2 Dec 2026 | Sourced |
+| Power price, Northern Virginia / Dallas | $0.085 / $0.075 per kWh | CBRE H1 2026: $0.07-0.10 / $0.07-0.085 | 2 Dec 2026 | Sourced (inside the band) |
+| DSX POD racks | 7 Vera Rubin NVL72 racks per POD (504 GPUs) | NVIDIA DSX POD press release and GTC material, 21 Oct 2026 | 2 Dec 2026 | Verified |
+| DSX POD power | 800-volt DC input, protection, distribution, grounding, rack connections, controls, telemetry inside the POD; upstream generation and conversion by partners for the site | [NVIDIA DSX POD technical blog](https://developer.nvidia.com/blog/achieve-productive-ai-capacity-faster-and-more-predictably-with-nvidia-dsx-pod/), 21 Oct 2026 | 2 Dec 2026 | Verified |
+| DSX POD liquid cooling | inside the POD: manifolds, isolation, instrumentation, leak detection, flushed and pressure-tested at the factory; at the site: "prepared water and heat-rejection infrastructure" | same blog | 2 Dec 2026 | Verified |
+| DSX POD dry coolers | **not on the POD**: heat rejection is site infrastructure ("It does not eliminate the supporting facility infrastructure") | same blog | 2 Dec 2026 | Verified |
+| DSX POD coolant distribution units | kept in the site scope | NVIDIA does not say; Schneider Electric's DSX-ready modular reference design puts liquid-to-liquid units in the facility | 2 Dec 2026 | Estimate |
+| DSX POD fire suppression | In development: kept in the site cost (no credit) | not stated by NVIDIA | 2 Dec 2026 | In development |
+| DSX POD cabling | rack-to-rack network, power and control wiring done in the factory | same blog | 2 Dec 2026 | Verified |
+| DSX POD integration price | equal to the site scope it replaces (building shell, row power, manifolds, cabling) | no public price | 2 Dec 2026 | Assumption |
+| Contingency | 15% of hard cost, applied once (4% inside the cost basis + 11%) | AACE International PGD 02 and RP 119R-21 (see section 2) | 2 Dec 2026 | Assumption, referenced |
+
+### Token economics (the "Selling tokens" view, 2 Dec 2026)
+
+Workload: DeepSeek R1 0528, 8,000 input / 1,000 output tokens, 50 tokens per second per user (interactive), from
+[SemiAnalysis InferenceX](https://inferencex.semianalysis.com/inference). Price: median of the published DeepSeek R1
+0528 provider prices on [OpenRouter](https://openrouter.ai/deepseek/deepseek-r1-0528/providers): $0.50 per million
+input and $2.18 per million output tokens, so $0.687 per million at the 8:1 mix. Revenue per GPU-hour = tokens per
+second x 3,600 x $0.687 / 1,000,000 (tested). It is a ceiling: it assumes every token is sold at today's price.
+
+| Platform | Tokens/s per GPU | Run dates | Revenue per GPU-hour | Status |
+|---|---|---|---|---|
+| H100 | 148 | 8-13 Feb 2026 | $0.37 | Verified (benchmark) |
+| H200 | 1,196 | 15 Dec 2025 - 22 Oct 2026 | $2.96 | Verified (benchmark) |
+| B200 | 7,343 | 29 Jan - 16 Sep 2026 | $18.15 | Verified (benchmark) |
+| GB200 | 6,069 | 5 Feb - 23 Mar 2026 | $15.00 | Verified (benchmark) |
+| GB300 | 6,079 | 3 Feb - 17 Jun 2026 | $15.03 | Verified (benchmark) |
+| Vera Rubin NVL72 | none on this benchmark | - | - | In development (MLPerf Inference v6.1 has a vendor preview on a different benchmark: 1,175,890 tokens/s on 72 GPUs, not mixed in) |
+| Kyber NVL144, ASIC rack | none | - | - | In development |
+
+Why tokens and rental differ: renting earns the published GPU-hour price whatever the tenant runs; selling tokens
+earns the benchmark ceiling only if demand fills every GPU at today's token price. Token prices fall fast and real
+fleets serve many models at lower batch efficiency, so the token view is an upper bound, not a forecast.
+
+### In development (shown as "In development"; left out of totals and headlines)
+
+| Item | Why |
+|---|---|
+| Kyber NVL144 cost, payback and value | announced, not shipping; rack power, price and rental rate are estimates |
+| ASIC rack cost, payback and value | no public per-rack specification or price |
+| Token view for Vera Rubin, Kyber and ASIC | no InferenceX run on the shared benchmark |
+| DSX POD total cost, payback and value with default inputs | no public integration price (assumed equal to the site work it replaces) until you enter a quote |
+| DSX POD first computing date with default inputs | no published lead time until you enter one |
+| Fire detection and suppression inside the DSX POD | not stated by NVIDIA; kept in the site cost |
+
+What to ask NVIDIA and the POD makers to close these: [DSX_POD_DATA_REQUEST.md](DSX_POD_DATA_REQUEST.md).
+
+### Cross-checks that disagree (open)
+
+| Item | RackReady | Other source | Note |
+|---|---|---|---|
+| Facility cost per MW, Vera Rubin | **Resolved 2 Dec 2026**: $19.16M/MW basis (was $21.63M, interpolated with no source) -> $24.9M/MW all-in | Bernstein $15B per GW of facility power = $19.2M per MW of rack load; 2026 Data Center Development Cost Guide $17.6M/MW all-in | See the bridge below. Same scope is within 3% of Bernstein; the rest is contingency, owner costs and cost growth. |
+| Facility residual value | not counted (10-year analysis) | buildings last 20-30 years | Conservative: understates net present value; payback is unaffected. |
+
+### Benchmark bridge: published figure -> this app (100 MW Vera Rubin preset, $M per MW of IT, no GPUs)
+
+Scopes, read 2 Dec 2026:
+- **Bernstein** (8 Jun 2026, [as reported](https://www.investing.com/news/technology-news/what-it-costs-to-deploy-1gw-of-nvidia-vera-rubin-infrastructure-4740730); full note text at [Plugin Capital](https://plugin-capital.com/2026/06/15/how-much-would-it-cost-to-build-a-gw-level-vera-rubin-data-center/)): $15B per GW of **total facility power**, covering land, buildings, substations, mechanical, electrical and cooling. It uses the same figure as Blackwell. Racks draw about 78% of facility power, so this is **$19.2M per MW of rack load**, which is the app's MW.
+- **Cushman & Wakefield**, [2026 Data Center Development Cost Guide](https://ir.cushmanwakefield.com/news/press-release-details/2026/Cushman--Wakefield-Releases-2026-Data-Center-Development-Cost-Guide-Citing-21-Rise-in-Per-MW-Construction-Costs/default.aspx) (3 Sep 2026): $17.6M per MW all-in for the most modern US and Canadian facilities. It includes land, site, power infrastructure, construction and contingency, and excludes chips and GPUs. Its range is $8.9-23.3M. It is a 2026-dollar average across workload types, not a 227 kW liquid-cooled build.
+
+| Step | Bernstein | 2026 Development Cost Guide |
+|---|---|---|
+| Published figure, converted to $ per MW of rack load | 19.23 | 17.60 |
+| Same scope, 2026 dollars: difference (this app's building, power, cooling, land, on-site substation, location factor) | +0.49 (+3%) | |
+| Liquid-cooled AI premium, about 10% (2025-26 cost index) | | +1.76 |
+| Remainder not broken out by the guide (15% contingency here; backup power and liquid cooling sized for 227 kW racks) | | +2.25 |
+| Contingency raised to 15% (the base holds 4%) | +1.87 | (in the remainder) |
+| Diesel first fill | +0.02 | (in the remainder) |
+| **Same scope, 2026 dollars** | 21.61 | 21.61 (inside the guide's range) |
+| Cost growth to the middle of construction (6% a year; the 54-month utility wait pushes construction out) | +2.42 | +2.42 |
+| **This app** | **24.02** | **24.02** |
+
+**What was wrong:** the Vera Rubin facility rate ($21.63M) was interpolated on a density ladder, and no source supports the step up from GB300. It is now the sourced basis ($19.16M). Owner costs (3%), a utility network upgrade allowance and critical spares had no published rate; they are now Under research and not counted (you can enter owner costs yourself). 100 MW total cost to build went from $2.81B to $2.40B, and cost per MW from $28.1M to $24.0M. **What is legitimate:** 15% contingency (AACE, low end for this accuracy class) and cost growth while the site waits 54 months for power. The bridge is computed in the app (`report.benchmark_bridge`), and tests check that it adds up exactly.
+
+### Sourcing pass of 2 December 2026: every shown number has a source, the rest is Under research
+
+| Item | Before | Now | Source |
+|---|---|---|---|
+| Operating cost | percentages of capex and revenue (assumptions) | per MW of IT a year: maintenance $120k, staff $40k, property and payroll taxes $143k, water $6k | [Epoch AI, AI data center cost breakdown](https://epoch.ai/data-insights/ai-datacenter-cost-breakdown) (14 May 2026) |
+| Cloud operations overhead | 10% (assumption) | 15.5% of revenue = (sales and marketing $144M + general and administrative $651M) / revenue $5,131M | [CoreWeave fiscal 2025 results](https://investors.coreweave.com/news/news-details/2026/CoreWeave-Reports-Strong-Fourth-Quarter-and-Fiscal-Year-2025-Results/default.aspx) (26 Feb 2026) |
+| Headline return | payback over 10 years (8.3 years for Vera Rubin) | share of the full cost (facility + GPUs + network) earned back in one 3-year contract, every GPU contracted at the published 3-year price: Vera Rubin 75%; about $9.58 per GPU-hour earns it all back in 3 years | published 3-year prices (section 4) + the costs above |
+| Payback and value over 10 years | shown | **Under research**: depend on rental prices after the contract, the next refresh price and a discount rate, none published | |
+| Future-ready path costs (build now vs retrofit later) | shown, "best path" picked | **Under research**: 600 kW racks have no published price | provisions list kept (announced rack specifications) |
+| Risk simulation (likely / cautious) | shown from placeholder probabilities | **Under research** until you enter your own probabilities; delay ranges keep their public evidence (section 11) | |
+| Owner costs, utility network upgrades, critical spares, insurance | 3%, allowance, 1%, 0.5% | **Under research**, not counted | |
+| Existing-hall fit-out and non-US regions | shown | **Under research** (fit-out unit rates and non-US land and power prices have no published source) | |
+
+Other platforms on the same 3-year contract basis (100 MW, published medians): H100 71%, H200 64%, B200 74%, GB200 107%, GB300 97%, Vera Rubin 75%. Kyber and ASIC racks stay In development.
+
+### Double-count audit (tests/test_reconciliation.py)
+
+| Check | Result |
+|---|---|
+| Cost lines add to the total, each line once | Pass |
+| Facility carve (site, fiber, security, commissioning, design, racks, substation, contingency, core) adds back to the facility cost exactly | Pass |
+| Contingency 15% once; escalation on facility + owner once; owner costs only if entered, once | Pass |
+| IT hardware and network counted once in the return, ticked or not | Pass |
+| Vera Rubin network: was counted partly twice ($8.5M rack price included part of the network and the fabric line added $1.36M per rack); now $7.85M + $1.2M | **Fixed** |
+| Energy cost = facility energy = IT energy x power usage effectiveness | Pass |
+| Revenue = GPUs x rate x share sold x 8,760 h; energy uses the same share | Pass |
+| GPU rental revenue with the GPU cost switched off | **Fixed**: switching IT hardware off now uses the facility lease view (tenant pays electricity) |
+| 3-year reserved rate cut every year | **Fixed**: held for each 3-year contract, re-priced at renewal |
+| DSX POD scope removed from the site once and charged once as factory integration; no reduction capped away | Pass |
+| Risk simulation vs the estimate's contingency | Pass (contingency removed before the simulation, PR #3) |
+
 ## 1. GPU platforms (rack level)
 
 | Platform | Value used | Public range / spec | Status | Source |
@@ -27,13 +148,13 @@ Roadmap weights, prices and rental rates for Rubin, Kyber and the ASIC rack are 
 
 | Item | Value used | Range | Status | Source |
 |---|---|---|---|---|
-| Air-cooled facility (15 kW/rack) | $12.0M/MW (+8% contingency -> $12.4M) | $10-15M/MW | Verified | 2026 global data center outlook (real-estate advisor): $11.3M/MW average shell & core (air-cooled); 2026 cost guide: US & Canada $17.6M/MW all-in |
+| Air-cooled facility (15 kW/rack) | $12.0M/MW (+15% contingency -> $13.2M) | $10-15M/MW | Verified | 2026 global data center outlook (real-estate advisor): $11.3M/MW average shell & core (air-cooled); 2026 cost guide: US & Canada $17.6M/MW all-in |
 | H100 HGX facility | $17.0M/MW | $15-25M+/MW | Verified range | 2026 outlook: AI fit-out up to $25M/MW; 2026 cost index: US AI-ready builds about +10%, advanced AI sites $14-16/W |
-| GB300 NVL72 facility | $19.2M/MW basis -> $19.8M/MW at 8% contingency | $15-25M+/MW | Verified range | as above |
-| Vera Rubin facility | $21.6M/MW | $15-25M+/MW | Derived; estimate | interpolated on the density ladder |
+| GB300 NVL72 facility | $19.2M/MW basis -> $21.1M/MW at 15% contingency | $15-25M+/MW | Verified range | as above |
+| Vera Rubin facility | $19.16M/MW (was $21.63M) | $18.3-28M/MW | Sourced basis | Same as GB300: Bernstein (8 Jun 2026) carries the same $15B per GW of physical infrastructure for Vera Rubin as for Blackwell ($12-15B observed for new top-tier builds), and the GB300 basis already matches that per MW of rack load. No source supports the old density step-up; a possible premium stays in the $28M high end |
 | Kyber 600 kW facility | $30.3M/MW | above $25M/MW | **Estimate** | no public cost data yet for 600 kW halls |
 | Cost growth | escalation 6%/yr to construction mid-point | 6-13%/yr | Verified (low end of the outlook) | 2026 cost index: North America +13% in 2026, global 6%, 6-10% expected next year; 2026 cost guide (+21% since Q4 2024) |
-| Contingency | 8% (planning) | 5-15% | Assumption | standard planning practice |
+| Contingency | 15% (planning; was 8%) | 10-25%+ for Class 5-4 | Assumption, referenced | AACE International PGD 02, Guide to Quantitative Risk Analysis (https://library.aacei.org/pgd02/pgd02.shtml, read 2 Dec 2026): "20, 15, and 10 percent for Class 5, 4 and 3" as an example of simple predetermined percentages, which AACE says are generally not recommended over a risk analysis. AACE RP 119R-21 (Rev. 28 Nov 2022, https://web.aacei.org/docs/default-source/toc/toc_119r-21.pdf): a +50/-30% range goes with a contingency of about 25%. The app's ±30-50% label is Class 5-like, so 15% is at the low end; the Monte Carlo tab gives P50/P80. |
 | Owner costs | 3% | 2-5% | Assumption | |
 | Location factors (N. Virginia = 1.00) | Dallas 0.92, Phoenix 0.90, NY/NJ 1.12, Dublin 0.90, Nordics 1.07, Singapore 1.26, Mumbai 0.58 | ratios of public $/W indices | Derived | 2025-26 cost index ($/W: Singapore 14.5, NJ 12.9, Stockholm 12.3, Dublin 10.0, Phoenix 9.8, Mumbai 6.6); 2026 market ranges |
 | Utility interconnection | $80k per MW of service | highly site-specific | Assumption | |
@@ -62,16 +183,28 @@ widened for Blackwell (below).
 | Insurance / property tax | 0.3% / 0.5% of facility cost | site-specific | Assumption | |
 | Cloud operations overhead | 15% of revenue | 10-20% | Assumption | |
 
-## 4. GPU rental prices (re-read 30 Nov - 1 Dec 2026)
+## 4. GPU rental prices: one basis (re-read 2 Dec 2026)
 
-| Platform | Default $/GPU-hr | Public range (spot to on-demand) | Status | Source |
-|---|---|---|---|---|
-| H100 | $2.97 (was $2.50) | $1.54-11.06 (lowest spot to highest on-demand, 14 providers; 3-year commitment low $2.97) | Verified | https://gpu.gl/market/ (30 Nov 2026) |
-| H200 | $4.65 (was $3.25) | $2.29-10.60 (was $2.09-5.40); default = 3-year commitment low, same method as the GB300 default | Verified | https://gpu.gl/market/ (30 Nov 2026) |
-| B200 | $7.09 (was $4.50) | $4.09-14.24 (was $3.69-8.60); default = 3-year commitment low | Verified | https://gpu.gl/market/ (30 Nov 2026) |
-| GB200 NVL72 | $11.90 (was $6.00) | $10.50-17.31 (was $6-16): neocloud on-demand to large-cloud 1-year; default = large-cloud 3-year list | Verified | https://computemarketprice.com/contracts/ (rows dated 30 Oct 2026); the price brief lists one on-demand price, $16.00 |
-| GB300 NVL72 | $5.90 | on-demand $15.01-18.00 (30 Nov 2026); 3-year list prices $4.62-7.15 (rows dated Oct 2026, re-read 1 Dec 2026); default set to the mid-market contract rate | Verified | https://gpu.gl/market/ ; https://computemarketprice.com/contracts/ |
-| Vera Rubin / Kyber / ASIC rack | $9.00 / $3.00 / $3.00 | no market yet | **Estimate** | |
+Every default rate uses ONE basis: the **median 3-year reserved price across providers** on one public tracker,
+AM Compute's GPU cloud price pages (https://www.amcompute.com/gpu-cloud-prices/, prices read from each provider's own
+pricing page, page "Updated December 1, 2026", re-read 2 Dec 2026; each provider counted once at its lowest 3-year
+price). Median, not lowest, so one outlier seller does not set the rate. Where that tracker has no 3-year price the
+rate is an **estimate** and the derivation is stated (also shown as a warning in the app).
+
+| Platform | Default $/GPU-hr | Was | Basis / derivation | Status | Public range (lowest spot or reserved to highest on-demand) |
+|---|---|---|---|---|---|
+| H100 HGX | $2.24 | $2.97 (gpu.gl 3-yr low) | 3-yr median, 3 providers (lowest $2.13); 1-yr median $2.58 | Verified | $1.18-11.06 |
+| H200 HGX | $2.37 | $4.65 (gpu.gl 3-yr low, one listing above its own 1-yr price) | 3-yr median, 3 providers (lowest $2.00); 1-yr median $3.01 | Verified | $2.00-10.60 |
+| B200 HGX | $3.98 | $7.09 (gpu.gl 3-yr low) | 3-yr median, 5 providers (lowest $3.50); 1-yr median $4.68 | Verified | $3.15-14.24 |
+| GB200 NVL72 | $4.73 | $11.90 (one hyperscaler 3-yr list) | **Estimate**: no 3-yr price on the tracker; 1-yr median $6.04 (one provider) x 0.783 = average 3-yr/1-yr ratio of H100, H200, B200, GB300 on the same tracker. Cross-checks: reported 3-yr GB200 NVL72 deal $3.63 (Jun 2026) and Azure West US 3 3-yr list $11.90 (https://computemarketprice.com/contracts/, re-read 2 Dec 2026) | Estimate | $3.63-27.04 (deal to Azure on-demand list, https://gpueconomy.com/providers/azure/gb200, 2 Dec 2026) |
+| GB300 NVL72 | $5.10 | $5.90 (mid-market pick) | 3-yr median, 3 providers ($4.62, $5.10, $5.95); 1-yr median $8.17 | Verified | $4.62-18.00 |
+| Vera Rubin NVL72 | $7.35 | $10.84 (estimate) | median of two published 3-year reserved prices: Runware $7.25, STN $7.45 (indicative), read 2 Dec 2026 | Sourced, indicative | pre-orders for 2027 capacity |
+| Kyber NVL144 | $3.35 per die ($6.69 per package) | $3.00 (assumption) | **Estimate**: GB300 $5.10 x ($21M/576 vs $4.0M/72) | Estimate | no market yet |
+| ASIC rack | $2.29 | $3.00 (assumption) | **Estimate**: GB300 $5.10 x ($1.6M/64 vs $4.0M/72) | Estimate | no market |
+
+Ordering on this basis is sensible per GPU: H100 < H200 < B200 < GB200 (est.) < GB300 < Vera Rubin (est.); Kyber is
+counted per die, so its per-package rate is about $6.69. Ranges: lows from AM Compute (spot / 3-year) and highs from the
+gpu.gl market brief dated 2 Dec 2026 (https://gpu.gl/market/). Snapshots of the source pages are kept outside the repo.
 
 The original "$2-4/GPU-hr" sanity range only holds for Hopper (H100/H200). Blackwell rents for more, so the test
 checks each platform against its own public range. Rental price change is -8%/yr between hardware refreshes
@@ -117,8 +250,11 @@ latest). Substantial completion follows the integrated systems test; final compl
 Escalation runs to the construction mid-point (NTP + build / 2).
 
 **Estimate accuracy.** The app calls its output an "early budget estimate (±30–50%)". For reference only (this
-term is not shown in the app): this corresponds to AACE International Recommended Practice 18R-97 Class 5 (0-2% project
-definition; typical accuracy -20% to -50% low and +30% to +100% high). Later stage gates use "updated budget estimate
+term is not shown in the app): the closest AACE International Recommended Practice 18R-97 class is Class 5 (0-2% project
+definition; typical accuracy -20% to -50% low and +30% to +100% high). Note the label is narrower than Class 5
+on the high side: "±30–50%" matches the outer bounds of Class 4 (-15% to -30% low, +20% to +50% high), and a
+Class 5 result can land up to about +100%. Read the label as "about -30% to +50%, possibly more on the high side"
+(expert review, 2 Dec 2026). Later stage gates use "updated budget estimate
 (about ±20–30%)" (18R-97 Class 4/3) and "control budget (about ±10–20%)" (Class 3/2).
 
 ## 6. Engineering formulas (checked by tests)
@@ -252,6 +388,9 @@ spares, the interconnect allowance, land and (for HGX-type platforms) racks and 
 |---|---|---|
 | NFPA 70 (NEC) | 2026 | https://www.nfpa.org/codes-and-standards/nfpa-70-standard-development/70 |
 | NFPA 70E | 2027 | https://www.nfpa.org/codes-and-standards/nfpa-70e-standard-development/70e |
+| ASCE/SEI 7 | 7-22 (7-28 scheduled 31 Dec 2027; re-read 2 Dec 2026) | https://www.asce.org/publications-and-news/asce-7 |
+| ACI 318 | 318-25 (released 22 Jan 2025; re-read 2 Dec 2026) | https://www.concrete.org/newsandevents/news/newsdetail.aspx?f=51745596 |
+| UL 2877 (outline of investigation, MV power supplies) | Ed. 5, 28 Apr 2025; UL certification program for MV solid-state power units 24 Sep 2026 (re-read 2 Dec 2026) | https://webstore.ansi.org/standards/ul/ul2877ed2025 ; https://www.ul.com/news/ul-solutions-launches-certification-program-emerging-power-technology-supporting-ai-data |
 | NFPA 110 | 2025 | https://www.nfpa.org/codes-and-standards/nfpa-110-standard-development/110 |
 | NFPA 111 | 2025 | https://www.nfpa.org/codes-and-standards/nfpa-111-standard-development/111 |
 | NFPA 13 | 2025 | https://www.nfpa.org/codes-and-standards/nfpa-13-standard-development/13 |
@@ -388,7 +527,7 @@ multinational with no category-specific US source; two makers whose sources cove
 | Phased delivery | Auto phases = ceil(IT MW / 250 MW); each phase scheduled at phase MW; phase k ready for IT = phase 1 + (k - 1) x stagger (default 6 months); escalation mid-point = NTP + phase build / 2 + (N - 1) x stagger / 2 | Phase size and stagger are planning assumptions | `tests/test_review_fixes.py` |
 | Monte Carlo risk | 5,000 iterations, fixed seed; base ready-for-IT triangular(low, typical, high); each active risk occurs with an assumed probability, delay triangular(low, low + (high - low)/3, high); pre-construction design/permit/site risks first use the float to the utility date; largest delay in full + 30% of the others; cost = ticked non-IT x triangular(0.90, 1.00, 1.20) + IT x triangular(0.90, 1.00, 1.10) + delay x (0.5% of facility per month + half-year escalation share) | Probabilities, overlap and cost spreads are generic planning assumptions, editable in the app | `tests/test_review_fixes.py` |
 | ROI sensitivity | One driver at a time: GPU rate ±20%, utilization ±10 pts, construction ±20%, IT hardware ±20%, power ±25%, rental price change ±6 pts | Ranges are assumptions | `tests/test_review_fixes.py` |
-| GB300 rental default | $5.90/GPU-hr, mid-market 3-year contract; public contract range $4.62-7.15 (Dec 2026) | Verified range; default is a choice inside it | `tests/test_rackready.py`, `tests/test_review_fixes.py` |
+| GB300 rental default | $5.10/GPU-hr, median 3-year reserved price (one basis for every platform, Dec 2026); public contract range $4.62-7.15 | Verified; same basis as every platform | `tests/test_rackready.py`, `tests/test_review_fixes.py` |
 | Earned value | PV spread evenly between planned start and finish per ticked cost line; standard SPI, CPI, EAC = BAC / CPI and AC + (BAC - EV) / (CPI x SPI) | Standard formulas | `tests/test_review_fixes.py` |
 | Schedule export | MS Project XML and XER; months x 30.4375 days from a user start date; links reproduce the app's months | Check the import in your scheduling tool | `tests/test_review_fixes.py` |
 

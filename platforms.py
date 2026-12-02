@@ -87,58 +87,132 @@ _MIX = {
 # liquid    = share of rack heat captured by liquid when D2C-cooled (vendor data where public)
 # rate/low/high = facility $ per MW IT (see module docstring); gsf_per_mw = gross building area
 # white_sf  = white-space area per rack position (rack + aisle share + CDU/row-end/circulation)
-# gpu_hr    = indicative multi-year contract rental $/GPU-hour (below on-demand list prices)
+# gpu_hr    = rental $/GPU-hour on ONE basis for every platform (see RATE_BASIS below)
 # status    = shipping | announced (roadmap; values estimated) | estimated
+# ---------------------------------------------------------------- GPU rental rates: one basis
+# Every default rental rate is the MEDIAN 3-YEAR RESERVED price across providers on one public tracker, read on one
+# date: amcompute.com GPU cloud price pages (prices read from each provider's own pricing page; page "Updated December
+# 1, 2026", re-read 2 Dec 2026), each provider counted once at its lowest 3-year price. Median, not lowest, so one
+# outlier seller does not set the rate. Where the tracker has no 3-year price, the rate is an ESTIMATE, derived as
+# stated in that platform's rate_note (never typed in by hand).
+RATE_BASIS = ("median 3-year reserved price across providers, amcompute.com GPU cloud price pages (updated 1 Dec 2026, "
+              "re-read 2 Dec 2026)")
+RATE_DATE = "2 Dec 2026"
+RATE_URL = "https://www.amcompute.com/gpu-cloud-prices/"
+# 3-year and 1-year reserved medians on that tracker (per GPU-hour, providers counted once):
+#   H100 SXM 3-yr $2.24 (3 providers; 1-yr $2.58), H200 3-yr $2.37 (3; 1-yr $3.01), B200 3-yr $3.98 (5; 1-yr $4.68),
+#   GB300 3-yr $5.10 (3; 1-yr $8.17), GB200: no 3-year price (1-yr $6.04, one provider).
+RATE_3YR_MEDIAN = {"H100 HGX": 2.24, "H200 HGX": 2.37, "B200 HGX": 3.98, "GB300 NVL72": 5.10}
+RATE_1YR_MEDIAN = {"H100 HGX": 2.58, "H200 HGX": 3.01, "B200 HGX": 4.68, "GB300 NVL72": 8.17, "GB200 NVL72": 6.04}
+# GB200 estimate: its own 1-year median x the average 3-yr/1-yr ratio of the four GPUs priced both ways (0.783).
+GB200_3YR_FACTOR = round(sum(RATE_3YR_MEDIAN[k] / RATE_1YR_MEDIAN[k] for k in RATE_3YR_MEDIAN) / len(RATE_3YR_MEDIAN), 4)
+GB200_RATE_EST = round(RATE_1YR_MEDIAN["GB200 NVL72"] * GB200_3YR_FACTOR, 2)          # $4.73
+# Vera Rubin NVL72: the tracker has no Vera Rubin page yet, so the same method (each provider's lowest published
+# 3-year reserved price, then the median) is applied to the two providers that publish one, both read 2 Dec 2026:
+# Runware $7.25 (3 years, 50% upfront; $7.67 at 30%), https://runware.ai/compute ; STN $7.45 (3 years, indicative),
+# https://www.stninc.com/pricing ("GPUs are counted as packages, not dies: an NVL72 rack is 72 GPUs").
+# Both are pre-orders for capacity delivered from 2027. Same providers' GB300 3-year prices: $4.62 and $5.95.
+VR_RATE_3YR = {"Runware": 7.25, "STN": 7.45}
+VR_RATE = round(sum(VR_RATE_3YR.values()) / len(VR_RATE_3YR), 2)                      # $7.35 (median of two)
+# Facility cost basis for Vera Rubin NVL72 ($ per MW of rack IT load, 2026 dollars, same scope as every platform rate).
+# Was $21,631,300, interpolated on the density ladder with no source behind the step up from GB300. The only
+# Vera Rubin-specific published figure (Bernstein, 8 Jun 2026, as reported by Investing.com and others) carries the
+# SAME physical-infrastructure cost per GW as Blackwell ($15B per GW; operators observe $12-15B for new top-tier
+# builds), so Vera Rubin now uses the GB300 basis. A possible density premium stays in the high end of the range.
+VR_FACILITY_RATE = 19_162_800
+# Vera Rubin NVL72 rack price WITHOUT the scale-out network: Morgan Stanley $7.80M (bill of materials as paid by
+# cloud providers, reported 21 May 2026, https://www.tomshardware.com/tech-industry/artificial-intelligence/nvidias-
+# memory-costs-soar-485-percent-latest-ai-systems-now-cost-usd7-8-million-to-build-memory-now-comprises-25-percent-
+# of-the-total-cost-rubin-gpus-a-mere-usd50-000-apiece) and Bernstein $9.1M including about $1.2M of networking, i.e.
+# about $7.9M without it (reported 12 Jun 2026, https://www.investing.com/news/technology-news/what-it-costs-to-deploy-
+# 1gw-of-nvidia-vera-rubin-infrastructure-4740730). The network is costed once, in the AI network fabric line, at
+# Bernstein's $1.2M per rack. (The earlier $8.5M was the midpoint of $7.8M and $9.1M, which counted part of the
+# network twice once the fabric line was added.)
+VR_RACK_PRICE = 7_850_000
+VR_NETWORK_PER_RACK = 1_200_000
+
+
+def _hw_parity_rate(it_per_rack: float, gpus: int) -> float:
+    """Estimate for a platform with no public rental price: GB300's 3-year median scaled by IT hardware cost per GPU,
+    i.e. the same rental revenue per dollar of IT hardware as GB300 (the hardware prices are the app's own estimates)."""
+    return round(RATE_3YR_MEDIAN["GB300 NVL72"] * (it_per_rack / gpus) / (4_000_000 / 72), 2)
+
+
+def _rate_note(name: str) -> str:
+    return (f"Rental rate is the median 3-year reserved price for {name} on a public tracker (amcompute.com, updated "
+            f"1 Dec 2026, re-read 2 Dec 2026, {RATE_URL}). All platforms use this one basis.")
+
+
 P = {
     "H100 HGX": dict(
         label="NVIDIA H100 HGX (4 x 8-GPU servers)", status="shipping", year=2023,
         kw=41.0, kw_peak=41.0, gpus=32, it_per_rack=1_000_000, weight_lb=1_800, rack_w_m=0.6, rack_d_m=1.2,
         liquid=0.70, cdu_mw=1.6, rate=17_000_000, low=15_500_000, high=21_000_000, gsf_per_mw=4_200,
-        white_sf=36, fabric_per_mw=3_000_000, gpu_hr=2.97, mix=_MIX["H100"],   # was 2.50; 3-yr commitment low, https://gpu.gl/market/ (30 Nov 2026)
-        
+        white_sf=36, fabric_per_mw=3_000_000, gpu_hr=RATE_3YR_MEDIAN["H100 HGX"], mix=_MIX["H100"],   # was 2.97 (gpu.gl 3-yr low); one basis, Dec 2026
+        rate_note=_rate_note("H100 SXM") + " Three providers list 3-year H100 SXM prices; lowest $2.13.",
         spec_note="DGX H100 max 10.2 kW per 8-GPU server x 4 per rack (NVIDIA DGX H100 user guide)."),
     "H200 HGX": dict(
         label="NVIDIA H200 HGX (4 x 8-GPU servers)", status="shipping", year=2024,
         kw=42.0, kw_peak=42.0, gpus=32, it_per_rack=1_300_000, weight_lb=1_900, rack_w_m=0.6, rack_d_m=1.2,
         liquid=0.70, cdu_mw=1.6, rate=17_300_000, low=15_800_000, high=21_500_000, gsf_per_mw=4_100,
-        white_sf=36, fabric_per_mw=3_000_000, gpu_hr=4.65, mix=_MIX["H200"],   # was 3.25; 3-yr commitment low, https://gpu.gl/market/ (30 Nov 2026)
-        
+        white_sf=36, fabric_per_mw=3_000_000, gpu_hr=RATE_3YR_MEDIAN["H200 HGX"], mix=_MIX["H200"],   # was 4.65 (gpu.gl 3-yr low, one provider); one basis
+        rate_note=_rate_note("H200") + " Three providers; lowest $2.00. The earlier $4.65 was a single 3-year "
+                  "listing on another brief that sat above its own 1-year price.",
         spec_note="Same server power envelope as H100 HGX (about 10.2 kW per 8-GPU server)."),
     "B200 HGX": dict(
         label="NVIDIA B200 HGX (4 x 8-GPU servers)", status="shipping", year=2025,
         kw=57.0, kw_peak=57.0, gpus=32, it_per_rack=2_000_000, weight_lb=2_400, rack_w_m=0.6, rack_d_m=1.2,
         liquid=0.80, cdu_mw=1.6, rate=18_300_000, low=16_800_000, high=23_000_000, gsf_per_mw=3_400,
-        white_sf=34, fabric_per_mw=4_000_000, gpu_hr=7.09, mix=_MIX["B200"],   # was 4.50; 3-yr commitment low, https://gpu.gl/market/ (30 Nov 2026)
-        
+        white_sf=34, fabric_per_mw=4_000_000, gpu_hr=RATE_3YR_MEDIAN["B200 HGX"], mix=_MIX["B200"],   # was 7.09 (gpu.gl 3-yr low); one basis, Dec 2026
+        rate_note=_rate_note("B200") + " Five providers; lowest $3.50.",
         spec_note="DGX B200 max about 14.3 kW per 8-GPU server x 4 per rack (NVIDIA DGX B200 datasheet)."),
     "GB200 NVL72": dict(
         label="NVIDIA GB200 NVL72", status="shipping", year=2024,
         kw=120.0, kw_peak=132.0, gpus=72, it_per_rack=3_200_000, weight_lb=3_000, rack_w_m=0.6, rack_d_m=1.068,
         liquid=0.85, cdu_mw=1.6, rate=19_000_000, low=17_800_000, high=24_000_000, gsf_per_mw=2_700,
-        white_sf=30, fabric_per_mw=5_000_000, gpu_hr=11.90, mix=_MIX["GB200"],   # was 6.00; 3-yr list price (hyperscaler region), https://computemarketprice.com/contracts/ (row dated 30 Oct 2026)
-        
+        white_sf=30, fabric_per_mw=5_000_000, gpu_hr=GB200_RATE_EST, mix=_MIX["GB200"],   # was 11.90 (one hyperscaler 3-yr list); estimate on the one basis
+        rate_note=(f"Rental rate ${GB200_RATE_EST:.2f}/GPU-hr is an ESTIMATE: the tracker used for every platform "
+                   f"(amcompute.com, updated 1 Dec 2026) lists no 3-year GB200 price, so it is GB200's 1-year median "
+                   f"(${RATE_1YR_MEDIAN['GB200 NVL72']:.2f}, one provider) x {GB200_3YR_FACTOR:.3f}, the average 3-year/1-year "
+                   "ratio of H100, H200, B200 and GB300 on the same tracker. Cross-checks: a reported 3-year GB200 NVL72 "
+                   "deal at $3.63 (Jun 2026) and one hyperscaler 3-year list price of $11.90 (Azure West US 3), both "
+                   "on https://computemarketprice.com/contracts/ (re-read 2 Dec 2026). Test a range."),
         spec_note="About 120 kW typical, up to about 132 kW; about 1,360 kg (3,000 lb); about 85% to liquid."),
     "GB300 NVL72": dict(
         label="NVIDIA GB300 NVL72", status="shipping", year=2025,
         kw=135.0, kw_peak=155.0, gpus=72, it_per_rack=4_000_000, weight_lb=3_500, rack_w_m=0.6, rack_d_m=1.068,
         liquid=0.90, cdu_mw=1.6, rate=19_162_800, low=18_325_600, high=25_000_000, gsf_per_mw=2_600,
-        white_sf=28, fabric_per_mw=5_000_000, gpu_hr=5.90, mix=_MIX["GB300"],   # mid-market 3-yr contract ($4.62-7.15)
+        white_sf=28, fabric_per_mw=5_000_000, gpu_hr=RATE_3YR_MEDIAN["GB300 NVL72"], mix=_MIX["GB300"],   # was 5.90 (mid-market pick in $4.62-7.15); one basis
+        rate_note=_rate_note("GB300") + " Three providers ($4.62, $5.10, $5.95).",
         spec_note="132-140 kW operating, 135 kW TDP and up to 155 kW peak (system-maker specs); "
                   "six or eight 33 kW power shelves; about 1,580 kg (3,483 lb), designed at 3,500 lb; about 90% liquid / 10% air."),
     "Vera Rubin NVL72": dict(
         label="NVIDIA Vera Rubin NVL72", status="shipping", year=2026,
-        kw=227.0, kw_peak=230.0, gpus=72, it_per_rack=8_500_000, weight_lb=4_000, rack_w_m=0.6, rack_d_m=1.068,
-        liquid=0.95, cdu_mw=1.3, rate=21_631_300, low=19_262_600, high=28_000_000, gsf_per_mw=2_000,
-        white_sf=30, fabric_per_mw=6_000_000, gpu_hr=9.00, mix=_MIX["RUBIN"],
+        kw=227.0, kw_peak=230.0, gpus=72, it_per_rack=VR_RACK_PRICE, weight_lb=4_000, rack_w_m=0.6, rack_d_m=1.068,
+        liquid=0.95, cdu_mw=1.3, rate=VR_FACILITY_RATE, low=18_325_600, high=28_000_000, gsf_per_mw=2_000,
+        white_sf=30, fabric_per_mw=VR_NETWORK_PER_RACK / 0.227, gpu_hr=VR_RATE, mix=_MIX["RUBIN"],   # was 10.84 (estimate)
+        rate_note=(f"Rental rate ${VR_RATE:.2f} per GPU-hour (72 GPUs per rack, counted as packages) is the median of "
+                   "the two published 3-year reserved prices: Runware $7.25 (https://runware.ai/compute) and STN $7.45, "
+                   "indicative (https://www.stninc.com/pricing), both read 2 Dec 2026, both pre-orders for capacity "
+                   "from 2027. Same method as the other platforms; only two providers, so test a range."),
         spec_note="NVIDIA now names this rack Vera Rubin NVL72 (72 GPU packages, 144 dies; earlier called NVL144). "
-                  "Shipping (NVIDIA, Dec 2026). Up to 227 kW thermal design power, four 110 kW power shelves "
-                  "(NVIDIA reference architecture); single-wide MGX rack of roughly 4,000 lb (NVIDIA). Footprint "
-                  "assumed the same as GB300 (600 x 1,068 mm). Peak power, price and rental rate are estimates."),
+                  "Production shipments began Aug 2026 (NVIDIA Q2 FY27 earnings call, 26 Aug 2026). Up to 227 kW thermal "
+                  "design power and four 110 kW power shelves (NVIDIA reference architecture, "
+                  "https://docs.nvidia.com/reference-architectures/vera-rubin-nvl72-ai-factory/system-hardware); "
+                  "NVIDIA's Oct 2026 datasheet also lists MaxQ 187 kW and MaxLPS 156 kW operating modes (as reported "
+                  "by resellers; the app designs at MaxP 227 kW). Single-wide MGX rack of roughly 4,000 lb (NVIDIA). Footprint "
+                  "assumed the same as GB300 (600 x 1,068 mm). Rack price $7.85M without the scale-out network (Morgan Stanley "
+                  "$7.80M; Bernstein $9.1M including $1.2M of networking) plus $1.2M per rack of network (Bernstein). "
+                  "Peak power is an estimate."),
     "Kyber NVL144 (Vera Rubin Ultra)": dict(
         label="NVIDIA Kyber NVL144 rack, Vera Rubin Ultra (announced)", status="announced", year=2027,
         kw=600.0, kw_peak=660.0, gpus=576, it_per_rack=21_000_000, weight_lb=8_000, rack_w_m=1.2, rack_d_m=1.2,
         liquid=0.95, cdu_mw=1.0, rate=30_316_600, low=26_633_200, high=40_000_000, gsf_per_mw=1_400,
-        white_sf=40, fabric_per_mw=8_000_000, gpu_hr=3.00, mix=_MIX["KYBER"],
+        white_sf=40, fabric_per_mw=8_000_000, gpu_hr=_hw_parity_rate(21_000_000, 576), mix=_MIX["KYBER"],   # was 3.00 (assumption); per die
+        rate_note=(f"Rental rate ${_hw_parity_rate(21_000_000, 576):.2f} per die-hour (576 dies per rack, about "
+                   f"${2 * _hw_parity_rate(21_000_000, 576):.2f} per two-die GPU package) is an ESTIMATE: Kyber is not "
+                   "shipping and has no rental price. Derived as GB300's 3-year median ($5.10) x the ratio of IT "
+                   "hardware cost per counted GPU (the app's estimates: $21M/576 vs $4.0M/72). Test a range."),
         # 600 kW: NVIDIA's CEO at GTC 2025, reported 18 Mar 2025 (https://www.datacenterdynamics.com/en/news/nvidias-rubin-
         # ultra-nvl576-rack-expected-to-be-600kw-coming-second-half-of-2027/, re-read 1 Dec 2026).
         # Timing: an analyst firm reported a slip to 2028 (trade press, 6 Jul 2026, https://www.tomshardware.com/pc-components/
@@ -154,7 +228,10 @@ P = {
         label="Custom AI accelerator (ASIC) rack (estimated)", status="estimated", year=2025,
         kw=100.0, kw_peak=110.0, gpus=64, it_per_rack=1_600_000, weight_lb=2_800, rack_w_m=0.6, rack_d_m=1.2,
         liquid=0.90, cdu_mw=1.5, rate=19_000_000, low=17_500_000, high=25_000_000, gsf_per_mw=2_900,
-        white_sf=32, fabric_per_mw=3_500_000, gpu_hr=3.00, mix=_MIX["ASIC"],
+        white_sf=32, fabric_per_mw=3_500_000, gpu_hr=_hw_parity_rate(1_600_000, 64), mix=_MIX["ASIC"],   # was 3.00 (assumption)
+        rate_note=(f"Rental rate ${_hw_parity_rate(1_600_000, 64):.2f}/accelerator-hr is an ESTIMATE: custom ASICs have "
+                   "no public rental market. Derived as GB300's 3-year median ($5.10) x the ratio of IT hardware "
+                   "cost per accelerator (the app's estimates: $1.6M/64 vs $4.0M/72). Test a range."),
         spec_note="Accelerator-maker-specified liquid-cooled racks; the facility interface follows that spec. kW, "
                   "price and rental rate are estimates (no public per-rack spec)."),
 }
@@ -165,7 +242,7 @@ for _k, _v in P.items():
 PLATFORMS = P
 PLATFORM_NAMES = list(P)
 CUSTOM = "Custom density"
-DEFAULT_PLATFORM = "GB300 NVL72"
+DEFAULT_PLATFORM = "Vera Rubin NVL72"   # Dec 2026: Kosha - new builds plan for Vera Rubin; older chips stay selectable
 
 # Air-cooled anchor for densities below the GPU ladder (enterprise/cloud halls):
 # 2026 market shell & core $11.3M/MW (air, excl. fit-out) + light fit-out -> $12.0M/MW at 15 kW/rack.

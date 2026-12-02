@@ -46,7 +46,7 @@ def test_sample_narrative_matches_default_preset(base):
     text = llm.sample_narrative()
     assert text.startswith("## Executive summary") and "Generated live" not in text
     h = R.headline(base)
-    assert R.money(h["total"]) in text                                   # $2.33B
+    assert R.money(h["total"]).replace("B", " billion") in text          # $2.40 billion
     assert f"{h['racks']:,} racks" in text                                # 741 racks
     assert h["rfs_text"].replace("–", "-").replace("about ", "") in text.replace("–", "-")
     assert llm.sample_matches(E.summary_for_llm(base))
@@ -129,7 +129,10 @@ def test_evm_formulas():
 
 def test_evm_baseline_and_csv_roundtrip(base):
     b = EV.baseline(base)
-    assert b["Budget ($)"].sum() == pytest.approx(base["design"]["cost_lines"]["total"], rel=1e-6)
+    # contingency is management reserve, outside the baseline (expert review, Dec 2026)
+    assert b["Budget ($)"].sum() + EV.management_reserve(base) == pytest.approx(base["design"]["cost_lines"]["total"],
+                                                                               rel=1e-6)
+    assert EV.management_reserve(base) > 0
     assert (b["Planned finish (month)"] > b["Planned start (month)"]).all()
     back = EV.read_csv(EV.example_progress(b, 30).to_csv(index=False))
     T = EV.compute(back, 30)["totals"]
@@ -182,7 +185,7 @@ def test_xer_export(base):
 def test_gb300_rate_is_mid_market():
     lo, hi = E.GPU_CONTRACT_RANGE["GB300 NVL72"]
     assert (lo, hi) == (4.62, 7.15)
-    assert 5.75 <= PL.PLATFORMS["GB300 NVL72"]["gpu_hr"] <= 6.00
+    assert lo <= PL.PLATFORMS["GB300 NVL72"]["gpu_hr"] == 5.10 <= hi    # median 3-year price (one basis, Dec 2026)
 
 
 def test_sensitivity_tornado(base):
@@ -230,8 +233,10 @@ def test_excel_export_has_every_table(gw):
     tables = R.all_tables(gw)
     assert wb.sheetnames[0] == "Contents" and len(wb.sheetnames) == len(tables) + 1
     assert all(len(n) <= 31 for n in wb.sheetnames)
-    for k in ("phases", "roi_sensitivity", "risk_p50_p80"):
+    for k in ("phases", "returns_3yr_contract"):
         assert k in tables
+    for k in ("roi_sensitivity", "risk_p50_p80", "cash_flow", "future_paths"):   # Under research: not exported
+        assert k not in tables
 
 
 def test_ci_workflow_runs_pytest():
@@ -255,6 +260,7 @@ def test_every_tab_renders_for_one_gw():
     assert not at.exception, [e.message for e in at.exception]
     labels = [t.label for t in at.tabs]
     assert any("Earned value" in x for x in labels)
-    assert any(m.label.startswith("Ready for IT, phase 1") for m in at.metric)
-    assert any(m.label == "Cost P80" for m in at.metric)
+    assert any(m.label.startswith("Ready to run, phase 1") for m in at.metric)
+    assert not any(m.label == "Cost, cautious" for m in at.metric)   # placeholder probabilities: under research
+    assert any("Under research" in x.value and "probabilities" in x.value for x in at.info)
     assert any("Phased delivery: 4 phases" in m.value for m in at.markdown)

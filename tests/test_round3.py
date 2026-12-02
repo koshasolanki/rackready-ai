@@ -54,6 +54,10 @@ def test_every_output_uses_the_checked_total(pre):
     res = E.run_model({**E.PRESETS[pre], "include": inc})
     total = _cl(res)["total"]
     assert E.summary_for_llm(res)["total_capex_usd"] == round(total)
+    if R.in_development(res)["cost"]:      # fit-out unit rates: under research, no total shown
+        md = R.markdown_report(res)
+        assert R.money(total) not in md and R.UNDER_RESEARCH in md
+        return
     md = R.markdown_report(res)
     assert R.money(total) in md
     assert R.money(total) in llm.fallback_narrative(res)
@@ -97,7 +101,7 @@ def test_lines_present_and_positive():
     for pre in PRESETS:
         cl = _cl(E.run_model(E.PRESETS[pre]))
         amt = {r["key"]: r["amount"] for r in cl["rows"]}
-        for k in ("facility", "interconnect", "onsite", "gpu", "fabric", "fiber", "racks", "security", "design",
+        for k in ("facility", "onsite", "gpu", "fabric", "fiber", "racks", "security", "design",
                   "commissioning", "contingency", "spares"):
             assert amt[k] > 0, (pre, k)
 
@@ -145,9 +149,15 @@ def test_official_event_name():
 
 
 def test_preset_totals_pinned():
-    want = {"100 MW AI campus": (2367.9, 6115.9),          # Dec 1, 2026: 6%/yr escalation, 54-month N. Virginia wait, diesel $5.47
-            "10 MW edge AI hall": (215.1, 588.6),          # + 13% size factor below 20 MW, H200 $4.65/GPU-hr
-            "Existing-hall fit-out (200 racks, 15 kW -> GB300)": (360.7, 1372.3)}
+    # Dec 2, 2026: Vera Rubin NVL72 default in every preset (GB300/H200 with 15% contingency were
+    # 2504.2/6252.2, 227.5/601.0, 360.7/1372.3). Dec 2 fact check: rack $7.85M + $1.2M network (was $8.5M + fabric
+    # per MW, which counted part of the network twice) lowers the all-lines totals; facility totals unchanged.
+    # Dec 2 benchmark reconciliation: Vera Rubin facility rate $21.63M -> $19.16M per MW (sourced basis): 2806.8 -> 2494.5.
+    # Dec 2 sourcing pass: owner costs (3%), utility upgrade allowance and critical spares have no published rate,
+    # so they are Under research and not counted: 2494.5 -> 2402.4.
+    want = {"100 MW AI campus": (2402.4, 6676.9),
+            "10 MW edge AI hall": (238.8, 673.3),   # + 13% size factor below 20 MW
+            "Existing-hall fit-out (200 racks, 15 kW -> Vera Rubin)": (586.5, 2525.5)}
     for name, (total, total_all) in want.items():
         h = R.headline(E.run_model(E.PRESETS[name]))
         assert round(h["total"] / 1e6, 1) == total and round(h["total_all"] / 1e6, 1) == total_all, name
@@ -165,7 +175,7 @@ def test_target_wording_every_horizon():
             phrase = f"a {kw:,} kW/rack target installed in year {yr} after ready for IT"
             outputs = [r["recommendation"]["detail"], R.markdown_report(r), llm.fallback_narrative(r)]
             if ptype == E.GREENFIELD:
-                assert r["recommendation"]["detail"].startswith(f"Lowest present cost over the {hz[:-6]}-year horizon")
+                assert "under research" in r["recommendation"]["detail"] and "present cost" not in r["recommendation"]["detail"]
             for text in outputs:
                 assert phrase in text.replace("A " + phrase[2:], phrase), (ptype, hz)
                 assert not re.search(r"kW/rack by year", text)
@@ -175,13 +185,13 @@ def test_target_wording_every_horizon():
 
 def test_roadmap_day_one_density():
     assert "40-60 kW today" not in R.ROADMAP_TEXT and "typical enterprise" in R.ROADMAP_TEXT
-    for name, kw_text in [("100 MW AI campus", "GB300 NVL72 about 135 kW/rack"),
-                          ("10 MW edge AI hall", "H200 HGX about 42 kW/rack"),
-                          ("Existing-hall fit-out (200 racks, 15 kW -> GB300)",
-                           "GB300 NVL72 about 135 kW/rack (existing racks 15 kW/rack)")]:
+    for name, kw_text in [("100 MW AI campus", "Vera Rubin NVL72 about 227 kW/rack"),
+                          ("10 MW edge AI hall", "Vera Rubin NVL72 about 227 kW/rack"),
+                          ("Existing-hall fit-out (200 racks, 15 kW -> Vera Rubin)",
+                           "Vera Rubin NVL72 about 227 kW/rack (existing racks 15 kW/rack)")]:
         assert R.day_one_density(E.run_model(E.PRESETS[name])) == kw_text
     r = E.run_model({"platform": PL.CUSTOM, "custom_kw": 80})
     assert R.day_one_density(r) == "Custom density about 80 kW/rack"
     src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app.py"),
                encoding="utf-8").read()
-    assert "135 kW GB300 racks" in src
+    assert "227 kW Vera Rubin racks" in src

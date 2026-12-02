@@ -14,9 +14,9 @@ Choose a preset in the sidebar, then change any input; results update automatica
 
 Expected: **741 racks**, D2C liquid (auto, above 45 kW/rack), PUE **1.20**, utility **156 MVA**, **50** x 3 MW
 generators, **129** x 1 MW UPS modules, **30,024 tons**, **67 CDUs**, liquid flow **2,252 L/s**, 260,000 sf on 26.2 acres.
-Total project cost **$2.37B** (**$23.7M/MW**, the sum of the 10 default cost lines; facility construction
-$19.8M/MW). With every line ticked (adds on-site/bridging power $284.0M, GPU hardware $2.96B, AI fabric $500.0M):
-**$6.12B** ($61.2M/MW). IT hardware with fabric **$3.46B**, payback **3.9 years**.
+Total project cost **$2.50B** (**$25.0M/MW**, the sum of the 10 default cost lines; facility construction
+$21.0M/MW, with 15% contingency). With every line ticked (adds on-site/bridging power $284.0M, GPU hardware $2.96B, AI fabric $500.0M):
+**$6.25B** ($62.5M/MW). IT hardware with fabric **$3.46B**, payback **6.5 years** (GB300 at $5.10/GPU-hr).
 Schedule: notice to proceed about month 10, build 24 months (auto), **ready for IT about 59–62 months from start**
 (typical 60). The default utility wait is 54 months (Northern Virginia, "54 months at best" in Oct 2026), so utility
 power, energization and commissioning are the critical path. Large power transformers (162-week planning lead) still

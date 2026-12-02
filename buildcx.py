@@ -660,7 +660,7 @@ SPEC_REFERENCE = [
     ("Grounding", "Ground resistance by fall-of-potential; lightning protection", "IEEE 81, NFPA 780, TIA-607"),
     ("Cabling", "Link certification; bidirectional OTDR on fiber; bend radius 10x OD (20x under pull)",
      "TIA-568, TIA-942, TIA-606"),
-    ("Entrance diversity", "Two entrance rooms and routes about 20 m (66 ft) apart for higher ratings", "TIA-942-B, BICSI 002"),
+    ("Entrance diversity", "Two entrance rooms and routes about 20 m (66 ft) apart for higher ratings", "TIA-942-C, BICSI 002"),
     ("Thermal envelope", "Recommended 18-27 C inlet; dew point -9 C to 15 C and <= 70% RH (<= 50% with corrosive gases)",
      "ASHRAE TC 9.9 Thermal Guidelines (5th ed.)"),
     ("Liquid cooling water classes", "Facility water W17, W27, W32, W40, W45, W+ (supply temperature classes, C)",

@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from datetime import date
 
+import dsx_pod as DX
+import dsx_pod as DX_MOD
 import io
 import re
 
@@ -26,6 +28,8 @@ M = 1e6
 def money(x) -> str:
     if x is None:
         return "n/a"
+    if x < 0:
+        return "-" + money(-x)
     a = abs(x)
     if a >= 1e9:
         return f"${x / 1e9:,.2f}B"
@@ -102,7 +106,7 @@ def headline(res) -> dict:
               "label_per_mw": "Cost per MW IT (ticked lines)",
               "excluded": [r["label"] for r in cl["rows"] if not r["included"] and r["amount"] > 0],
               "phases": S["phased"]["count"], "phase_mw": S["phased"]["phase_mw"],
-              "campus_rfs_text": S["phased"]["campus_range_text"]}
+              "campus_rfs_text": S["phased"]["campus_range_text"], "contract": x.get("contract")}
     common["platform"] = res["design"]["platform"]["label"] if res["mode"] == "greenfield" else res["platform"]["label"]
     return common
 
@@ -353,17 +357,42 @@ def dsx_tables(res) -> dict[str, pd.DataFrame]:
             ("MW per POD", f"{z['mw_per_pod']:,.3f}" + (" (your override)" if z["mw_override"] else "")),
             ("Racks / GPUs", f"{z['racks']:,} / {z['gpus']:,}"), ("IT MW", f"{z['it_mw']:,.1f}"),
             ("Power to the POD", x["feed"]), ("800 VDC conversion", x["conversion"]), ("Heat rejection", x["heat"]),
-            ("GPU racks + POD integration (IT line)", f"{money(it['total'])}: {it['basis']}"),
+            ("GPU racks (IT line)", f"{money(it['total'])}: {it['basis']}"),
             ("First token", f"month {S['first_token_month']:.1f} ({S['saving_months']:+.1f} months vs stick-built)"),
             ("Status", x["status"])] + [("Note", n) for n in x["notes"]]
     cost = pd.DataFrame(x["cost_rows"])
     if not cost.empty:
         cost["Amount"] = cost["Amount"].map(lambda v: money(v) if v else "$0 (in basis)")
+        cost = cost.drop(columns=[c for c in ("Moved",) if c in cost.columns])
+        cost = cost.rename(columns={"Tag": "Basis"})
     return {"dsx_pod_summary": pd.DataFrame(summ, columns=["Item", "Value"]),
             "dsx_pod_cost_buildup": cost,
             "dsx_pod_clock": pd.DataFrame(S["steps"], columns=["Step", "Calculation"]),
             "dsx_pod_site_checks": pd.DataFrame(x["checks"]),
             "dsx_pod_facts_vs_estimates": pd.DataFrame(x["facts"])}
+
+
+def contract_table(res) -> pd.DataFrame:
+    """The 3-year contract view, line by line, with the source of each line (or its research/development label)."""
+    x = res["design"] if res["mode"] == "greenfield" else res["future"]
+    c = x.get("contract") or {}
+    dev = in_development(res)
+    if dev["returns"] or not c.get("recovered_3yr"):
+        return pd.DataFrame([("Returns", dev["label"], "no verified figure for this case")],
+                            columns=["Item", "Value", "Source"])
+    rows = [("Scenario", E.CONTRACT_SCENARIO, "stated"),
+            ("Rental price ($ per GPU-hour)", f"{c['rate']:.2f}", "published 3-year prices, median (docs/VERIFICATION.md section 4)"),
+            ("Revenue per year", money(c["revenue"]), "GPUs x price x 8,760 hours"),
+            ("Energy per year", money(c["energy"]), "IT load x power usage effectiveness x 8,760 h x power price"),
+            ("Operating costs per year", money(c["fixed"]), f"Epoch AI per MW of IT ({E.EPOCH_URL})"),
+            ("Overhead per year", money(c["overhead"]), f"{E.OVERHEAD_PCT:.1%} of revenue ({E.OVERHEAD_URL})"),
+            ("Insurance", UNDER_RESEARCH, "not in the published model; not counted"),
+            ("Net per year", money(c["net"]), "revenue less the lines above"),
+            ("Full cost (facility + GPUs + network)", money(c["invest"]), "cost lines"),
+            ("Earned back in 3 years", f"{c['recovered_3yr']:.0%}", "3 x net / full cost"),
+            ("Price to earn it all back in 3 years", f"{c['rate_3yr']:.2f}", "solved from the same lines"),
+            ("Payback and value over 10 years", UNDER_RESEARCH, "future prices, refresh cost, discount rate unpublished")]
+    return pd.DataFrame(rows, columns=["Item", "Value", "Source"])
 
 
 def all_tables(res) -> dict[str, pd.DataFrame]:
@@ -378,9 +407,7 @@ def all_tables(res) -> dict[str, pd.DataFrame]:
     if res["mode"] == "greenfield":
         t["divisions"] = division_table(res)
         t["opex"] = opex_table(res["design"])
-        t["cash_flow"] = cash_table(res["design"], res["inputs"]["years"])
-        t["roi_sensitivity"] = sensitivity_table(res)
-        t.update(monte_carlo_tables(res))
+        t["returns_3yr_contract"] = contract_table(res)
         d = res["design"]
         t["core_and_shell_check"] = DV.core_shell_table(d["core_shell"])
         t["power_architecture"] = pd.DataFrame(d["power_arch"]["steps"] + [("Choice", d["power_arch"]["arch"])]
@@ -395,10 +422,7 @@ def all_tables(res) -> dict[str, pd.DataFrame]:
         t["design_calculations_current"] = design_table(res["current"]["design"])
         t["opex_future_ready"] = opex_table(res["future"])
         t["opex_current"] = opex_table(res["current"])
-        t["cash_flow_future_ready"] = cash_table(res["future"], res["inputs"]["years"])
     if horizon(res).get("active"):
-        t["future_paths"] = future_table(res)
-        t["future_upgrade_items"] = future_rows_table(res)
         t["future_design_compare"] = compare_table(res)
         t["future_design_calculations"] = design_table(horizon(res)["design_T"])
     return t
@@ -471,18 +495,30 @@ def _num(v):
 def markdown_report(res, narrative: str = "", narrative_src: str = "") -> str:
     i, h = res["inputs"], headline(res)
     rec = res["recommendation"]
+    dev = in_development(res)
     out = [f"# RackReady AI report: {i['project_name']}",
-           f"_Generated {date.today().isoformat()} · {E.ESTIMATE_NOTE} 2026 US dollars._",
+           f"_Generated {date.today().isoformat()} · {E.ESTIMATE_NOTE} 2026 US dollars. "
+           f"Sources last checked {E.SOURCES_CHECKED}._",
            "## Summary",
            f"- **Project:** {i['project_type']}, {i['region']}, {E.RESILIENCE[i['resilience']]}",
            f"- **Design:** {h['platform']}, {h['kw']:,.0f} kW/rack, {h['racks']:,} racks, {h['it_mw']:,.1f} MW IT, {h['cooling']}",
-           f"- **{h['label_total']}:** {money(h['total'])} ({money(h['per_mw'])} per MW IT); every line ticked: "
-           f"{money(h['total_all'])}",
+           (f"- **{h['label_total']}:** {IN_DEV} (no verified figure; working lines below are estimates)"
+            if dev["cost"] else
+            f"- **{h['label_total']}:** {money(h['total'])} ({money(h['per_mw'])} per MW IT); every line ticked: "
+            f"{money(h['total_all'])}"),
            "- **Not in the total (unticked):** " + (", ".join(h["excluded"]) if h["excluded"] else "none"),
-           f"- **Payback (incl. IT, from ready-for-service):** {yrs(h['payback'])}; NPV {money(h['npv'])}",
+           (f"- **Earned back in a 3-year contract:** {dev['label']}" if dev["returns"] or not (h.get("contract") or {}).get("recovered_3yr") else
+            f"- **Earned back in a 3-year contract:** {h['contract']['recovered_3yr']:.0%} of the full cost "
+            f"({E.CONTRACT_SCENARIO}); about ${h['contract']['rate_3yr']:.2f} per GPU-hour needed to earn it all back "
+            f"in 3 years, against ${h['contract']['rate']:.2f} published"),
+           f"- **{UNDER_RESEARCH}:** payback and value over 10 years (they depend on unpublished future prices, "
+           "refresh cost and discount rate)",
            f"- **Ready for IT:** {h['rfs_text']}",
-           f"- **Verdict:** {rec['headline']}. {rec['detail']}",
+           f"- **Future-ready comparison:** {UNDER_RESEARCH} (no published price for the target racks)",
            f"- **Key design:** {key_design_line(res)}"]
+    if dev["items"]:
+        out.append(f"**{IN_DEV}** (not in the totals or headlines)\n\n" + "\n".join(f"- {a}: {b}" for a, b in dev["items"]))
+    out.append(f"**{UNDER_RESEARCH}** (not shown and not counted)\n\n" + "\n".join(f"- {a}: {b}" for a, b in dev["research"]))
     if res["warnings"]:
         out.append("**Warnings**\n\n" + "\n".join(f"- {w}" for w in res["warnings"]))
     out += ["## Costs (end to end; the total is the sum of the ticked lines)", _md(cost_table(res))]
@@ -492,7 +528,9 @@ def markdown_report(res, narrative: str = "", narrative_src: str = "") -> str:
         if dt:
             out += ["## NVIDIA DSX POD", "Tags: Sourced = public figure; Estimate = derived with the stated method; "
                     "Claim = vendor statement; Input = no public basis, you enter it.",
-                    dt["dsx_pod_summary"].to_markdown(index=False), "### Cost build-up (changes to the CSI divisions)",
+                    dt["dsx_pod_summary"].to_markdown(index=False), "### What the POD includes",
+                    pd.DataFrame(DX.SCOPE, columns=["Item", "Scope", "Basis"]).to_markdown(index=False),
+                    "### Cost changes",
                     dt["dsx_pod_cost_buildup"].to_markdown(index=False), "### POD clock (the last mile)",
                     dt["dsx_pod_clock"].to_markdown(index=False), "### Ten site checks",
                     dt["dsx_pod_site_checks"].to_markdown(index=False), "### Facts vs estimates",
@@ -502,9 +540,9 @@ def markdown_report(res, narrative: str = "", narrative_src: str = "") -> str:
     f = horizon(res)
     out.append("## Future-ready horizon")
     if f.get("active"):
-        out += [f"Horizon **{f['horizon']}**: {f['horizon_text']} {E.target_sentence(f)}; probability it is deployed here {f['probability']:.0%} (assumption). "
-                f"Best path: **{f['best']}**.",
-                _md(future_table(res)), "### Day one vs target design", _md(compare_table(res), num_cols=("Day one", "Future target")),
+        out += [f"Horizon **{f['horizon']}**: {f['horizon_text']} {E.target_sentence(f)}. Cost of each path "
+                f"(build now, provisions, retrofit later): **{UNDER_RESEARCH}** (no published price for the target racks).",
+                "### Day one vs target design", _md(compare_table(res), num_cols=("Day one", "Future target")),
                 "### Provisions", pd.DataFrame(f["provisions"]).rename(columns=str.title).to_markdown(index=False)]
     else:
         out.append(f["reason"])
@@ -513,12 +551,16 @@ def markdown_report(res, narrative: str = "", narrative_src: str = "") -> str:
             "(three-phase current, heat-transfer flow, refrigeration tons).",
             design_table(main_design(res)).drop(columns=["Section"]).to_markdown(index=False)]
     x = res["design"] if res["mode"] == "greenfield" else res["future"]
-    out += ["## Operations & ROI", _md(opex_table(x)),
-            f"Revenue year 1: {money(x['revenue'])} at ${x['gpu_price']:.2f}/GPU-hr and {i['utilization']:.0%} "
-            f"utilization; rental price change {float(i.get('price_change') or 0):+.0%}/yr, reset at hardware refresh "
-            "(assumption)."]
-    if res["mode"] == "greenfield":
-        out += ["### ROI sensitivity (one driver at a time)", _md(sensitivity_table(res))]
+    c = x.get("contract") or {}
+    out += ["## Operations & returns"]
+    if dev["returns"] or not c.get("recovered_3yr"):
+        out.append(f"Returns: {dev['label']} for this case.")
+    else:
+        out += [f"3-year contract ({E.CONTRACT_SCENARIO}): revenue {money(c['revenue'])} a year at ${c['rate']:.2f} "
+                f"per GPU-hour; energy {money(c['energy'])}; published operating costs {money(c['fixed'])} "
+                f"(Epoch AI, {E.EPOCH_URL}); overhead {money(c['overhead'])} ({E.OVERHEAD_PCT:.1%} of revenue, "
+                f"CoreWeave 2025 results); net {money(c['net'])} a year. Earned back in 3 years: "
+                f"{c['recovered_3yr']:.0%} of the full cost of {money(c['invest'])}. Insurance: {UNDER_RESEARCH}."]
     sch = res["design"]["schedule"] if res["mode"] == "greenfield" else res["schedule"]
     S = res["cx"]["schedule"]
     out += ["## Schedule & risks",
@@ -537,10 +579,8 @@ def markdown_report(res, narrative: str = "", narrative_src: str = "") -> str:
             "### When to order (reverse schedule with buffer)", order_by_table(res).to_markdown(index=False),
             "### Phases", gantt_table(res).to_markdown(index=False),
             "### Risk register (active)", risk_table(res, True).to_markdown(index=False),
-            *([] if res["mode"] != "greenfield" else
-              ["### Cost and schedule risk (Monte Carlo, P50 and P80)",
-               _md(monte_carlo_tables(res)["risk_p50_p80"], num_cols=("Estimate", "P50", "P80")),
-               "\n".join(f"- {x}" for x in monte_carlo_tables(res)["risk_method"]["How it is worked out"])]),
+            f"Cost and schedule risk simulation: {UNDER_RESEARCH} (the starting probabilities have no published "
+            "source; the app runs it once you enter your own).",
             "### How to avoid delays", "\n".join(f"- {x}" for x in G.HOW_TO_AVOID),
             "### Common causes of delay and proven fixes", delays_table().to_markdown(index=False),
             "### Long-lead equipment (2026)", _md(long_lead_table()), CX.TURBINE_NOTE]
@@ -587,109 +627,123 @@ def _latin(s: str) -> str:
 
 
 def pdf_report(res) -> bytes:
+    """One-page summary: headline numbers, how the money is made, what moves it, key assumptions, sources, date."""
     from fpdf import FPDF
+    from ui_common import plain
 
     i, h = res["inputs"], headline(res)
+    dev = in_development(res)
+    x = res["design"] if res["mode"] == "greenfield" else res["future"]
+    p = res["design"]["platform"] if res["mode"] == "greenfield" else res["platform"]
     pdf = FPDF(orientation="P", unit="mm", format="Letter")
+    pdf.set_compression(False)          # small file; keeps the text searchable by simple tools and the tests
     pdf.set_auto_page_break(False)
-    pdf.set_margins(12, 10, 12)
+    pdf.set_margins(14, 12, 14)
     pdf.add_page()
-    W = pdf.w - 24
+    W = pdf.w - 28
 
-    def text(s, size=8, style="", h_=3.8, color=(30, 30, 30)):
+    def text(s, size=8.5, style="", h_=4.2, color=(30, 30, 30)):
         pdf.set_font("Helvetica", style, size)
         pdf.set_text_color(*color)
-        pdf.multi_cell(W, h_, _latin(s), new_x="LMARGIN", new_y="NEXT")
+        pdf.multi_cell(W, h_, _latin(plain(s)), new_x="LMARGIN", new_y="NEXT")
 
     def head(s):
-        pdf.ln(1.2)
-        pdf.set_font("Helvetica", "B", 9.5)
+        pdf.ln(1.5)
+        pdf.set_font("Helvetica", "B", 10.5)
         pdf.set_text_color(70, 120, 0)
-        pdf.cell(W, 4.8, _latin(s), new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(W, 5.5, _latin(s), new_x="LMARGIN", new_y="NEXT")
         pdf.set_draw_color(118, 185, 0)
-        pdf.line(12, pdf.get_y(), 12 + W, pdf.get_y())
-        pdf.ln(0.8)
+        pdf.line(14, pdf.get_y(), 14 + W, pdf.get_y())
+        pdf.ln(1)
 
-    def table(rows, widths, size=7.2, bold_first=True):
+    def table(rows, widths, size=8, bold_first=True):
         pdf.set_text_color(30, 30, 30)
         for r_i, r in enumerate(rows):
             pdf.set_font("Helvetica", "B" if (bold_first and r_i == 0) else "", size)
             for c_i, (cell, w) in enumerate(zip(r, widths)):
-                pdf.cell(w, 3.7, _latin(str(cell))[:int(w * 0.62)], border=0, align="L" if c_i == 0 else "R")
-            pdf.ln(3.7)
+                pdf.cell(w, 4.4, _latin(plain(str(cell)))[:int(w * 0.68)], border=0, align="L")
+            pdf.ln(4.4)
 
-    pdf.set_font("Helvetica", "B", 15)
+    pdf.set_font("Helvetica", "B", 16)
     pdf.set_text_color(20, 20, 20)
-    pdf.cell(W, 7, _latin(f"RackReady AI - {i['project_name']}"), new_x="LMARGIN", new_y="NEXT")
-    text(f"{i['project_type']} | {i['region']} | {E.RESILIENCE[i['resilience']]} | {date.today().isoformat()} | "
-         f"{E.ESTIMATE_NOTE}", 7.5, color=(90, 90, 90))
-    head("Summary")
-    rec = res["recommendation"]
-    table([["Total (ticked lines)", "Per MW IT", "Every line ticked", "Payback (incl. IT)", "Ready for IT"],
-           [money(h["total"]), money(h["per_mw"]), money(h["total_all"]), yrs(h["payback"]),
-            h["rfs_text"].replace(" from start", "")]],
-          [W / 5] * 5, size=8.5)
-    text(f"Design: {h['platform']}, {h['kw']:,.0f} kW/rack, {h['racks']:,} racks, {h['it_mw']:,.1f} MW IT, {h['cooling']}.")
+    pdf.cell(W, 8, _latin(f"RackReady AI - {i['project_name']}"), new_x="LMARGIN", new_y="NEXT")
+    dm = (i.get("delivery_method") or "Stick-built").split(" (")[0]
+    if dm == DX.DSX.split(" (")[0]:
+        dm += " (in development, no public pricing yet)"
+    text(f"{p['label']} | {h['racks']:,} racks | {h['it_mw']:,.0f} MW of IT load | {dm} | {i['region']} | "
+         f"generated {date.today().strftime('%d %B %Y')}", 8, color=(90, 90, 90))
+    text(E.DISCLAIMER, 8, style="I", color=(90, 90, 90))
+    head("Headline numbers")
+    ready = h["rfs_text"].replace(" from start", "")
     dx = res["design"].get("dsx") if res["mode"] == "greenfield" else None
     if dx and dx.get("active"):
-        S_ = dx["schedule"]
-        text(f"NVIDIA DSX POD: {dx['sizing']['pods']:,} PODs x {dx['sizing']['racks_per_pod']} racks; first token "
-             f"month {S_['first_token_month']:.1f} (14-day install is a vendor claim); {dx['heat']}; status "
-             f"{dx['status']}.", 7.0)
-    text(f"Verdict: {rec['headline']}. {rec['detail']}", style="B")
-    head("Costs ($M; total = ticked lines)")
-    cl = cost_lines(res)
-    rows = [["Cost line (ticked)", "$M", "$M/MW"]]
-    for r in cl["rows"]:
-        if r["included"]:
-            rows.append([r["label"], f"{r['amount'] / M:,.1f}", f"{r['amount'] / M / h['it_mw']:,.2f}"])
-    rows.append(["Total project cost (ticked lines)", f"{cl['total'] / M:,.1f}", f"{cl['per_mw'] / M:,.2f}"])
-    table(rows, [W * 0.70, W * 0.15, W * 0.15], size=6.9)
-    off = [f"{r['label'].split(' (')[0]} {money(r['amount'])}" for r in cl["rows"] if not r["included"]]
-    if off:
-        text("Not included (untick/tick in the app): " + "; ".join(off) + ".", 6.8, color=(90, 90, 90), h_=3.2)
-    f = horizon(res)
-    head("Future-ready horizon")
-    if f.get("active"):
-        text(f"{f['horizon']}: {f['horizon_text']} {E.target_sentence(f)} "
-             f"(probability {f['probability']:.0%}, assumption).", 7.5)
-        rows = [["Path", "Day one $M", "Later $M", "Downtime mo", "Present cost $M"]] + [
-            [("> " if x["path"] == f["best"] else "") + x["path"], f"{x['day1'] / M:,.0f}", f"{x['later_nominal'] / M:,.0f}",
-             f"{x['downtime_months']:.0f}", f"{x['pv_total'] / M:,.0f}"] for x in f["paths"]]
-        table(rows, [W * 0.44, W * 0.14, W * 0.14, W * 0.13, W * 0.15])
+        ready = IN_DEV if dev["first"] else f"month {dx['schedule']['first_token_month']:.0f} (first computing)"
+    c = x.get("contract") or {}
+    LBL = dev["label"]
+    table([["Total cost to build", "Cost per megawatt", "Ready to run", "Earned back in 3 years"],
+           [LBL if dev["cost"] else money(h["total"]), LBL if dev["cost"] else money(h["per_mw"]), ready,
+            LBL if dev["returns"] or not c.get("recovered_3yr") else f"{c['recovered_3yr']:.0%} of the cost"]],
+          [W / 4] * 4, size=9.5)
+    if not dev["cost"] and h["excluded"]:
+        text("Total excludes: " + "; ".join(h["excluded"]) + ".", 7.5, color=(90, 90, 90), h_=3.6)
+    head("How the money is made (every GPU under a 3-year contract at the published price)")
+    if dev["returns"] or not c:
+        text(f"{LBL}: no verified figure for this case.")
     else:
-        text(f["reason"], 7.5)
-    head("Key design calculations")
-    v = main_design(res)["v"]
-    keys = ["it_kw", "fac_peak_kw", "pue", "service_mva", "main_tx", "gens", "fuel_gal", "ups_modules", "battery_kwh",
-            "rack_amps", "busway_rating", "cool_tons", "cdus", "tcs_lps", "reject_kw", "wue", "gross_sf", "rack_psf",
-            "land_acres"]
-    steps = {s["key"]: s for s in main_design(res)["steps"]}
-    items = [steps[k] for k in keys if k in steps]
-    half = (len(items) + 1) // 2
-    pdf.set_font("Helvetica", "", 7)
-    for a, b in zip(items[:half], items[half:] + [None]):
-        for s in (a, b):
-            if s is None:
-                continue
-            pdf.set_font("Helvetica", "", 7)
-            pdf.cell(W * 0.30, 3.6, _latin(s["item"])[:52])
-            pdf.set_font("Helvetica", "B", 7)
-            pdf.cell(W * 0.20, 3.6, _latin(val(s))[:30], align="R")
-        pdf.ln(3.6)
-    x = res["design"] if res["mode"] == "greenfield" else res["future"]
-    head("Operations & schedule")
-    sch = res["design"]["schedule"] if res["mode"] == "greenfield" else res["schedule"]
-    text(f"Operating cost {money(x['opex'])}/yr; revenue year 1 {money(x['revenue'])} at ${x['gpu_price']:.2f}/GPU-hr, "
-         f"{i['utilization']:.0%} utilization; NPV {money(x['npv'])} over {i['years']} years at 8%. "
-         f"Critical path: {sch['critical_path']}; ready for IT {res['cx']['schedule']['range_text']}. "
-         + _order_line(res), 7.5)
-    head("Checks & warnings")
-    ok = sum(c["ok"] for c in res["checks"])
-    text(f"{ok}/{len(res['checks'])} benchmark checks in range (public cost guides, industry surveys, government energy "
-         f"data, supply-chain studies, platform specifications). " + " ".join(res["warnings"][:3]), 7.2)
-    pdf.set_y(-14)
-    text(f"{G.LEGAL} {G.TRADEMARKS} Terms of use: TERMS.md in the project repository.", 5.8, color=(110, 110, 110), h_=2.6)
+        rows = [["View", "Price", "Net per year", "Earned back in 3 years"]]
+        if x.get("basis") == "gpu":
+            rows.append(["Renting GPUs", f"${c['rate']:.2f} per GPU-hour", money(c["net"]),
+                         f"{c['recovered_3yr']:.0%}" if c.get("recovered_3yr") is not None else UNDER_RESEARCH])
+            tc = (x.get("token") or {}).get("contract")
+            if tc:
+                rows.append(["Selling tokens (DeepSeek R1, ceiling)", f"${tc['rate']:.2f} per GPU-hour",
+                             money(tc["net"]), f"{tc['recovered_3yr']:.0%}"])
+            elif x.get("token"):
+                rows.append(["Selling tokens (DeepSeek R1)", IN_DEV, IN_DEV, IN_DEV])
+        L = x.get("lease")
+        if L:
+            ly = c.get("lease_years_to_recover")
+            rows.append([f"Facility only, leased", f"${L['rate']:.2f} per kW-month", money(c["lease_net"]),
+                         f"facility cost in {ly:,.1f} years" if ly else "not earned back"])
+        table(rows, [W * 0.36, W * 0.22, W * 0.18, W * 0.24])
+        if x.get("basis") == "gpu" and c.get("rate_3yr"):
+            text(f"What has to be true: about ${c['rate_3yr']:.2f} per GPU-hour to earn back the full cost within a "
+                 f"3-year contract (${c['rate_5yr']:.2f} if one price held for 5 years); published today "
+                 f"${c['rate']:.2f}.", 8)
+        rows = E.contract_drivers(res)
+        if rows:
+            head("What moves the return most (earned back in 3 years, published ranges only)")
+            pc = lambda v: UNDER_RESEARCH if v is None else f"{v:.0%}"          # noqa: E731
+            table([["Driver", "Higher cost / lower price", "Lower cost / higher price"]] +
+                  [[r["driver"], f"{r['worse_label']}: {pc(r['worse'])}", f"{r['better_label']}: {pc(r['better'])}"]
+                   for r in rows], [W * 0.36, W * 0.32, W * 0.32])
+    head("Key inputs and their sources")
+    for line in [
+        f"Rack: {p['label']}, {p['kw']:,.0f} kW, {p['gpus']} GPUs. {p.get('rate_note', '')}",
+        f"Power price ${x['power_cost']:.3f} per kWh; operating costs per MW of IT from Epoch AI (14 May 2026); "
+        f"overhead {E.OVERHEAD_PCT:.1%} of revenue (CoreWeave 2025 results).",
+        f"Contingency {float(i.get('contingency') or 0):.0%} of construction, applied once (AACE example for this "
+        f"estimate class); cost growth {float(i.get('escalation') or 0):.0%} a year to the middle of construction "
+        "(2025-26 cost index, low end).",
+    ]:
+        text("- " + line, 7.6, h_=3.7)
+    if dev["items"] or dev["research"]:
+        head("In development / under research (not in the totals or headlines)")
+        for a, b_ in dev["items"]:
+            text(f"- {a}: {b_}", 7.4, h_=3.5)
+        for a, b_ in dev["research"]:
+            text(f"- Under research - {a}: {b_}", 7.4, h_=3.5)
+    x_dsx = i.get("delivery_method") == DX.DSX
+    head("Sources (last checked " + E.SOURCES_CHECKED + ")")
+    text("NVIDIA Vera Rubin NVL72 reference architecture (docs.nvidia.com); operating costs: epoch.ai (14 May 2026); "
+         "overhead: CoreWeave 2025 results; facility basis: Bernstein (Jun 2026) as reported; "
+         + ("NVIDIA DSX POD technical blog (developer.nvidia.com, 21 Oct 2026); " if x_dsx else "") +
+         "GPU rental prices: amcompute.com, runware.ai/compute, stninc.com/pricing; "
+         "rack prices: Morgan Stanley (May 2026) and Bernstein (Jun 2026) as reported; lease rates and power prices: "
+         "CBRE North America Data Center Trends H1 2026; token throughput: SemiAnalysis InferenceX; token prices: "
+         "OpenRouter; contingency: AACE International. Full list with links: docs/VERIFICATION.md.", 7.2, h_=3.5)
+    pdf.set_y(-13)
+    text(f"{G.LEGAL} {G.TRADEMARKS}", 6, color=(110, 110, 110), h_=2.7)
     return bytes(pdf.output())
 
 
@@ -787,3 +841,105 @@ def checklist_pdf(res) -> bytes:
             box(f"{r['category']} (impact {r['impact_low']}-{r['impact_high']} months; owner {r['owner']}; "
                 f"{r['phase']}): trigger {r['trigger']}. Mitigation: {r['mitigation']}")
     return bytes(pdf.output())
+
+
+# ------------------------------------------------------------------ outputs still in development
+IN_DEV = "In development"
+UNDER_RESEARCH = "Under research"
+
+
+# Published facility benchmarks ($ per MW, no GPUs). Scope read 2 Dec 2026.
+BENCH_BERNSTEIN_PER_GW = 15e9          # land, buildings, substations, mechanical, electrical, cooling; per GW of facility power
+BENCH_BERNSTEIN_RACK_SHARE = 0.78      # racks are about 78% of facility power (PUE 1.15, racks 90% of IT), Bernstein's ratio
+BENCH_BERNSTEIN_URL = ("https://www.investing.com/news/technology-news/"
+                       "what-it-costs-to-deploy-1gw-of-nvidia-vera-rubin-infrastructure-4740730")
+BENCH_CW_PER_MW = 17.6e6               # all-in greenfield, most modern US/Canada facilities: land, site, power, build, contingency
+BENCH_CW_RANGE = (8.9e6, 23.3e6)
+BENCH_CW_URL = ("https://ir.cushmanwakefield.com/news/press-release-details/2026/Cushman--Wakefield-Releases-2026-Data-"
+                "Center-Development-Cost-Guide-Citing-21-Rise-in-Per-MW-Construction-Costs/default.aspx")
+BENCH_AI_PREMIUM = 0.10                # AI / liquid-cooled builds about 10% above comparable builds (2025-26 cost index)
+
+
+def benchmark_bridge(res):
+    """Plain bridge from each published benchmark to this project's cost per MW (greenfield only), or None.
+    Every step is a line the app already computes; the unexplained remainder is shown, not forced to zero."""
+    if res["mode"] != "greenfield":
+        return None
+    d = res["design"]
+    c, mw = d["cost"], max(d["it_mw"], 1e-9)
+    per = lambda v: v / mw                                          # noqa: E731
+    spares = d["capex"] - d["construction_basis"]
+    ours_same_b = per(c["base"] + c.get("region_adj", 0.0) + c["land"] + c["interconnect"])   # location factor included
+    b0 = BENCH_BERNSTEIN_PER_GW / (1000 * BENCH_BERNSTEIN_RACK_SHARE)
+    after = [r for r in [("Contingency raised to 15% (the base holds 4%)", per(c["contingency_adj"])),
+                         ("Owner costs (your entry)", per(c["owner"])),
+                         ("Cost growth to the middle of construction (6% a year)", per(d["escalation"])),
+                         ("Diesel first fill", per(spares))] if abs(r[1]) > 1]
+    bern = [("Investment-bank estimate for Vera Rubin sites (Bernstein, Jun 2026): $15B per GW of facility power, "
+             "including land, buildings, substations, power and cooling = $19.2M per MW of rack load (racks are about "
+             "78% of facility power)", b0),
+            ("Difference on the same scope (building, power, cooling, land, utility connection, 2026 dollars)",
+             ours_same_b - b0)] + after
+    ours_2026 = per(d["capex"] - d["escalation"])
+    cw0, prem = BENCH_CW_PER_MW, BENCH_CW_PER_MW * BENCH_AI_PREMIUM
+    cw = [("2026 Data Center Development Cost Guide average (Cushman & Wakefield): $17.6M per MW, all-in, most "
+           "modern facilities, including land and contingency", cw0),
+          ("Liquid-cooled AI premium, about 10% (2025-26 cost index)", prem),
+          ("Remainder the guide does not break out (15% contingency here; backup power and liquid cooling sized for "
+           "227 kW racks)", ours_2026 - cw0 - prem),
+          ("Same scope here, in 2026 dollars", ours_2026),
+          ("Cost growth to the middle of construction (6% a year)", per(d["escalation"]))]
+    total = per(d["capex"])
+    return {"total": total, "bernstein": bern, "cw": cw, "cw_range": BENCH_CW_RANGE, "ours_2026": ours_2026,
+            "same_scope_diff": ours_same_b - b0, "same_scope_pct": ours_same_b / b0 - 1,
+            "sources": [("Bernstein, as reported", BENCH_BERNSTEIN_URL), ("2026 Data Center Development Cost Guide", BENCH_CW_URL)]}
+
+
+def in_development(res) -> dict:
+    """Outputs with no verifiable source or sound derivation: shown as 'In development', kept out of headlines."""
+    items = []
+    p = res["design"]["platform"] if res["mode"] == "greenfield" else res["platform"]
+    status = p.get("status")
+    cost = ret = first = False
+    if status in ("announced", "estimated"):
+        cost = ret = True
+        items.append(("Cost, cost per megawatt, payback and value for " + p["label"],
+                      "rack price, facility cost and rental price have no public figure for this platform"))
+    x = res["design"] if res["mode"] == "greenfield" else res["future"]
+    t = x.get("token") or {}
+    if t.get("status") == IN_DEV:
+        items.append(("Token revenue view for " + p["label"], t.get("why", "")))
+    dx = res["design"].get("dsx") if res["mode"] == "greenfield" else None
+    if dx and dx.get("active"):
+        if dx["it"].get("assumed"):
+            cost = ret = True
+            items.append(("NVIDIA DSX POD total cost, payback and value",
+                          "no public POD pricing yet"))
+        if dx["schedule"].get("lead_assumed") or not dx["schedule"].get("lead_given"):
+            first = True
+            items.append(("NVIDIA DSX POD first computing date",
+                          "no public POD lead time yet"))
+        for name, _scope, basis in getattr(DX_MOD, "SCOPE", []):
+            if _scope == IN_DEV:
+                items.append((f"DSX POD scope: {name}", "not stated by NVIDIA"))
+    # Under research: figures that would rest on an unsourced assumption are not shown and not counted.
+    research = []
+    rflag = False
+    if res["mode"] == "fitout":
+        cost = ret = rflag = True
+        research.append(("Existing-hall fit-out cost and returns", "the fit-out unit rates have no published source yet"))
+    if not str(res["inputs"].get("region", "")).startswith("US - "):
+        cost = ret = rflag = True
+        research.append((f"Cost and returns in {res['inputs'].get('region')}",
+                         "land and power prices outside the US are not from a published source yet"))
+    research += [
+        ("Payback and value over 10 years", "they depend on rental prices after the 3-year contract, the price of the "
+         "next hardware refresh and a discount rate, none of which is published"),
+        ("Future-ready comparison (build now vs retrofit later)", "depends on announced 600 kW racks with no "
+         "published price"),
+        ("Owner costs", "no published rate; not counted unless you enter one"),
+        ("Insurance", "not in the published operating-cost model; not counted"),
+        ("Critical spares", "no published rate; not counted (diesel first fill is counted)"),
+    ]
+    return {"cost": cost, "returns": ret, "first": first, "items": items, "research": research,
+            "label": UNDER_RESEARCH if rflag else IN_DEV}

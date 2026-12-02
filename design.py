@@ -210,9 +210,9 @@ def design(*, racks: float, kw: float, kw_peak: float, cooling: str, liquid: flo
         c.add("main_tx", S, "On-site HV/MV main transformers", f"N = ceil(S / {p['main_tx_mva']:.0f} MVA) + redundancy",
               f"ceil({svc_mva:,.1f} / {p['main_tx_mva']:.0f}) = {n}; +{sp} ({resilience})", n + sp, "units",
               f"{p['main_tx_mva']:.0f} MVA each",
-              note=("Typical 60-100 MVA units; lead time about 2.5 years. Units needed + one spare is N+1 "
+              note=("Typical 60-100 MVA units; lead time 128-210 weeks, planned at 162 (about 3 years; see the long-lead table). Units needed + one spare is N+1 "
                     "(not '2N+1'); 2N = two full sets." if resilience != "2N" else
-                    "2N: two complete sets, each able to carry the full load; lead time about 2.5 years."))
+                    "2N: two complete sets, each able to carry the full load; lead time 128-210 weeks, planned at 162 (about 3 years)."))
     else:
         c.add("main_tx", S, "On-site HV substation", "Needed when S > 40 MVA (planning rule)",
               f"{svc_mva:,.1f} MVA", 0, "units", note="Medium-voltage utility service; no on-site HV yard.")
@@ -459,7 +459,9 @@ def design(*, racks: float, kw: float, kw_peak: float, cooling: str, liquid: flo
           f"{weight_lb:,.0f} lb / {fp_sf:,.1f} sf", psf, "psf", f"{psf * PSF_TO_KPA:,.1f} kPa",
           note=("Above the 250 psf (12 kPa) floor rating TIA-942 recommends: use a slab-on-grade or a "
                 "heavy structural slab; raised floor only with rated panels." if psf > p["floor_rating_psf"]
-                else "Within a 250 psf (12 kPa) rated floor."))
+                else "Within a 250 psf (12 kPa) rated floor.")
+               + " Also check caster point loads during roll-in, coolant-filled manifolds and overhead hanging loads, "
+               "and rack seismic anchorage (ASCE/SEI 7-22 Chapter 13 nonstructural components) with the structural engineer.")
     c.add("caster_kn", S, "Load per caster (4 equal)", "R = W / 4", f"{weight_lb:,.0f} lb / 4",
           weight_lb / 4 * LB_TO_KN, "kN", f"{weight_lb / 4:,.0f} lb", note="Real reactions are unequal; check the wheel.")
     c.add("bay_psf", S, "Average over the rack position", "q = W / white sf per rack",
@@ -554,6 +556,6 @@ def design(*, racks: float, kw: float, kw_peak: float, cooling: str, liquid: flo
           note="Plan pathways at about 2x day-one fill for growth.")
     c.add("entrance_diversity", S, "Entrance diversity", "2 entrance rooms, 2+ carriers, routes >= 20 m apart",
           f"separation {p['entrance_sep_m']:.0f} m (66 ft)", 2, "units",
-          note="TIA-942-B / BICSI 002 recommendation for higher ratings: diverse entrances on different sides, "
+          note="TIA-942-C / BICSI 002 recommendation for higher ratings: diverse entrances on different sides, "
                "separate fire zones, no shared PDUs or cooling between the two entrance rooms.")
     return {"steps": c.steps, "v": c.v, "params": p, "cooling": cooling, "liquid": lf, "onsite_hv": onsite}

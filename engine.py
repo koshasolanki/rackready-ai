@@ -29,10 +29,13 @@ import design as DS
 import dsx_pod as DX
 import guide as G
 import platforms as PL
+import token_econ as TK
 from design import AIR, COOLING_TYPES, D2C, D2C_AUTO_KW, HYBRID, effective_cooling
 
-D2C_NOTE = "D2C auto-selected above 45 kW/rack"
-DISCLAIMER = "Early budget estimate (±30–50%), not a bid."
+D2C_NOTE = "Direct-to-chip liquid cooling picked automatically above 45 kW/rack"
+SOURCES_CHECKED = "2 December 2026"
+DISCLAIMER = ("Early planning estimate, not a bid: the real cost could be about 30% lower or 50% higher. "
+              "Not an engineering deliverable. Sources last checked " + SOURCES_CHECKED + ".")
 ESTIMATE_NOTE = ("Early budget estimate (±30–50%), not a bid: built from per-MW benchmarks and design quantities before any "
                  "drawings exist, so the final cost can land well above or below it.")
 HOURS = 8760
@@ -63,10 +66,27 @@ HORIZON_TEXT = {
 HORIZON_ARRIVAL = {"5 years": 3, "10 years": 5, "15 years": 8}   # year the target racks go in
 
 # Location: construction cost factor (N. Virginia = 1.00) and indicative powered-land price ($/acre)
+# Wholesale lease rate, $ per kW of IT capacity per month, 10 MW and up (asking rents, N+1 / Tier III; power is billed
+# on top): CBRE North America Data Center Trends H1 2026 (27 Aug 2026,
+# https://www.cbre.com/insights/books/north-america-data-center-trends-h1-2026), market bands as tabulated by
+# https://datacenterscouts.com/data-center-lease-rates/ (5 Oct 2026). Midpoints: Northern Virginia $160-185, Phoenix
+# $130-160. Elsewhere the H1 2026 report publishes no 10 MW+ band in this set, so the primary-market average ($165.31) is used.
+LEASE_PRIMARY_AVG = 165.31
+LEASE_PER_KW_MONTH = {"US - Northern Virginia": 172.50, "US - Phoenix": 145.00}
+LEASE_URL = "https://www.cbre.com/insights/books/north-america-data-center-trends-h1-2026"
+
+
+def lease_rate(region: str) -> tuple[float, str]:
+    r = LEASE_PER_KW_MONTH.get(region)
+    if r:
+        return r, f"CBRE H1 2026 asking rent, 10 MW and up, midpoint for {region.replace('US - ', '')}"
+    return LEASE_PRIMARY_AVG, "CBRE H1 2026 average asking rent, 10 MW and up, North American primary markets (no local band)"
+
+
 REGIONS = {
     "US - Northern Virginia": {"factor": 1.00, "land": 2_500_000, "power": 0.085},
     "US - Dallas / Texas": {"factor": 0.92, "land": 500_000, "power": 0.075},
-    "US - Phoenix": {"factor": 0.90, "land": 600_000, "power": 0.080},
+    "US - Phoenix": {"factor": 0.90, "land": 600_000, "power": 0.065},   # CBRE H1 2026: $0.06-0.07/kWh (was 0.080)
     "US - New York / New Jersey": {"factor": 1.12, "land": 1_500_000, "power": 0.120},
     "Ireland - Dublin": {"factor": 0.90, "land": 1_500_000, "power": 0.180},
     "Nordics - Stockholm / Oslo": {"factor": 1.07, "land": 250_000, "power": 0.060},
@@ -178,13 +198,38 @@ FUTURE = {"retrofit_premium": 1.35, "phased_premium": 1.10, "demo_pct": 0.06,
           "retrofit_downtime_months": 4.0, "provision_downtime_months": 1.0,
           "probability": 0.70, "idle_carry_pct": 0.02}
 
-OPEX = {"maintenance_pct": 0.02, "insurance_pct": 0.003, "property_tax_pct": 0.005,
-        "staff_base_fte": 8, "staff_fte_per_mw": 0.5, "staff_cost": 140_000, "water_per_m3": 2.00,
+# Operating costs per MW of IT per year: Epoch AI, "Total cost of ownership of a one-gigawatt AI data center"
+# (14 May 2026, https://epoch.ai/data-insights/ai-datacenter-cost-breakdown): for 1 GW of IT, maintenance $120M,
+# labor $40M, taxes $143M (real property, personal property, payroll; after typical abatements), water $6M a year.
+# Was 2% / 8+0.5 FTE / 0.3% insurance / 0.5% tax / $2 per m3, all unsourced. Insurance is not in the published
+# model, so it is Under research and not counted.
+EPOCH_URL = "https://epoch.ai/data-insights/ai-datacenter-cost-breakdown"
+OPEX_PER_MW = {"Maintenance": 120_000, "Staff": 40_000, "Taxes (property and payroll)": 143_000, "Water": 6_000}
+# Cloud operations overhead: CoreWeave FY2025 sales and marketing ($144M) + general and administrative ($651M) on
+# revenue of $5,131M = 15.5% (results of 26 Feb 2026,
+# https://investors.coreweave.com/news/news-details/2026/CoreWeave-Reports-Strong-Fourth-Quarter-and-Fiscal-Year-2025-Results/default.aspx).
+OVERHEAD_PCT = round((144 + 651) / 5131, 3)
+OVERHEAD_URL = ("https://investors.coreweave.com/news/news-details/2026/"
+                "CoreWeave-Reports-Strong-Fourth-Quarter-and-Fiscal-Year-2025-Results/default.aspx")
+CONTRACT_SCENARIO = ("every GPU under a 3-year reserved contract at the published price, running at full power")
+OPEX = {
         "hw_life_years": 5, "refresh_factor": 0.70, "discount_rate": 0.08}
 
 # Long-lead equipment (weeks), current 2026 ranges: see buildcx.LEAD_TIMES (single source of truth).
 LONG_LEAD = [(name, lo, hi, basis) for _k, name, lo, hi, _t, basis in CX.LEAD_TIMES]
 TRANSFORMER_WEEKS = 162   # planning midpoint (Oct 2026 waitlists); 128 = Q2 2025 average
+
+# Default planning contingency 15% (was 8%). Basis: AACE International PGD 02, Guide to Quantitative Risk Analysis
+# (https://library.aacei.org/pgd02/pgd02.shtml, read 2 Dec 2026) gives "20, 15, and 10 percent for Class 5, 4 and 3"
+# as an example of simple predetermined percentages (and warns they are generally not recommended over a risk
+# analysis); AACE RP 119R-21 (Rev. 28 Nov 2022, https://web.aacei.org/docs/default-source/toc/toc_119r-21.pdf) notes
+# a Class 5-style +50/-30% range goes with a contingency of about 25%. This early estimate is labelled +/-30-50%
+# (Class 5-like), so 15% is a planning ASSUMPTION at the low end of those references; the Monte Carlo tab shows P50/P80.
+CONTINGENCY_DEFAULT = 0.15
+CONTINGENCY_NOTE = ("15% planning assumption (was 8%). The cost-engineering profession's risk guide (AACE International) "
+                    "gives 20%, 15% and 10% as simple example contingencies for early, feasibility and budget-stage "
+                    "estimates, and ties a +50/-30% accuracy range to about 25%. Applied once: the cost basis holds "
+                    "4%, only the difference is added; the Monte Carlo replaces it rather than adding to it")
 
 DEFAULT_INPUTS = {
     "project_type": GREENFIELD, "project_name": "AI campus - 100 MW",
@@ -198,7 +243,8 @@ DEFAULT_INPUTS = {
     "power_cost": None, "utilization": 0.80, "years": 10, "gpu_price": None, "price_change": -0.08,
     "include_it": True, "include_fabric": True,
     # cost options
-    "contingency": 0.08, "owner_pct": 0.03, "escalation": 0.06, "land_per_acre": None,
+    # owner_pct: no published rate, so Under research and 0 by default (was 3%, unsourced)
+    "contingency": CONTINGENCY_DEFAULT, "owner_pct": 0.0, "escalation": 0.06, "land_per_acre": None,
     "interconnect": None, "months_to_power": 54,   # fallback only; the region default (GRID_WAIT) applies when unset
     "scale_adjust": True,
     "design_months": 9, "construction_months": None,
@@ -218,7 +264,7 @@ DEFAULT_INPUTS = {
     "pod_days": DV.POD_DAYS_DEFAULT, "pod_capex": None,
     "ready_power": False, "ready_water": False, "ready_cooling": False, "ready_network": False, "ready_pads": False,
     # NVIDIA DSX POD (used only when delivery_method is DX.DSX; None = not entered)
-    "dsx_pods": 0, "dsx_racks_per_pod": DX.RACKS_PER_POD, "dsx_mw_per_pod": None,
+    "dsx_pods": 0, "dsx_racks_per_pod": DX.RACKS_PER_POD, "dsx_mw_per_pod": None, "dsx_assume_defaults": True,
     "dsx_price_per_pod": None, "dsx_price_per_mw": None, "dsx_integration_per_pod": None, "dsx_lead_weeks": None,
     "dsx_feed": DX.FEED_DC, "dsx_conversion": DX.CONV_RPC, "dsx_conv_lead_weeks": None, "dsx_heat": DX.HEAT_DRY,
     "dsx_freight_miles": DX.FREIGHT_MILES, "dsx_freight_per_mile": DX.FREIGHT_PER_MILE,
@@ -227,7 +273,7 @@ DEFAULT_INPUTS = {
     "dsx_crane_t": None, "dsx_route_t": None,
     # future-proof horizon
     "future_kw": None, "future_year": None, "spare_utility_pct": 0.0, "future_probability": 0.70,
-    "overhead_pct": 0.15,
+    "overhead_pct": OVERHEAD_PCT,
     # "Include in total" checklist (see costlines.py); None = defaults
     "include": None,
 }
@@ -235,19 +281,19 @@ DEFAULT_INPUTS = {
 PRESETS = {
     "100 MW AI campus": {
         "project_type": GREENFIELD, "project_name": "AI campus - 100 MW", "size_by": "IT MW", "it_mw": 100.0,
-        "platform": "GB300 NVL72", "region": "US - Northern Virginia", "resilience": "N+1",
+        "platform": "Vera Rubin NVL72", "region": "US - Northern Virginia", "resilience": "N+1",
         "horizon": "10 years"},
     "10 MW edge AI hall": {
         "project_type": GREENFIELD, "project_name": "Edge AI hall - 10 MW", "size_by": "IT MW", "it_mw": 10.0,
-        "platform": "H200 HGX", "region": "US - Dallas / Texas", "resilience": "N+1", "horizon": "5 years",
-        "cooling": HYBRID, "months_to_power": 18, "design_months": 6},
-    "Existing-hall fit-out (200 racks, 15 kW -> GB300)": {
+        "platform": "Vera Rubin NVL72", "region": "US - Dallas / Texas", "resilience": "N+1", "horizon": "5 years",
+        "design_months": 6},   # utility wait follows the location (Dallas 36 months)
+    "Existing-hall fit-out (200 racks, 15 kW -> Vera Rubin)": {
         "project_type": FITOUT, "project_name": "Existing hall - 200 racks", "size_by": "Racks", "racks": 200,
-        "platform": "GB300 NVL72", "region": "US - Northern Virginia", "resilience": "N+1",
+        "platform": "Vera Rubin NVL72", "region": "US - Northern Virginia", "resilience": "N+1",
         "horizon": "5 years", "current_kw": 15.0, "current_cooling": AIR},
     "1 GW AI campus (phased)": {
         "project_type": GREENFIELD, "project_name": "AI campus - 1 GW", "size_by": "IT MW", "it_mw": 1000.0,
-        "platform": "GB300 NVL72", "region": "US - Northern Virginia", "resilience": "N+1",
+        "platform": "Vera Rubin NVL72", "region": "US - Northern Virginia", "resilience": "N+1",
         "horizon": "10 years"},
 }
 DEFAULT_PRESET = next(iter(PRESETS))
@@ -311,13 +357,17 @@ def _design(p: dict, racks: float, cooling: str, i: dict, land_per_acre=0.0, gsf
                      params=params, gpus=int(p.get("gpus") or 0))
 
 
+CONTRACT_YEARS = 3            # every platform's rate is a 3-year reserved price (see platforms.RATE_URL)
+
+
 def _revenue_flows(invest, year1_rev, opex, hw, years, change, refresh_factor, life, rev_share=0.0):
-    """Cash flows: year 0 = -invest; rental price changes by `change`/yr and resets at a refresh.
-    `opex` is the fixed yearly cost; `rev_share` is the revenue-linked cost (cloud operations overhead), which
-    follows each year's revenue instead of staying at its year-1 amount."""
+    """Cash flows: year 0 = -invest; the rental rate is a 3-year reserved price, so it is held for each 3-year
+    contract and re-priced at the market change (`change`/yr compounded over the contract) at each renewal; it
+    resets with new hardware at a refresh. `opex` is the fixed yearly cost; `rev_share` is the revenue-linked cost
+    (cloud operations overhead), which follows each year's revenue instead of staying at its year-1 amount."""
     flows, revs, age = [-invest], [], 0
     for y in range(1, years + 1):
-        rev = year1_rev * (1 + change) ** age
+        rev = year1_rev * (1 + change) ** (CONTRACT_YEARS * (age // CONTRACT_YEARS))
         cf = rev * (1 - rev_share) - opex
         if hw and y % life == 0 and y < years:
             cf -= hw * refresh_factor
@@ -335,6 +385,12 @@ def _plan(i, p, it_mw, racks, dz, gf=True, needs_new_service=True, horizon_activ
                  horizon_active=horizon_active, needs_new_service=needs_new_service,
                  gen_mw=float(dz["params"].get("gen_mw", 3.0)))
     return cx["schedule"], cx
+
+
+def _planned_energization(sch: dict) -> float:
+    """Month field work alone would allow energization (start of the 'Waiting' bar, else the energization month)."""
+    w = [ph["start"] for ph in sch["phases"] if ph.get("kind") == "wait"]
+    return w[0] if w else sch["energization"]
 
 
 def _esc(i, months):
@@ -393,8 +449,9 @@ def greenfield_cost(p: dict, it_mw: float, design: dict, i: dict, include_land=T
     facility = hard + cont_adj + region_adj
     owner = facility * float(i.get("owner_pct") or 0)
     land = design["v"]["land_acres"] * _land_price(i) if include_land else 0.0
-    inter = (float(i["interconnect"]) if i.get("interconnect") is not None
-             else 80_000 * design["v"]["service_mw"])
+    # Utility-side works: the facility basis (Bernstein's scope) already includes substations, so no separate
+    # allowance is added (was an unsourced $80k per MW of service). A user-entered figure still counts.
+    inter = float(i["interconnect"]) if i.get("interconnect") is not None else 0.0
     return {"base": base, "size_factor": size_f, "divisions": div, "changes": changes, "contingency_pct": cont,
             "contingency_adj": cont_adj, "region_factor": reg, "region_adj": region_adj, "facility": facility,
             "owner": owner, "land": land, "interconnect": inter, "dsx_rows": dsx_rows}
@@ -434,13 +491,27 @@ def run_greenfield(i: dict) -> dict:
     sch, cx = _plan(i, p, it_mw, racks, dz, gf=True,
                     horizon_active=bool((i.get("future_kw") or HORIZONS.get(h) or 0) > p["kw"]))
     esc = (c["facility"] + c["owner"]) * _esc(i, sch["mid_point_months"])
+    # The estimate escalates to the PLANNED construction mid-point (NTP + build / 2) and assumes the works are built
+    # early and wait for utility power. If instead construction is started later so it finishes at the power date,
+    # the mid-point moves by the wait and escalation is higher; shown, not added to the total (owner's choice).
+    wait = max(sch["energization"] - _planned_energization(sch), 0.0)
+    esc_late = (c["facility"] + c["owner"]) * _esc(i, sch["mid_point_months"] + wait) - esc
+    sch["escalation_if_back_scheduled"] = esc_late
+    sch["wait_months"] = wait
+    for ph in sch["phases"]:
+        if ph.get("kind") == "wait" and esc_late > 0:
+            ph["note"] = (ph.get("note", "") + f". If construction starts later so it finishes at the power date, the "
+                          f"spend mid-point moves {wait:,.0f} months and escalation adds about {_money(esc_late)} (not in "
+                          "the total, which escalates to the planned mid-point); building early instead carries idle "
+                          "capital for those months.")
     construction = c["facility"] + c["owner"] + esc + c["land"] + c["interconnect"]
     # IT and economics
     gpus = racks * p["gpus"]
     it_hw = racks * p["it_per_rack"]
     dsx = None
     if sz:
-        dit = DX.it_hardware(i, p, sz)
+        moved = -sum(r["Amount"] for r in c["dsx_rows"] if r.get("Moved"))   # site scope that moved into the POD
+        dit = DX.it_hardware(i, p, sz, moved * c["region_factor"] / max(sz["pods"], 1))
         it_hw = dit["total"]
         dsch = DX.schedule(i, sch, sz)
         sch["phases"] += dsch["phases"]
@@ -454,7 +525,9 @@ def run_greenfield(i: dict) -> dict:
     lines = {r["label"]: r["amount"] for r in cl["rows"] if r["included"]}
     it_total = _it_total(i, cl, it_hw, fabric)
     cf, itf = float(i.get("capex_factor") or 1.0), float(i.get("it_factor") or 1.0)
-    eco = _economics(i, it_mw, dz, cl["non_it_total"] * cf, c["facility"] * cf, gpus, _gpu_price(i, p), it_total * itf)
+    eco = _economics(i, it_mw, dz, cl["non_it_total"] * cf, c["facility"] * cf, gpus, _gpu_price(i, p), it_total * itf,
+                     plat=p)
+    eco.update(npv_from_today(eco, sch["mid_point_months"], sch["sc"]))
     fut = future_paths(i, p, it_mw, cooling, dz, mode="greenfield", day1_cost=c, eco=eco)
     d = {"platform": p, "kw": kw, "racks": racks, "it_mw": it_mw, "cooling": cooling, "cooling_auto": auto,
          "design": dz, "cost": c, "lines": lines, "escalation": esc, "capex": capex, "cost_lines": cl,
@@ -493,7 +566,7 @@ def _it_total(i, cl, it_hw, fabric):
             (fabric if ((roi and i.get("include_fabric", True)) or inc["fabric"]) else 0.0))
 
 
-def _economics(i, it_mw, dz, capex, facility, gpus, price, it_total):
+def _economics(i, it_mw, dz, capex, facility, gpus, price, it_total, plat=None):
     v = dz["v"]
     pc = _power_cost(i)
     reg = REGIONS[i["region"]]["factor"]
@@ -501,27 +574,111 @@ def _economics(i, it_mw, dz, capex, facility, gpus, price, it_total):
     fac_energy = v["fac_mwh"] * 1000 * pc
     over = fac_energy - it_energy
     cool_share = dz["params"]["cool_avg"][dz["cooling"]] / max(v["pue"] - 1, 1e-9)
-    fte = OPEX["staff_base_fte"] + OPEX["staff_fte_per_mw"] * it_mw
     opex_items = {"IT energy": it_energy, "Cooling energy": over * cool_share,
-                  "Other facility energy (UPS losses, lighting)": over * (1 - cool_share),
-                  "Maintenance (2% of facility cost)": facility * OPEX["maintenance_pct"],
-                  f"Staffing ({fte:,.0f} FTE)": fte * OPEX["staff_cost"] * reg,
-                  "Insurance (0.3%)": facility * OPEX["insurance_pct"],
-                  "Property tax (0.5%)": facility * OPEX["property_tax_pct"],
-                  "Water & sewer": v["water_m3"] * OPEX["water_per_m3"]}
+                  "Other facility energy (UPS losses, lighting)": over * (1 - cool_share)}
+    opex_items.update({f"{k} (published, per MW of IT)": per * it_mw for k, per in OPEX_PER_MW.items()})
     util = i["utilization"]
     rev1 = gpus * price * util * HOURS
-    oh = float(i.get("overhead_pct") if i.get("overhead_pct") is not None else 0.15)
-    opex_items[f"Cloud operations overhead ({oh:.0%} of revenue: software, sales, network)"] = rev1 * oh
+    oh = float(i.get("overhead_pct") if i.get("overhead_pct") is not None else OVERHEAD_PCT)
+    opex_items[f"Cloud operations overhead ({oh:.1%} of revenue: sales and administration)"] = rev1 * oh
     opex = sum(opex_items.values())
     invest = capex + it_total
     years = int(i["years"])
     flows, revs = _revenue_flows(invest, rev1, opex - rev1 * oh, it_total, years, float(i.get("price_change") or 0),
                                  OPEX["refresh_factor"], OPEX["hw_life_years"], rev_share=oh)
-    return {"opex_items": opex_items, "opex": opex, "power_cost": pc, "gpu_price": price, "revenue": rev1,
-            "revenues": revs, "it_total": it_total, "total_invest": invest, "net_year1": rev1 - opex,
-            "cash_flows": flows, "npv": _npv(OPEX["discount_rate"], flows), "payback": _payback(flows),
-            "overhead_pct": oh, "opex_fixed": opex - rev1 * oh}
+    out = {"opex_items": opex_items, "opex": opex, "power_cost": pc, "gpu_price": price, "revenue": rev1,
+           "revenues": revs, "it_total": it_total, "total_invest": invest, "net_year1": rev1 - opex,
+           "cash_flows": flows, "npv": _npv(OPEX["discount_rate"], flows), "payback": _payback(flows),
+           "overhead_pct": oh, "opex_fixed": opex - rev1 * oh, "basis": "gpu"}
+    # Facility-only view: the owner leases the powered hall to a tenant who owns the GPUs. Revenue is the wholesale
+    # lease rate; electricity is billed to the tenant on top (CBRE H1 2026), so energy is not an owner cost here.
+    lr, lsrc = lease_rate(i["region"])
+    lrev = it_mw * 1000 * lr * 12
+    energy_keys = ("IT energy", "Cooling energy", "Other facility energy (UPS losses, lighting)")
+    lopex = sum(v_ for k_, v_ in opex_items.items() if k_ not in energy_keys and not k_.startswith("Cloud operations"))
+    lflows = [-capex] + [lrev - lopex] * years
+    out["lease"] = {"rate": lr, "source": lsrc, "revenue": lrev, "opex": lopex, "invest": capex, "cash_flows": lflows,
+                    "npv": _npv(OPEX["discount_rate"], lflows), "payback": _payback(lflows)}
+    if it_total:
+        def _pb(rate):
+            r1 = gpus * rate * util * HOURS
+            fl, _ = _revenue_flows(invest, r1, opex - rev1 * oh, it_total, years, float(i.get("price_change") or 0),
+                                   OPEX["refresh_factor"], OPEX["hw_life_years"], rev_share=oh)
+            pb = _payback(fl)
+            return 99.0 if pb is None else pb
+
+        def _need(target):
+            lo, hi = 0.0, max(price, 1.0) * 20
+            if _pb(hi) > target:
+                return None
+            for _ in range(60):
+                mid = (lo + hi) / 2
+                lo, hi = (mid, hi) if _pb(mid) > target else (lo, mid)
+            return hi
+        out["breakeven"] = {"rate_3yr_payback": _need(3.0), "rate_life_payback": _need(float(OPEX["hw_life_years"])),
+                            "life_years": OPEX["hw_life_years"]}
+    if plat is not None and it_total:
+        tv = TK.view(plat["name"], gpus, int(plat.get("gpus") or 0), float(plat["kw"]))
+        if tv["status"] == TK.IN_DEVELOPMENT:
+            out["token"] = tv
+        else:
+            trev = gpus * tv["usd_per_gpu_hr"] * util * HOURS
+            tfl, _ = _revenue_flows(invest, trev, opex - rev1 * oh, it_total, years,
+                                    float(i.get("price_change") or 0), OPEX["refresh_factor"], OPEX["hw_life_years"],
+                                    rev_share=oh)
+            tv.update({"revenue": trev, "net_year1": trev * (1 - oh) - (opex - rev1 * oh), "cash_flows": tfl,
+                       "npv": _npv(OPEX["discount_rate"], tfl), "payback": _payback(tfl)})
+            tv["margin"] = tv["net_year1"] / trev if trev else None
+            out["token"] = tv
+    out["contract"] = _contract_view(out, v, it_mw, pc, invest, capex, gpus, price, oh, lrev, lopex)
+    if out.get("token", {}).get("usd_per_gpu_hr") and it_total:
+        out["token"]["contract"] = _contract_view(out, v, it_mw, pc, invest, capex, gpus, out["token"]["usd_per_gpu_hr"],
+                                                  oh, lrev, lopex)
+    if not bool(i.get("include_it", True)) and not it_total:
+        # IT hardware left out: GPU rental revenue would be income without its cost, so use the lease view instead.
+        out.update({"revenue": lrev, "revenues": [lrev] * years, "opex": lopex, "net_year1": lrev - lopex,
+                    "cash_flows": lflows, "npv": out["lease"]["npv"], "payback": out["lease"]["payback"],
+                    "overhead_pct": 0.0, "opex_fixed": lopex, "basis": "lease",
+                    "opex_items": {k_: v_ for k_, v_ in opex_items.items()
+                                   if k_ not in energy_keys and not k_.startswith("Cloud operations")}})
+    return out
+
+
+def _contract_view(eco, v, it_mw, pc, invest, capex, gpus, rate, oh, lrev, lopex) -> dict:
+    """Returns from sourced inputs only (no future prices, refresh cost or discount rate): the scenario is every GPU
+    under a 3-year reserved contract at the published price, running at full power. Energy = IT load x PUE x 8,760 h
+    x power price; fixed costs = published per-MW figures; overhead = published share of revenue."""
+    fixed = sum(per * it_mw for per in OPEX_PER_MW.values())
+    energy = it_mw * 1000 * HOURS * float(v["pue"]) * pc
+    rev = gpus * rate * HOURS
+    net = rev * (1 - oh) - energy - fixed
+    def need(years):
+        return (invest / years + energy + fixed) / (gpus * HOURS * (1 - oh)) if gpus else None
+    lnet = lrev - lopex
+    return {"rate": rate, "revenue": rev, "energy": energy, "fixed": fixed, "overhead": rev * oh, "net": net,
+            "invest": invest, "recovered_3yr": 3 * net / invest if invest else None,
+            "years_to_recover": invest / net if net > 0 else None,
+            "rate_3yr": need(3), "rate_5yr": need(5),
+            "lease_years_to_recover": capex / lnet if lnet > 0 else None, "lease_net": lnet}
+
+
+def npv_from_today(eco: dict, mid_months: float, rfi_months: float) -> dict:
+    """The ROI cash flows start at ready for IT (year 0 = the month the facility is ready, year 1 = first year of
+    revenue), so NPV and payback are measured FROM READY FOR IT, pre-tax and unlevered. This adds the same project
+    valued from today: non-IT construction spend at the construction mid-point, IT hardware at ready for IT and the
+    operating years shifted by the months to ready for IT, all at the same discount rate."""
+    r = OPEX["discount_rate"]
+    flows = eco["cash_flows"]
+    it = eco["it_total"]
+    non_it = eco["total_invest"] - it
+    yr = max(float(rfi_months or 0), 0.0) / 12
+    ym = min(max(float(mid_months or 0), 0.0) / 12, yr)
+    npv0 = (-non_it / (1 + r) ** ym - it / (1 + r) ** yr
+            + sum(cf / (1 + r) ** (t + yr) for t, cf in enumerate(flows) if t > 0))
+    return {"npv_today": npv0, "rfi_months": float(rfi_months or 0),
+            "npv_basis": (f"NPV and payback count from ready for IT (month {float(rfi_months or 0):,.0f}), pre-tax and "
+                          f"unlevered at {r:.0%}; valued from today (construction spend at its mid-point, revenue from "
+                          f"ready for IT) the NPV is {_money(npv0)}.")}
 
 
 # =============================================================================== FUTURE PATHS
@@ -823,6 +980,11 @@ def _warnings(res):
                  "confirm with the platform and system makers before committing budget.")
     if p.get("timing_note"):
         w.append(f"{p['label']}: {p['timing_note']}")
+    if p.get("rate_note") and "ESTIMATE" in p["rate_note"] and not i.get("gpu_price"):
+        w.append(f"{p['label']}: {p['rate_note']}")     # estimated rental rates only; sourced rates sit in Assumptions
+    elif p.get("rate_note") and "pre-order" in p["rate_note"] and not i.get("gpu_price"):
+        w.append(f"{p['label']}: rental rate ${p['gpu_hr']:.2f} per GPU-hour comes from two published pre-order prices "
+                 "for 2027 capacity, one marked indicative. Enter your own rate if you have a quote.")
     if p.get("status") == "speculative":
         w.append(f"{p['kw']:,.0f} kW/rack is beyond announced products: the cost basis is speculative.")
     if p.get("status") == "estimated":
@@ -842,13 +1004,13 @@ def _warnings(res):
             w.append(f"Facility basis raised {sf - 1:.0%} for a project below {SCALE['large_mw']:.0f} MW "
                      f"({SCALE['source']})." + (" Below 5 MW no public figure was found; the 5-19.9 MW ratio is "
                                                 "used." if res["design"]["it_mw"] < SCALE["medium_mw"] else ""))
-        if float(i.get("months_to_power") or 36) < 18:
+        if i.get("months_to_power") is not None and float(i["months_to_power"]) < 18:
             w.append("Months to utility power below 18 is optimistic for new large loads; 2026 market reports show average "
                      "grid-connection waits above 4 years in primary markets. Use the utility's committed timing.")
         pa, pod = res["design"]["power_arch"], res["design"]["pods"]
         if pa["warning"]:
             w.append(pa["warning"])
-        if pod["active"] and pod["status"] != "Pass":
+        if pod["active"] and pod["status"] in ("Incomplete", "Fail"):
             w.append("Pods: " + pod["notes"][0])
         if res["design"]["design"]["v"]["service_mva"] > 300:
             w.append("Utility service above 300 MVA usually needs a dedicated transmission-level substation and "
@@ -876,18 +1038,20 @@ RANGES = {
                                     "128 weeks"),
     "wue": (0.0, 2.6, "WUE L/kWh: dry/closed loop about 0-0.5; evaporative towers about 1.8-2.4"),
 }
-# (low, high) $/GPU-hr across spot, reserved and on-demand. Re-read 30 Nov - 1 Dec 2026:
-# H100/H200/B200: public GPU cloud price brief, lowest spot to highest on-demand, 14 providers, 30 Nov 2026
-#   (https://gpu.gl/market/): H100 SXM 1.54-11.06, H200 SXM 2.29-10.60, B200 4.09-14.24 (was 1.30-4.50, 2.09-5.40, 3.69-8.60).
-# GB200: public contract-price tracker, neocloud on-demand $10.50 to hyperscaler-region 1-year $17.31, rows dated
-#   30 Oct 2026 (https://computemarketprice.com/contracts/) (was 6.00-16.00; the brief lists one on-demand price, $16.00).
-# GB300: 3-year list low $4.62 (contract tracker, rows dated Oct 2026) to on-demand high $18.00
-#   (https://gpu.gl/market/, 30 Nov 2026).
+# (low, high) $/GPU-hr across spot, reserved and on-demand. Re-read 2 Dec 2026 (was 30 Nov 2026):
+# low = lowest public spot or reserved price on either tracker below; high = highest on-demand list price.
+#   H100 SXM 1.18-11.06, H200 2.00-10.60, B200 3.15-14.24: amcompute.com GPU price pages (updated 1 Dec 2026; spot /
+#   3-year lows) and the gpu.gl market brief dated 2 Dec 2026 (https://gpu.gl/market/; on-demand highs).
+# GB200 NVL72 3.63-27.04: reported 3-year deal (HIVE -> Cohere, Jun 2026, https://computemarketprice.com/contracts/) to
+#   Azure West US 3 on-demand list (https://gpueconomy.com/providers/azure/gb200, read 2 Dec 2026). The lowest LISTED
+#   GB200 price is $6.04 (1-year, amcompute.com), so the app's $4.73 estimate sits between deal and list prices.
+# GB300 4.62-18.00: lowest 3-year list (amcompute.com / computemarketprice.com) to highest on-demand (gpu.gl, 2 Dec 2026).
+# The DEFAULT rates use one basis for every platform: platforms.RATE_BASIS.
 GPU_MARKET = {
-    "H100 HGX": (1.54, 11.06), "H200 HGX": (2.29, 10.60), "B200 HGX": (4.09, 14.24), "GB200 NVL72": (10.50, 17.31),
+    "H100 HGX": (1.18, 11.06), "H200 HGX": (2.00, 10.60), "B200 HGX": (3.15, 14.24), "GB200 NVL72": (3.63, 27.04),
     "GB300 NVL72": (4.62, 18.00),
 }
-GPU_MARKET_DATE = "30 Nov 2026"
+GPU_MARKET_DATE = "2 Dec 2026"
 GPU_CONTRACT_RANGE = {"GB300 NVL72": (4.62, 7.15)}   # 3-year list range; tracker rows dated Oct 2026
 
 
@@ -913,7 +1077,8 @@ def benchmark_checks(res):
     if name in GPU_MARKET:
         lo, hi = GPU_MARKET[name]
         out.append({"check": "gpu_price", "value": price, "low": lo, "high": hi, "ok": lo <= price <= hi,
-                    "source": f"{name} rental $/GPU-hr, public trackers read {GPU_MARKET_DATE} (spot to on-demand)"})
+                    "source": f"{name} rental $/GPU-hr, public trackers read {GPU_MARKET_DATE} (lowest spot or reserved to "
+                              f"highest on-demand); default = {PL.RATE_BASIS}"})
     return out
 
 
@@ -975,19 +1140,18 @@ def target_sentence(f) -> str:
 def recommendation(res):
     if res["mode"] == "greenfield":
         d, f = res["design"], res["future"]
-        pb = d["payback"]
-        econ = "" if pb is not None else " It does not pay back within the analysis period."
         if f["active"]:
-            return {"headline": f["best"], "detail": f"Lowest present cost over the {_hz(f['horizon'])} horizon, "
-                    f"with {target_phrase(f)}.{econ}"}
-        return {"headline": "Build as designed", "detail": f"{f['reason']}{econ}"}
-    up, f = res["upgrade"], res["future_paths"]
-    head = up["recommended"]
-    det = (f"NPV {_money(up['npv_a'])} vs {_money(up['npv_b'])} for keeping {res['current']['kw']:.0f} kW racks and "
-           f"retrofitting in year {up['year']}.")
+            return {"headline": "Build as designed and reserve the future-ready provisions",
+                    "detail": f"Planning for {target_phrase(f)} over the {_hz(f['horizon'])} horizon. The cost of "
+                    "each path (build now, provisions, retrofit later) is under research: the target racks have no "
+                    "published price."}
+        return {"headline": "Build as designed", "detail": f["reason"]}
+    f = res["future_paths"]
+    det = (f"Fit out now vs keep {res['current']['kw']:.0f} kW racks and retrofit later: under research (fit-out unit "
+           "rates have no published source yet).")
     if f["active"]:
-        det += f" For the {_hz(f['horizon'])} horizon ({target_phrase(f)}): {f['best'].lower()}."
-    return {"headline": head, "detail": det}
+        det += f" For the {_hz(f['horizon'])} horizon: {target_phrase(f)}."
+    return {"headline": "Under research", "detail": det}
 
 
 SENSITIVITY = [   # (driver, input key, low value fn, high value fn, low label, high label)
@@ -1023,20 +1187,42 @@ def sensitivity(res: dict) -> list[dict]:
 
 
 def validate(i: dict) -> None:
-    """Plain-language errors for inputs the model cannot price (the app's widgets already bound them)."""
+    """Reject inputs the model cannot price meaningfully (the app's widgets already enforce these ranges; this
+    protects the engine API, exports and tests). One ValueError listing every problem in plain English.
+    Merges the checks from PR #3 (sizing only for greenfield, plain messages) and the Dec 2026 full review."""
+    def num(k, default=None):
+        v = i.get(k, default)
+        return None if v is None else float(v)
+    errs = []
+    if i.get("region") not in REGIONS:
+        errs.append(f"unknown region {i.get('region')!r}")
+    if i.get("resilience") not in RESILIENCE:
+        errs.append(f"unknown resilience {i.get('resilience')!r}")
+    if i.get("platform") not in PL.PLATFORMS and i.get("platform") != PL.CUSTOM:
+        errs.append(f"unknown platform {i.get('platform')!r}")
+    if i.get("platform") == PL.CUSTOM and not (1.0 <= (num("custom_kw") or 135.0) <= 2_000.0):
+        errs.append("custom density must be 1-2,000 kW/rack")
     if is_greenfield(i):
-        if i.get("size_by") == "Racks":
-            if int(i.get("racks") or 0) < 1:
-                raise ValueError("Number of racks must be at least 1.")
-        elif not float(i.get("it_mw") or 0) > 0:
-            raise ValueError("IT load must be above 0 MW.")
-    for k, lo, hi in (("utilization", 0.0, 1.0), ("contingency", 0.0, 1.0), ("owner_pct", 0.0, 1.0),
-                      ("overhead_pct", 0.0, 1.0)):
-        v = i.get(k)
-        if v is not None and not lo <= float(v) <= hi:
-            raise ValueError(f"{k} must be between {lo:g} and {hi:g} (got {v}).")
-    if i.get("years") is not None and int(i["years"]) < 1:
-        raise ValueError("Analysis period must be at least 1 year.")
+        if str(i.get("size_by", "IT MW")).lower().startswith("rack"):
+            if (num("racks") or 0) < 1:
+                errs.append("number of racks must be at least 1")
+        elif not (num("it_mw") or 0) > 0:
+            errs.append("IT load must be above 0 MW")
+    u = num("utilization")
+    if u is None or not 0 < u <= 1:
+        errs.append("utilization must be above 0% and at most 100%")
+    if i.get("years") is not None and int(num("years")) < 1:
+        errs.append("Analysis period must be at least 1 year")
+    for k in ("contingency", "owner_pct", "escalation", "overhead_pct", "spare_utility_pct"):
+        v = num(k)
+        if v is not None and not 0 <= v <= 1:
+            errs.append(f"{k} must be between 0 and 1 (a fraction, e.g. 0.15 for 15%; got {v:g})")
+    for k in ("power_cost", "gpu_price", "land_per_acre", "interconnect", "months_to_power"):
+        v = num(k)
+        if v is not None and v < 0:
+            errs.append(f"{k} cannot be negative")
+    if errs:
+        raise ValueError("Invalid inputs: " + "; ".join(errs) + ".")
 
 
 def run_model(inp: dict | None = None) -> dict:
@@ -1071,11 +1257,18 @@ def summary_for_llm(res: dict) -> dict:
             "warnings": res["warnings"], "recommendation": res["recommendation"],
             "benchmark_checks": [{k: (round(v, 3) if isinstance(v, float) else v) for k, v in c.items()}
                                  for c in res["checks"]]}
+    import report as _R          # lazy: report imports engine
+    _dev = _R.in_development(res)
+    base["in_development"] = {"items": [f"{a}: {b}" for a, b in _dev["items"]], "cost": _dev["cost"],
+                              "returns": _dev["returns"],
+                              "rule": "Do not state a figure for any item listed here; say it is in development."}
     S = res["cx"]["schedule"]
     base["schedule"] = {
         "notice_to_proceed_month": round(S["ntp"], 1), "build_months": round(S["build_months"], 1),
         "energization_start_month": round(S["energization"], 1), "commissioning_start_month": round(S["cx_start"], 1),
         "substantial_completion_month": round(S["sc"], 1), "critical_path": S["critical_path"],
+        "months_waiting_for_power_or_equipment": round(S.get("wait_months", 0.0), 1),
+        "extra_escalation_if_construction_back_scheduled_usd": round(S.get("escalation_if_back_scheduled", 0.0)),
         "ready_for_it": S["range_text"], "ready_for_it_months_low": round(S["sc_low"], 1),
         "ready_for_it_months_high": round(S["sc_high"], 1),
         "delivery_phases": S["phased"]["count"],
@@ -1106,10 +1299,8 @@ def summary_for_llm(res: dict) -> dict:
     if fut.get("active"):
         fp = {"horizon": fut["horizon"], "target_kw_per_rack": fut["target_kw"], "target_year": fut["year"],
               "target_in_words": target_phrase(fut),
-              "paths_usd": [{"path": x["path"], "day_one": round(x["day1"]), "later_nominal": round(x["later_nominal"]),
-                             "downtime_months": x["downtime_months"], "present_cost": round(x["pv_total"])}
-                            for x in fut["paths"]],
-              "best": fut["best"], "provisions": fut["provisions"]}
+              "paths_cost": "Under research: no published price for the target racks, so no path cost or best path",
+              "provisions": fut["provisions"]}
     if res["mode"] == "greenfield":
         d = res["design"]
         return {**base, "single_build": "Greenfield is ONE new build: there is no current-vs-future comparison.",
@@ -1120,8 +1311,13 @@ def summary_for_llm(res: dict) -> dict:
                 "facility_usd_per_mw_it": round(d["facility_per_mw"]),
                 "it_hardware_usd": round(d["it_total"]),
                 "opex_usd_per_year": round(d["opex"]), "revenue_year1_usd": round(d["revenue"]),
-                "gpu_price_per_hr": d["gpu_price"], "npv_usd": round(d["npv"]),
-                "payback_years": None if d["payback"] is None else round(d["payback"], 1),
+                "gpu_price_per_hr": d["gpu_price"],
+                "three_year_contract": ({"scenario": CONTRACT_SCENARIO,
+                                         "share_of_full_cost_earned_back": round(d["contract"]["recovered_3yr"], 3),
+                                         "net_per_year_usd": round(d["contract"]["net"]),
+                                         "rate_needed_for_3_years": round(d["contract"]["rate_3yr"], 2)}
+                                        if d.get("contract") and d["contract"].get("rate_3yr") else "In development"),
+                "payback_and_npv": "Under research: depend on unpublished future prices, refresh cost and discount rate",
                 "schedule_months": {k: round(v, 1) for k, v in d["schedule"]["drivers"].items()},
                 "critical_path": d["schedule"]["critical_path"], "future_ready": fp,
                 "power_architecture": {"choice": d["power_arch"]["arch"],
@@ -1150,3 +1346,43 @@ def summary_for_llm(res: dict) -> dict:
 if __name__ == "__main__":
     import json
     print(json.dumps(summary_for_llm(run_model()), indent=1, default=str)[:4000])
+
+
+# Payback drivers: each moves by a stated range around the case as entered (greenfield).
+# Published ranges only (read 2 Dec 2026). Rental: lowest and highest published 3-year price for the platform.
+RATE_3YR_RANGE = {"Vera Rubin NVL72": (7.25, 7.45),        # Runware, STN (indicative)
+                  "GB300 NVL72": (4.62, 5.95)}             # AM Compute GB300 page, three providers
+POWER_BAND = {"US - Northern Virginia": (0.07, 0.10), "US - Phoenix": (0.06, 0.07),
+              "US - Dallas / Texas": (0.07, 0.085)}        # CBRE North America Data Center Trends H1 2026
+FACILITY_LOW_FACTOR = 12 / 15                               # operators' observed $12-15B per GW (Bernstein, Jun 2026)
+
+
+def contract_drivers(res: dict) -> list[dict]:
+    """Share of the full cost earned back in a 3-year contract when one input moves across a PUBLISHED range;
+    rows without a published range are left out. Sorted by swing."""
+    if res["mode"] != "greenfield":
+        return []
+    i, d = res["inputs"], res["design"]
+    c = d.get("contract") or {}
+    base = c.get("recovered_3yr")
+    if base is None:
+        return []
+    plat = d["platform"].get("name") or i.get("platform")
+
+    def rec(**kw):
+        return (run_model({**i, **kw})["design"].get("contract") or {}).get("recovered_3yr")
+    rows = []
+    rr = RATE_3YR_RANGE.get(plat)
+    if rr and not i.get("gpu_price"):
+        rows.append(("Rental price per GPU-hour", f"${rr[0]:.2f}", f"${rr[1]:.2f}", rec(gpu_price=rr[0]),
+                     rec(gpu_price=rr[1]), "lowest and highest published 3-year price"))
+    pb = POWER_BAND.get(i["region"])
+    if pb and not i.get("power_cost"):
+        rows.append(("Power price", f"${pb[1]:.3f}/kWh", f"${pb[0]:.3f}/kWh", rec(power_cost=pb[1]),
+                     rec(power_cost=pb[0]), "published band for this market"))
+    rows.append(("Facility cost", "as estimated", f"{FACILITY_LOW_FACTOR:.0%} of it", base,
+                 rec(capex_factor=FACILITY_LOW_FACTOR * float(i.get("capex_factor") or 1.0)),
+                 "low end of the cost operators report for new top-tier sites"))
+    out = [{"driver": n, "worse_label": wl, "better_label": bl, "worse": w, "better": b_, "base": base, "range": why,
+            "swing": abs((b_ or 0) - (w or 0))} for n, wl, bl, w, b_, why in rows]
+    return sorted(out, key=lambda r: -r["swing"])
