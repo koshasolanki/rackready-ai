@@ -1,5 +1,7 @@
 # ⚡ RackReady AI
 
+[![tests](https://github.com/koshasolanki/rackready-ai/actions/workflows/tests.yml/badge.svg)](https://github.com/koshasolanki/rackready-ai/actions/workflows/tests.yml)
+
 **Design, price and schedule an AI data center in seconds, from today's 135 kW GB300 racks to tomorrow's 600 kW.**
 
 Built by a data center construction cost professional to solve a problem they face at work.
@@ -151,8 +153,7 @@ rackready_ai/
 ## Verification
 
 - Every number, its range and its public source (or an "assumption" label): [docs/VERIFICATION.md](docs/VERIFICATION.md).
-- Continuous integration: `ci/tests.yml` runs the tests on every push and pull request once it is moved to
-  `.github/workflows/`.
+- Continuous integration: `.github/workflows/tests.yml` runs the tests on GitHub Actions on every push and pull request.
 - Tests (`pip install pytest && python -m pytest -q tests`) check the physics (MVA >= MW/PF, tons = kW/3.517, Q = P/(rho cp dT),
   I = P/(sqrt3 V PF)), the public ranges, the D2C switch at 45 kW, a 600 kW case, hand-worked code examples
   (NFPA 13/20/2001, IPC, rational method, MV current, busway loading, order timing), the app for every preset and platform, and a
