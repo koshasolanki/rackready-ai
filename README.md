@@ -197,7 +197,7 @@ rackready_ai/
 ### Round 5 (Dec 2026): corrections and a cleaner layout
 
 **Corrections**
-- Contingency is now counted once. The Monte Carlo run used to apply its pricing spread on top of the estimate's own planning contingency. It now takes that contingency out and replaces it with the simulated pricing spread and delay cost. Deterministic totals are unchanged. Simulated cost P50/P80 fell: 100 MW $2.674B/$2.857B → $2.533B/$2.711B; 10 MW $207.1M/$220.3M → $195.6M/$208.0M; 1 GW $28.20B/$30.10B → $26.81B/$28.64B.
+- Contingency is now counted once. The Monte Carlo run used to apply its pricing spread on top of the estimate's own planning contingency. It now takes that contingency out and replaces it with the simulated pricing spread and delay cost. Deterministic totals are unchanged. Simulated cost P50/P80 fell: 100 MW $2.674B/$2.857B → $2.533B/$2.711B; 10 MW $234M/$249M → $221M/$235M; 1 GW $28.20B/$30.10B → $26.81B/$28.64B.
 - Rack names and figures: the 5-year target is the Vera Rubin NVL72 class (earlier called NVL144) at 227 kW/rack, which is shipping. The 10-year target (Kyber, Rubin Ultra) shows NVIDIA's announced 2H 2027 next to a Jul 2026 analyst report that puts it in 2028.
 - Long-lead text: large diesel generators 50-110 weeks everywhere, which removes a stale "62-110". Large power transformers stay at 162 weeks (Oct 30, 2026 industry note). For dry/adiabatic coolers, the basis now says they are assumed to fall in the chiller range.
 - A 1 GW phased preset (4 phases of 250 MW) is new.
