@@ -144,3 +144,26 @@ def test_app_pods_power_and_core_shell_render():
     at.run()
     assert not at.exception
     assert any(m.label == "First token" for m in at.metric)
+
+
+# ------------------------------------------------------------------ fact check, Dec 1, 2026
+def test_fact_checked_values():
+    vr = PL.PLATFORMS["Vera Rubin NVL72"]
+    assert vr["kw"] == 227 and vr["weight_lb"] == 4000 and vr["status"] == "shipping"
+    assert "264" not in vr["spec_note"]
+    assert "Building the 800 VDC Ecosystem" in DV.ARCH_SOURCE and "2027" not in DV.ARCH_SOURCE
+    assert "delivery to running" in DV.POD_DAYS_NOTE
+    lt = {k: (lo, hi, t) for k, _n, lo, hi, t, _b in CX.LEAD_TIMES}
+    assert lt["lv_swbd"] == (18, 50, 36)
+    rows = E.run_model()["design"]["core_shell"]
+    vr_floor = next(r for r in rows if r["Item"].startswith("Floor") and "Vera Rubin" in r["Item"])
+    assert vr_floor["Target"] == 580 and vr_floor["Result"] == "Fail"
+    assert all("estimate" in r["Item"] for r in rows if "Kyber" in r["Item"])
+
+
+def test_sample_narrative_future_paths_match_model():
+    txt = open(os.path.join(ROOT, "docs", "sample_nemotron_narrative.md"), encoding="utf-8").read()
+    f = E.run_model()["future"]
+    for x in f["paths"]:
+        assert f"present cost {R.money(x['pv_total'])}" in txt, x["path"]
+    assert "($505M now, $962M later)" in txt and round(f["provisions_cost"] / 1e6) == 505

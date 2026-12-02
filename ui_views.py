@@ -409,7 +409,7 @@ def pods_section(res):
     _mk(f"**Delivery method: {pod['method']}.** Two clocks: (a) time to a prepared site, (b) pod delivery to first "
         "token.")
     c = st.columns(3)
-    metric(c[0], "Prepared site", f"month {pod['site_month']:.0f}", "power chain energized")
+    metric(c[0], "Prepared site", f"month {pod['site_month']:.0f}", "energization starts (best case)")
     metric(c[1], "Pod delivery to first token", f"{pod['days']:.0f} days", "vendor claim; editable")
     metric(c[2], "First token", f"month {pod['first_token_month']:.0f}",
            f"{pod['saving_months']:+.1f} months vs stick-built")
@@ -577,24 +577,28 @@ def tab_evm(res):
 # ------------------------------------------------------------------ assumptions & sources
 SOURCES = [
     ("Global data center cost outlooks, 2026 (commercial real-estate advisors)", "Average shell & core about "
-     "$11.3M/MW (air-cooled), liquid cooling adds about 10%, AI fit-out can reach $25M/MW; US & Canada greenfield "
+     "$11.3M/MW (2026 forecast), AI fit-out can reach $25M/MW; US & Canada greenfield "
      "all-in about $17.6M/MW excluding IT; grid waits above 4 years in primary markets"),
-    ("Data center construction cost index, 2025-26 (cost consultancy)", "AI builds carry a 7-10% premium; about "
-     "5.5% annual construction inflation"),
-    ("Global data center industry survey, 2025", "Average PUE 1.54; new large sites about 1.44"),
+    ("Data center construction cost index, 2026 (cost consultancy)", "US AI-ready builds about 10% above traditional; "
+     "the most advanced US AI sites about $14-16 per watt vs a $12.08 US average; North American cost per watt up 13% "
+     "in 2026 (global 6%), with 6-10% expected next year"),
+    ("Global data center industry survey, 2025", "Average PUE 1.54; sites built in the last 5 years 1.48; sites of 20 MW or more 1.44"),
     ("GB300 NVL72 published specifications (platform and system makers)", "132-140 kW operating, up to 155 kW peak, "
      "about 3,300-3,480 lb, about 90% liquid-cooled"),
-    ("Public GPU roadmap, 2025", "Vera Rubin NVL72 (2H 2026), Kyber NVL144 rack with Vera Rubin Ultra about 600 kW (2H 2027), 800 VDC "
+    ("Public GPU roadmap and NVIDIA reference architecture, 2025-26", "Vera Rubin NVL72 shipping, up to 227 kW per rack, roughly 4,000 lb; Kyber NVL144 rack with Vera Rubin Ultra about 600 kW (2H 2027), 800 VDC "
      "for MW-class racks"),
-    ("NVIDIA technical blog, Oct 13, 2025", "800 VDC power architecture for 1 MW-class racks (from 2027 with Kyber)"),
+    ("NVIDIA technical blog, Oct 13, 2025", "800 VDC power distribution in place of 415/480 VAC, for racks beyond 1 MW; "
+     "the Kyber rack is designed for 800 VDC"),
     ("NVIDIA technical blog, Mar 16, 2026", "Vera Rubin POD: Vera Rubin NVL72 rack; Vera Rubin Ultra NVL576 = eight MGX "
      "racks; Kyber NVL144 rack; Vera Rubin DSX reference design"),
-    ("NVIDIA DSX pod announcements, 2026", "Factory-integrated pods: \"as little as 14 days\" from delivery to first "
-     "token on a prepared site (vendor claim)"),
+    ("NVIDIA DSX POD page and GTC DC blog, Dec 1, 2026", "Factory-built containers with seven liquid-cooled Vera Rubin "
+     "racks: \"as little as 14 days\" from delivery to running on a prepared site (vendor claim; about six months "
+     "for a traditional build, per NVIDIA)"),
     ("US government energy statistics, 2026", "US industrial electricity about 9 cents/kWh"),
     ("2025 transformer supply-chain study and 2026 procurement surveys", "Large power transformers: 128 weeks average (Q2 2025), waitlists about 162 weeks (Oct 2026, planning midpoint); "
      "MV switchgear 52-104 weeks; large diesel gensets 62-110 weeks"),
-    ("Public GPU rental trackers, Oct 2026", "H100 about $2.4-3.6/GPU-hr; B200 $3.7-8.6; GB200/GB300 $6-18"),
+    ("Public GPU rental trackers, Dec 1, 2026", "H100 about $2.3 spot to $4.0 on-demand per GPU-hr; B200 $5.3-8.6; "
+     "GB200 $6.2-16; GB300 on-demand $15-18"),
     ("Public GPU contract-price tracker, Dec 2026", "GB300 3-year contracts about $4.62-7.15/GPU-hr"),
     ("ASHRAE TC 9.9 thermal and liquid cooling guidance", "Recommended inlet 18-27 C for all air classes with "
      "dew-point limits; liquid classes W17-W45 and W+"),
@@ -611,7 +615,7 @@ def tab_assumptions(res):
     x = res["design"] if res["mode"] == "greenfield" else res["future"]
     rows = [("Location factor", f"{E.REGIONS[i['region']]['factor']:.2f} vs N. Virginia", "Market cost indices; assumption"),
             ("Contingency", f"{float(i['contingency']):.0%}" if res["mode"] == "greenfield" else "10%", "Planning stage; assumption"),
-            ("Escalation", f"{float(i.get('escalation') or 0):.0%}/yr to construction mid-point", "Cost index 2025-26 about 5.5%"),
+            ("Escalation", f"{float(i.get('escalation') or 0):.0%}/yr to construction mid-point", "Assumption; 2026 cost index: North America up 13% this year, 6-10% expected next year"),
             ("Power price", f"${x['power_cost']:.3f}/kWh", "Regional default; US government energy statistics"),
             ("GPU rental", f"${x['gpu_price']:.2f}/GPU-hr at {i['utilization']:.0%} utilization",
              "Mid-market 3-year contract rate; public GB300 contract range $4.62-7.15/GPU-hr (Dec 2026)"),

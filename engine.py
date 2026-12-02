@@ -49,13 +49,13 @@ RESILIENCE = {
 
 HORIZONS = {
     "Today only": None,
-    "5 years": 230.0,     # Vera Rubin NVL72 class (announced; top of the published 130-230 kW range)
+    "5 years": 230.0,     # Vera Rubin NVL72 class (shipping; up to 227 kW TDP per NVIDIA, rounded up)
     "10 years": 600.0,    # Kyber NVL144 rack, Vera Rubin Ultra (announced, about 600 kW, 2H 2027)
     "15 years": 1000.0,   # 1 MW-class racks (industry direction, speculative)
 }
 HORIZON_TEXT = {
     "Today only": "No future-proofing: design only for the day-one platform.",
-    "5 years": "Vera Rubin NVL72 class (earlier called NVL144), about 230 kW/rack (announced for 2H 2026; estimate).",
+    "5 years": "Vera Rubin NVL72 class (earlier called NVL144), about 230 kW/rack (shipping; NVIDIA lists up to 227 kW).",
     "10 years": "Kyber NVL144 rack with Vera Rubin Ultra, about 600 kW/rack with 800 VDC (announced for 2H 2027; estimate).",
     "15 years": "1 MW-class racks (NVIDIA 800 VDC roadmap); speculative.",
 }
@@ -738,16 +738,16 @@ RANGES = {
                                  "assumption, below the all-in new-build ranges above"),
     "facility_per_mw_hd": (14e6, 40e6, "High-density / liquid facility $/MW IT: $15-25M+/MW (AI fit-out up to $25M/MW; "
                                        "Kyber-class above)"),
-    "pue": (1.10, 1.55, "PUE: 2025 industry survey average 1.54; new >=20 MW sites 1.44; liquid-cooled about 1.1-1.25"),
+    "pue": (1.10, 1.55, "PUE: 2025 industry survey average 1.54; sites of 20 MW or more 1.44; liquid-cooled about 1.1-1.25"),
     "power_cost": (0.05, 0.20, "Power $/kWh: US government data, industrial 2026 YTD about $0.09/kWh; Europe/Asia higher"),
     "transformer_weeks": (128, 180, "Large power transformer lead time: Oct 2026 waitlists about 162 weeks; Q2 2025 industry supply-chain study average "
                                     "128 weeks"),
     "wue": (0.0, 2.6, "WUE L/kWh: dry/closed loop about 0-0.5; evaporative towers about 1.8-2.4"),
 }
-GPU_MARKET = {   # Oct 2026 public trackers: (low, high) $/GPU-hr across spot, reserved and on-demand
+GPU_MARKET = {   # Oct-Dec 2026 public trackers: (low, high) $/GPU-hr across spot, reserved and on-demand
     "H100 HGX": (1.30, 4.50), "H200 HGX": (2.09, 5.40), "B200 HGX": (3.69, 8.60), "GB200 NVL72": (6.00, 16.00),
-    # GB300: 3-year contracts about $4.62-7.15 (public contract-price tracker, Dec 2026) up to on-demand $17.80
-    "GB300 NVL72": (4.62, 17.80),
+    # GB300: 3-year contracts about $4.62-7.15 (public contract-price tracker, Dec 2026) up to on-demand $18.00 (Nov 30, 2026)
+    "GB300 NVL72": (4.62, 18.00),
 }
 GPU_CONTRACT_RANGE = {"GB300 NVL72": (4.62, 7.15)}   # 3-year contract range, public tracker, Dec 2026
 

@@ -9,11 +9,11 @@ and a 4% construction contingency. It EXCLUDES land, the utility-side interconne
 (servers, GPUs, network fabric), owner costs, financing, taxes and escalation after 2026. The app adds
 those separately. Public cross-checks are in docs/VERIFICATION.md:
   * 2026 global data center outlook (real-estate advisor): $11.3M/MW shell and core (air-cooled, excludes tech fit-out);
-    liquid cooling adds about 10%; AI tenant fit-out can add up to $25M/MW.
+    AI tenant fit-out can add up to $25M/MW.
   * 2026 development cost guide (real-estate advisor): $17.6M/MW all-in greenfield (US/Canada,
     excluding chips/GPUs).
   * Data centre construction cost index 2025-26 (cost consultancy): AI/liquid-cooled builds cost
-    7-10% more than comparable air-cooled builds.
+    about 10% more than comparable traditional builds (2026 cost index).
 
 Rack data: published platform and system-maker specs. Roadmap platforms
 are marked "announced" with estimated values; check them with the vendor before committing money.
@@ -120,16 +120,16 @@ P = {
         liquid=0.90, cdu_mw=1.6, rate=19_162_800, low=18_325_600, high=25_000_000, gsf_per_mw=2_600,
         white_sf=28, fabric_per_mw=5_000_000, gpu_hr=5.90, mix=_MIX["GB300"],   # mid-market 3-yr contract ($4.62-7.15)
         spec_note="132-140 kW operating, 135 kW TDP and up to 155 kW peak (system-maker specs); "
-                  "eight 33 kW power shelves; 3,300-3,480 lb; about 90% liquid / 10% air."),
+                  "six or eight 33 kW power shelves; about 1,580 kg (3,483 lb), designed at 3,500 lb; about 90% liquid / 10% air."),
     "Vera Rubin NVL72": dict(
-        label="NVIDIA Vera Rubin NVL72 (announced)", status="announced", year=2026,
-        kw=220.0, kw_peak=230.0, gpus=72, it_per_rack=8_500_000, weight_lb=4_200, rack_w_m=0.6, rack_d_m=1.068,
+        label="NVIDIA Vera Rubin NVL72", status="shipping", year=2026,
+        kw=227.0, kw_peak=230.0, gpus=72, it_per_rack=8_500_000, weight_lb=4_000, rack_w_m=0.6, rack_d_m=1.068,
         liquid=0.95, cdu_mw=1.3, rate=21_631_300, low=19_262_600, high=28_000_000, gsf_per_mw=2_000,
         white_sf=30, fabric_per_mw=6_000_000, gpu_hr=9.00, mix=_MIX["RUBIN"],
         spec_note="NVIDIA now names this rack Vera Rubin NVL72 (72 GPU packages, 144 dies; earlier called NVL144). "
-                  "Ships 2H 2026. NVIDIA's rack page gives no kW figure; published figures disagree (about 130-230 kW, "
-                  "and a partner slide shows about 264 kW). Designed here at 220 kW; weight, price and rental rate "
-                  "are estimates."),
+                  "Shipping (NVIDIA, Dec 2026). Up to 227 kW thermal design power, four 110 kW power shelves "
+                  "(NVIDIA reference architecture); single-wide MGX rack of roughly 4,000 lb (NVIDIA). Footprint "
+                  "assumed the same as GB300 (600 x 1,068 mm). Peak power, price and rental rate are estimates."),
     "Kyber NVL144 (Vera Rubin Ultra)": dict(
         label="NVIDIA Kyber NVL144 rack, Vera Rubin Ultra (announced)", status="announced", year=2027,
         kw=600.0, kw_peak=660.0, gpus=576, it_per_rack=21_000_000, weight_lb=8_000, rack_w_m=1.2, rack_d_m=1.2,

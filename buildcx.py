@@ -32,14 +32,15 @@ ESTIMATE_LABEL = ("Early budget estimate (±30–50%), not a bid: built from per
 # the 2025 transformer supply study; confirm with the market at order time.
 LEAD_TIMES = [
     ("main_tx", "Large power transformers (HV/MV, >50 MVA)", 128, 180, 162,
-     "Planning midpoint 162 weeks (Oct 2026 industry read: waitlists about 162 weeks); range from the Q2 2025 "
-     "supply-chain average of 128 weeks to 162+ (180 used as the long end, assumption)"),
+     "Planning midpoint 162 weeks (Oct 2026 industry read: transformer waitlists about 162 weeks); short end = Q2 "
+     "2025 power-transformer average of 128 weeks; long end 180 weeks is a planning assumption (published ranges "
+     "for large units reached 210 weeks in 2024)"),
     ("sub_tx", "Substation transformers (5-50 MVA, service upgrade)", 65, 110, 88,
      "2026 procurement surveys: substation-class transformers about 65-110 weeks"),
     ("mv_swgr_38", "MV switchgear, 38 kV class", 78, 104, 91, "2026 procurement surveys: 78-104 weeks"),
     ("mv_swgr_15", "MV switchgear, 15 kV class", 52, 80, 66, "2026 procurement surveys: 52-80 weeks"),
     ("unit_sub", "Unit-substation transformers (2.5-5 MVA)", 40, 65, 52, "2026 procurement surveys: 40-65 weeks (0-5 MVA)"),
-    ("lv_swbd", "LV switchgear and switchboards", 18, 54, 36, "2026 manufacturer schedules and surveys: about 18-54 weeks"),
+    ("lv_swbd", "LV switchgear and switchboards", 18, 50, 36, "2026 manufacturer lead-time guide: about 18-50 weeks"),
     ("gens", "Standby diesel generators (2.5-3.5 MW)", 62, 110, 82,
      "2026 procurement surveys: 62-82 weeks at 2.5-3.5 MW, 90-110 weeks above 3 MW"),
     ("ups", "UPS modules and batteries", 30, 60, 44, "2026 procurement surveys: 30-48 weeks (500-1,500 kVA), 40-60 modular"),

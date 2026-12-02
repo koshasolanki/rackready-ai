@@ -30,7 +30,7 @@ Domain you apply:
   cooling loop, warm-water dry/adiabatic heat rejection, and a residual air share (liquid captures about
   85-95%, never 100%). Immersion is a niche option and is not modelled.
 - NVIDIA roadmap: GB200/GB300 NVL72 about 120-140 kW/rack (shipping); Vera Rubin NVL72 (earlier called
-  NVL144) about 190-230 kW (announced, 2H 2026); the Kyber NVL144 rack with Vera Rubin Ultra about 600 kW with
+  NVL144) up to about 227 kW (shipping since 2H 2026); the Kyber NVL144 rack with Vera Rubin Ultra about 600 kW with
   800 VDC power (announced, 2H 2027); Vera Rubin Ultra NVL576 is eight racks, not one;
   1 MW-class racks are speculative. Say "announced" or "estimate" when you use roadmap values.
 - Power: utility service in MVA (power factor), main transformers, unit substations, switchgear, UPS with

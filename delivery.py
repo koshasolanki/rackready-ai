@@ -13,8 +13,8 @@ STICK = "Stick-built (built on site)"
 PODS = "Factory-integrated pods (modular)"
 DELIVERY_METHODS = [STICK, PODS]
 POD_DAYS_DEFAULT = 14.0
-POD_DAYS_NOTE = ("Default 14 days = NVIDIA's \"as little as 14 days\" vendor claim for a prepared site (upper-end, "
-                 "best case). Change it to your vendor's committed figure.")
+POD_DAYS_NOTE = ("Default 14 days = NVIDIA's \"as little as 14 days\" from delivery to running on a prepared site "
+                 "(vendor best case). Change it to your vendor's committed figure.")
 DAYS_PER_MONTH = 30.44
 READINESS = [
     ("ready_power", "Utility power and the power chain energized (substation, transformers, switchgear)"),
@@ -71,7 +71,8 @@ def pods(i: dict, kw: float, it_mw: float, S: dict) -> dict:
             "steps": [
                 ("Pod IT MW", f"{n} pods x {mw_pod:,.2f} MW = {pod_mw:,.1f} MW"
                  + ("" if basis == "IT MW per pod" else f" ({size:,.0f} racks x {kw:,.0f} kW)")),
-                ("Clock (a): prepared site", f"power chain energized about month {site_month:.1f} (from the schedule)"),
+                ("Clock (a): prepared site", f"power chain energization starts about month {site_month:.1f} (from the "
+                 "schedule; best case, before power commissioning finishes)"),
                 ("Clock (b): pod delivery to first token", f"{days:.0f} days / {DAYS_PER_MONTH} = "
                  f"{days / DAYS_PER_MONTH:.1f} months"),
                 ("First token", f"{site_month:.1f} + {days / DAYS_PER_MONTH:.1f} = month {first_token:.1f}"),
@@ -96,12 +97,13 @@ ARCH_NOTES = {
               "A step toward hall-level DC without changing the facility distribution."],
     DC_HALL: ["AC-DC conversion moves upstream (central rectifiers or solid-state transformers); 800 VDC busway to "
               "the racks.",
-              "Fewer conversion steps and less copper; NVIDIA states 800 VDC supports 1 MW-class racks.",
+              "Fewer conversion steps and less copper; NVIDIA states 800 VDC supports racks beyond 1 MW.",
               "Early market: limited product choice, DC protection, arc-flash and code approval need early "
               "review with the AHJ and a licensed engineer."],
 }
-ARCH_SOURCE = ("NVIDIA technical blog, Oct 13, 2025: \"NVIDIA 800 VDC architecture will power the next generation "
-               "of AI factories\" (800 VDC for 1 MW-class racks, from 2027 with Kyber).")
+ARCH_SOURCE = ("NVIDIA technical blog, Oct 13, 2025: \"Building the 800 VDC Ecosystem for Efficient, Scalable AI "
+               "Factories\" (800 VDC in place of 415/480 VAC, for racks up to and beyond 1 MW; the Kyber rack is "
+               "designed for 800 VDC).")
 
 
 def power_architecture(i: dict, kw: float, kw_peak: float, it_mw: float, v: dict) -> dict:
@@ -145,7 +147,7 @@ def core_shell(day1: dict, targets: dict) -> list[dict]:
 
     for name, t in targets.items():
         vt = t["v"]
-        lab = f"{name} ({t['kw']:,.0f} kW)"
+        lab = f"{name} ({t['kw']:,.0f} kW" + (", estimate)" if t.get("status") == "announced" else ")")
         ok = vt["rack_psf"] <= v0["rack_psf"] + 0.5
         add(f"Floor live load under racks · {lab}", NOW, round(v0["rack_psf"]), round(vt["rack_psf"]), "psf",
             "Pass" if ok else "Fail",
@@ -187,5 +189,5 @@ def target_designs(i: dict, it_mw: float, design_fn) -> dict:
     for n in TARGETS:
         p = dict(PL.PLATFORMS[n])
         dz = design_fn(p, it_mw * 1000 / p["kw"], DS.D2C, i, 0.0)
-        out[n] = {"kw": p["kw"], "weight_lb": p["weight_lb"], "v": dz["v"]}
+        out[n] = {"kw": p["kw"], "weight_lb": p["weight_lb"], "status": p.get("status"), "v": dz["v"]}
     return out

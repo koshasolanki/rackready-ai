@@ -175,7 +175,8 @@ with st.sidebar:
     inputs["delivery_method"] = st.selectbox(
         "Delivery method", DV.DELIVERY_METHODS, key="w_delivery",
         help="Stick-built: the hall is built on site. Factory-integrated pods: prefabricated compute pods "
-             "(for example NVIDIA DSX-style) set on a prepared site. No pod size or price is assumed.")
+             "(for example NVIDIA DSX POD: seven Vera Rubin racks per container) set on a prepared site. No pod "
+             "size or price is assumed.")
     if inputs["delivery_method"] == DV.PODS:
         c1, c2 = st.columns(2)
         inputs["pod_count"] = int(c1.number_input("Number of pods", 0, 10000, 0, step=1, key="w_pod_n"))

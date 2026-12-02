@@ -75,8 +75,8 @@ def cost_lines(res) -> dict:
 
 
 ROADMAP_TEXT = ("Rack roadmap: typical enterprise and earlier AI racks (H100/H200/B200 HGX class) about 40-60 kW · "
-                "GB200/GB300 NVL72 about 120-140 kW (shipping today) · Vera Rubin NVL72 about 190-230 kW (announced, "
-                "2H 2026) · Kyber NVL144 rack (Vera Rubin Ultra) about 600 kW (announced, 2H 2027, 800 VDC) · 1 MW racks "
+                "GB200/GB300 NVL72 about 120-140 kW (shipping today) · Vera Rubin NVL72 up to about 227 kW (shipping, "
+                "since 2H 2026) · Kyber NVL144 rack (Vera Rubin Ultra) about 600 kW (announced, 2H 2027, 800 VDC) · 1 MW racks "
                 "(speculative).")
 
 

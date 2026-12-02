@@ -58,7 +58,7 @@ CODES = [
      "HVAC equipment, ventilation, refrigeration machinery rooms and ductwork.", "Building codes"),
     ("IPC", "International Plumbing Code", "2027", "ICC",
      "Water supply, drainage, fixtures and backflow protection.", "Building codes"),
-    ("IECC", "International Energy Conservation Code", "2027", "ICC",
+    ("IECC", "International Energy Conservation Code", "2027 (ICC release due Dec 2026)", "ICC",
      "Building energy efficiency; data centers usually comply through ASHRAE 90.4 where adopted.", "Building codes"),
     ("ASHRAE 90.4", "Energy Standard for Data Centers", "2025", "ASHRAE",
      "Maximum mechanical and electrical loss for data centers (energy compliance path).", "Mechanical and energy"),

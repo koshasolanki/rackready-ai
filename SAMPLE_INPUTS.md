@@ -20,14 +20,14 @@ $19.8M/MW). With every line ticked (adds on-site/bridging power $284.0M, GPU har
 Schedule: notice to proceed about month 10, build 24 months (auto), **ready for IT about 43–55 months from start**
 (typical 51; the large power transformers, at a 162-week planning lead, are the critical path; RFQ now, needed about month 44). MV switchgear (RFQ about month 11) and generators (RFQ about month 15) are ordered after notice to proceed.
 Fire: 542.5 gpm demand, 750 gpm pump, 32,550 gal; clean agent 2,047 lb. Future-ready paths (present cost): retrofit
-later $1.23B, **provisions now $1.02B** (the verdict), full future build $1.24B.
+later $1.20B, **provisions now $1.01B** (the verdict), full future build $1.24B.
 
 ## Preset 2: 10 MW edge AI hall
 Greenfield, H200 HGX in Dallas at 42 kW/rack, so you can choose the cooling: rear-door hybrid. 239 racks, PUE **1.35**, WUE **2.28 L/kWh** (towers),
 18 MVA, 6 generators, 3,002 tons. Total **$188.1M** (**$18.8M/MW**; every line ticked $561.6M), IT **$340.7M**,
 payback **6.7 years**. Build auto 15.8 months; ready for IT about 26–38 months from start (power-chain long-lead
 equipment is the critical path).
-5-year horizon (230 kW): provisions now **$44M** vs retrofit later $65M vs full build $49M.
+5-year horizon (230 kW): provisions now **$43M** vs retrofit later $63M vs full build $47M.
 
 ## More scenarios
 | Scenario | Inputs | Expected |

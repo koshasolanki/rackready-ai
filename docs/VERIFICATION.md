@@ -15,8 +15,8 @@ standard formula. **Assumption** = planning judgement with no single public sour
 | H100 / H200 HGX (4 x 8-GPU servers) | 41-42 kW/rack, 32 GPUs | about 10.2 kW per 8-GPU server | Verified | NVIDIA DGX H100/H200 datasheets |
 | B200 HGX (4 x 8-GPU servers) | 57 kW/rack | about 14.3 kW per 8-GPU server | Verified | NVIDIA DGX B200 datasheet |
 | GB200 NVL72 | 120 kW (132 kW peak) | about 120-132 kW | Verified | NVIDIA / OEM specifications 2025 |
-| GB300 NVL72 | 135 kW (155 kW peak), 3,500 lb, 90% liquid | 132-140 kW operating, up to 155 kW peak; 3,300-3,480 lb; about 90% liquid | Verified | System-maker GB300 NVL72 specifications 2025-26 |
-| Vera Rubin NVL72 (earlier called NVL144) | 220 kW (230 kW peak) | published figures 120-230 kW (a partner slide shows about 264 kW; NVIDIA's rack page gives no kW); ships 2H 2026 | **Announced; estimate** | NVIDIA GTC 2025 / CES 2026; trade press |
+| GB300 NVL72 | 135 kW (155 kW peak), 3,500 lb, 90% liquid | 135 kW TDP, up to 155 kW peak; about 1,580 kg (3,483 lb), 600 x 1,068 mm (3,500 lb used, rounded up: 507 psf); about 90% liquid | Verified | System-maker GB300 NVL72 specifications 2025-26 |
+| Vera Rubin NVL72 (earlier called NVL144) | 227 kW (230 kW peak), 4,000 lb, 600 x 1,068 mm (580 psf) | up to 227 kW TDP, four 110 kW power shelves (NVIDIA reference architecture); "roughly 4,000 lbs" single-wide MGX rack (NVIDIA technical blog, Mar 16, 2026); shipping (NVIDIA blog, Dec 1, 2026) | **Verified (power, weight); footprint assumed same as GB300** | NVIDIA |
 | Kyber NVL144 rack, Vera Rubin Ultra | 600 kW (660 kW peak), 800 VDC | about 600 kW per rack, 2H 2027; NVL576 now means eight MGX racks (NVIDIA technical blog, Mar 16, 2026) | **Announced; estimate** | NVIDIA GTC 2025 keynote; DatacenterDynamics |
 | 1 MW-class racks (15-year horizon) | 1,000 kW | industry direction for 800 VDC | **Speculative** | NVIDIA 800 VDC technical blog 2025 |
 | Custom AI accelerator (ASIC) rack (estimated) | 100 kW | no public per-rack figure for a generic ASIC rack | **Estimate** | generic planning value; network fabric $3.5M/MW (about 18% of IT cost) |
@@ -28,11 +28,11 @@ Roadmap weights, prices and rental rates for Rubin, Kyber and the ASIC rack are 
 | Item | Value used | Range | Status | Source |
 |---|---|---|---|---|
 | Air-cooled facility (15 kW/rack) | $12.0M/MW (+8% contingency -> $12.4M) | $10-15M/MW | Verified | 2026 global data center outlook (real-estate advisor): $11.3M/MW average shell & core (air-cooled); 2026 cost guide: US & Canada $17.6M/MW all-in |
-| H100 HGX facility | $17.0M/MW | $15-25M+/MW | Verified range | 2026 outlook: liquid cooling adds about 10%, AI fit-out up to $25M/MW; 2025-26 cost index: AI builds +7-10% |
+| H100 HGX facility | $17.0M/MW | $15-25M+/MW | Verified range | 2026 outlook: AI fit-out up to $25M/MW; 2026 cost index: US AI-ready builds about +10%, advanced AI sites $14-16/W |
 | GB300 NVL72 facility | $19.2M/MW basis -> $19.8M/MW at 8% contingency | $15-25M+/MW | Verified range | as above |
 | Vera Rubin facility | $21.6M/MW | $15-25M+/MW | Derived; estimate | interpolated on the density ladder |
 | Kyber 600 kW facility | $30.3M/MW | above $25M/MW | **Estimate** | no public cost data yet for 600 kW halls |
-| Cost growth | escalation 5%/yr to construction mid-point | 5-6%/yr | Verified | Data centre construction cost index 2025-26 (about 5.5%); 2026 cost guide (+21% since Q4 2024) |
+| Cost growth | escalation 5%/yr to construction mid-point | 5-13%/yr | Assumption (low side) | 2026 cost index: North America +13% in 2026, global 6%, 6-10% expected next year; 2026 cost guide (+21% since Q4 2024) |
 | Contingency | 8% (planning) | 5-15% | Assumption | standard planning practice |
 | Owner costs | 3% | 2-5% | Assumption | |
 | Location factors (N. Virginia = 1.00) | Dallas 0.92, Phoenix 0.90, NY/NJ 1.12, Dublin 0.90, Nordics 1.07, Singapore 1.26, Mumbai 0.58 | ratios of public $/W indices | Derived | 2025-26 cost index ($/W: Singapore 14.5, NJ 12.9, Stockholm 12.3, Dublin 10.0, Phoenix 9.8, Mumbai 6.6); 2026 market ranges |
@@ -70,7 +70,7 @@ widened for Blackwell (below).
 | H200 | $3.25 | $2.09-5.40 (1-year about $3.40) | Verified | as above |
 | B200 | $4.50 | $3.69-8.60 (spot $4.38, median $6.25) | Verified | as above |
 | GB200 NVL72 | $6.00 | $6-16 (cloud 1-year about $10.6) | Verified | as above |
-| GB300 NVL72 | $5.90 | $6-17.8 on trackers (B300 median about $7.9); 3-year contracts $4.62-7.15 (public contract-price tracker, Dec 2026); default set to the mid-market contract rate | Verified | as above |
+| GB300 NVL72 | $5.90 | on-demand $15.01-18.00 (Nov 30, 2026); 3-year list prices $4.62-7.15 (Oct 2026 list prices (public contract-price tracker, Dec 2026); default set to the mid-market contract rate | Verified | as above |
 | Vera Rubin / Kyber / ASIC rack | $9.00 / $3.00 / $3.00 | no market yet | **Estimate** | |
 
 The original "$2-4/GPU-hr" sanity range only holds for Hopper (H100/H200). Blackwell rents for more, so the test
@@ -399,4 +399,21 @@ multinational with no category-specific US source; two makers whose sources cove
 | Factory-integrated pods | Pod IT MW = pods x (MW per pod, or racks per pod x kW/rack); clock (a) prepared site = month the power chain is energized (schedule); clock (b) = delivery-to-first-token days / 30.44; first token = (a) + (b). Site-readiness checklist (power, water, cooling plant, network, pads) must be ticked or the result is FAIL. Pod size and price are user inputs only; price is shown on its own, never added to the cost lines | Default 14 days = NVIDIA "as little as 14 days" vendor claim on a prepared site (upper-end) | `tests/test_dsx_800vdc_coreshell.py` |
 | Power architecture | AC: I = P_peak / (sqrt3 x V x PF); 800 VDC: I = P_peak / 800 V. Warning when a rack of 500 kW or more stays on AC. No cost adder; optional user $/MW is shown on its own | NVIDIA technical blog, Oct 13, 2025 (800 VDC for 1 MW-class racks, from 2027 with Kyber) | `tests/test_dsx_800vdc_coreshell.py` |
 | Core-and-shell check | Full design run at Vera Rubin NVL72 and Kyber NVL144 for the same IT MW; floor q = W / A_footprint, caster = W / 4, CDUs, utility MVA; Pass when the target is within the day-one value. Floor, slab, clear height = must be right now; CDU space and transformer/busway capacity = can be added later if space is reserved. Clear height is not modeled (confirm) | Platform weights and footprints are estimates (see platform table) | `tests/test_dsx_800vdc_coreshell.py` |
-| Rack names | Vera Rubin NVL72 (earlier called NVL144); Kyber NVL144 rack with Vera Rubin Ultra (600 kW estimate, 800 VDC); Vera Rubin Ultra NVL576 = eight MGX racks | NVIDIA technical blog, Mar 16, 2026 (Vera Rubin POD). NVIDIA's page gives no rack kW; 220 kW kept as the estimate | `tests/test_dsx_800vdc_coreshell.py` |
+| Rack names | Vera Rubin NVL72 (earlier called NVL144); Kyber NVL144 rack with Vera Rubin Ultra (600 kW estimate, 800 VDC); Vera Rubin Ultra NVL576 = eight MGX racks | NVIDIA technical blog, Mar 16, 2026 (Vera Rubin POD). NVIDIA reference architecture: up to 227 kW TDP | `tests/test_dsx_800vdc_coreshell.py` |
+
+## Fact check (Dec 1, 2026)
+
+Primary pages reopened Dec 1, 2026. Corrections made:
+
+| Item | Was | Now | Source |
+|---|---|---|---|
+| Vera Rubin NVL72 rack | 220 kW, 4,200 lb (609 psf), "announced", "a partner slide shows about 264 kW" | 227 kW TDP, 4,000 lb (580 psf), shipping; 264 kW claim removed (264 kW is the GB300 eight-shelf capacity, 8 x 33 kW) | NVIDIA Vera Rubin NVL72 reference architecture; NVIDIA technical blog, Mar 16, 2026; NVIDIA blog, Dec 1, 2026 |
+| 800 VDC citation | Wrong title; "from 2027 with Kyber" | "Building the 800 VDC Ecosystem for Efficient, Scalable AI Factories", Oct 13, 2025; racks beyond 1 MW; Kyber designed for 800 VDC | NVIDIA technical blog |
+| DSX POD wording | "delivery to first token" | "delivery to running" in as little as 14 days on a prepared site; seven Vera Rubin racks per container | NVIDIA DSX POD page; NVIDIA blog, Dec 1, 2026 |
+| Construction cost index | 7-10% AI premium; 5.5%/yr | US AI-ready about +10%; North America +13% in 2026 (global 6%); 6-10% expected next year | 2026 cost index (Oct 26, 2026) |
+| "Liquid cooling adds about 10%" | attributed to the cost outlooks | removed (not in those sources) | - |
+| PUE survey | "new large sites 1.44" | 20 MW+ sites 1.44; built in last 5 years 1.48 | 2025 global survey |
+| GPU rental trackers | Oct 2026 figures | Dec 1, 2026 index; GB300 on-demand $15-18 | public GPU index, GB300 price page (Nov 30, 2026) |
+| LV switchgear lead | 18-54 weeks | 18-50 weeks | maker lead-time guide, Sep 2026 |
+| Transformer long end | "180 (assumption)" | wording: 180 is a planning assumption; 2024 published ranges for large units reached 210 weeks | 2024 industry range quoted in the June 2024 national advisory council report |
+| IECC 2027 | "2027" | "2027 (ICC release due Dec 2026)" | ICC |
