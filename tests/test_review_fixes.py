@@ -185,7 +185,7 @@ def test_xer_export(base):
 def test_gb300_rate_is_mid_market():
     lo, hi = E.GPU_CONTRACT_RANGE["GB300 NVL72"]
     assert (lo, hi) == (4.62, 7.15)
-    assert 5.75 <= PL.PLATFORMS["GB300 NVL72"]["gpu_hr"] <= 6.00
+    assert lo <= PL.PLATFORMS["GB300 NVL72"]["gpu_hr"] == 5.10 <= hi    # median 3-year price (one basis, Dec 2026)
 
 
 def test_sensitivity_tornado(base):
