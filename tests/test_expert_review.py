@@ -84,3 +84,45 @@ def test_no_back_schedule_note_without_wait():
     S = E.run_model({"it_mw": 5.0, "months_to_power": 6})["cx"]["schedule"]
     if S["wait_months"] == 0:
         assert S["escalation_if_back_scheduled"] == 0
+
+
+# ------------------------------------------------------------------ codes, structural and engineering notes
+def test_structural_codes_listed():
+    import codes as CD
+    ed = {c: e for c, _t, e, *_ in CD.CODES}
+    assert ed["ASCE/SEI 7"].startswith("7-22") and ed["ACI 318"] == "318-25"
+    assert "Apr 2025" in ed["UL 2877"]
+    row = next(r for r in CD.CODES if r[0] == "800 VDC distribution")
+    assert "UL 2877 or listed" not in row[1]
+
+
+def test_transformer_notes_match_lead_time_table():
+    import buildcx as CX
+    import guide as G
+    lt = {k: (lo, hi, typ) for k, _n, lo, hi, typ, _s in CX.LEAD_TIMES}
+    assert lt["main_tx"] == (128, 210, 162)
+    d = E.run_model({})["design"]["design"]
+    note = next(s["note"] for s in d["steps"] if s["key"] == "main_tx")
+    assert "2.5 years" not in note and "162" in note
+    assert not any("about 2.5 years" in " ".join(map(str, row)) for row in G.__dict__.values() if isinstance(row, list))
+
+
+def test_tia942_edition_consistent():
+    d = E.run_model({})["design"]["design"]
+    note = next(s["note"] for s in d["steps"] if s["key"] == "entrance_diversity")
+    assert "TIA-942-C" in note and "TIA-942-B" not in note
+
+
+def test_rack_footprint_note_mentions_seismic_and_point_loads():
+    d = E.run_model({})["design"]["design"]
+    note = next(s["note"] for s in d["steps"] if s["key"] == "rack_psf")
+    assert "ASCE/SEI 7-22" in note and "caster" in note
+
+
+# ------------------------------------------------------------------ data: rental-rate caveats
+def test_rate_caveats_shown_unless_user_enters_rate():
+    w = " ".join(E.run_model({"platform": "GB200 NVL72"})["warnings"])
+    assert "only public 3-year GB200 list price" in w
+    assert not any("3-year GB200" in x for x in E.run_model({"platform": "GB200 NVL72", "gpu_price": 5.0})["warnings"])
+    assert "assumption" in " ".join(E.run_model({"platform": "Vera Rubin NVL72"})["warnings"])
+    assert E.run_model({})["warnings"] == []          # default GB300 first screen unchanged

@@ -854,6 +854,8 @@ def _warnings(res):
                  "confirm with the platform and system makers before committing budget.")
     if p.get("timing_note"):
         w.append(f"{p['label']}: {p['timing_note']}")
+    if p.get("rate_note") and not i.get("gpu_price"):
+        w.append(f"{p['label']}: {p['rate_note']}")
     if p.get("status") == "speculative":
         w.append(f"{p['kw']:,.0f} kW/rack is beyond announced products: the cost basis is speculative.")
     if p.get("status") == "estimated":
