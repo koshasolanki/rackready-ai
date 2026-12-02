@@ -311,12 +311,14 @@ def _design(p: dict, racks: float, cooling: str, i: dict, land_per_acre=0.0, gsf
                      params=params, gpus=int(p.get("gpus") or 0))
 
 
-def _revenue_flows(invest, year1_rev, opex, hw, years, change, refresh_factor, life):
-    """Cash flows: year 0 = -invest; rental price changes by `change`/yr and resets at a refresh."""
+def _revenue_flows(invest, year1_rev, opex, hw, years, change, refresh_factor, life, rev_share=0.0):
+    """Cash flows: year 0 = -invest; rental price changes by `change`/yr and resets at a refresh.
+    `opex` is the fixed yearly cost; `rev_share` is the revenue-linked cost (cloud operations overhead), which
+    follows each year's revenue instead of staying at its year-1 amount."""
     flows, revs, age = [-invest], [], 0
     for y in range(1, years + 1):
         rev = year1_rev * (1 + change) ** age
-        cf = rev - opex
+        cf = rev * (1 - rev_share) - opex
         if hw and y % life == 0 and y < years:
             cf -= hw * refresh_factor
             age = -1
@@ -514,11 +516,12 @@ def _economics(i, it_mw, dz, capex, facility, gpus, price, it_total):
     opex = sum(opex_items.values())
     invest = capex + it_total
     years = int(i["years"])
-    flows, revs = _revenue_flows(invest, rev1, opex, it_total, years, float(i.get("price_change") or 0),
-                                 OPEX["refresh_factor"], OPEX["hw_life_years"])
+    flows, revs = _revenue_flows(invest, rev1, opex - rev1 * oh, it_total, years, float(i.get("price_change") or 0),
+                                 OPEX["refresh_factor"], OPEX["hw_life_years"], rev_share=oh)
     return {"opex_items": opex_items, "opex": opex, "power_cost": pc, "gpu_price": price, "revenue": rev1,
             "revenues": revs, "it_total": it_total, "total_invest": invest, "net_year1": rev1 - opex,
-            "cash_flows": flows, "npv": _npv(OPEX["discount_rate"], flows), "payback": _payback(flows)}
+            "cash_flows": flows, "npv": _npv(OPEX["discount_rate"], flows), "payback": _payback(flows),
+            "overhead_pct": oh, "opex_fixed": opex - rev1 * oh}
 
 
 # =============================================================================== FUTURE PATHS
@@ -615,7 +618,8 @@ def future_paths(i, p0, it_mw, cooling0, dz0, mode, day1_cost=None, eco=None, fi
 def _margin_in_year(eco, Y):
     revs = eco["revenues"]
     rev = revs[min(Y, len(revs)) - 1] if revs else eco["revenue"]
-    return max(rev - eco["opex"], 0.0)
+    oh = float(eco.get("overhead_pct") or 0.0)
+    return max(rev * (1 - oh) - eco.get("opex_fixed", eco["opex"]), 0.0)
 
 
 def provision_list(p0, pT, dz0, dzT, T, spare, mode):
@@ -1018,8 +1022,26 @@ def sensitivity(res: dict) -> list[dict]:
     return rows
 
 
+def validate(i: dict) -> None:
+    """Plain-language errors for inputs the model cannot price (the app's widgets already bound them)."""
+    if is_greenfield(i):
+        if i.get("size_by") == "Racks":
+            if int(i.get("racks") or 0) < 1:
+                raise ValueError("Number of racks must be at least 1.")
+        elif not float(i.get("it_mw") or 0) > 0:
+            raise ValueError("IT load must be above 0 MW.")
+    for k, lo, hi in (("utilization", 0.0, 1.0), ("contingency", 0.0, 1.0), ("owner_pct", 0.0, 1.0),
+                      ("overhead_pct", 0.0, 1.0)):
+        v = i.get(k)
+        if v is not None and not lo <= float(v) <= hi:
+            raise ValueError(f"{k} must be between {lo:g} and {hi:g} (got {v}).")
+    if i.get("years") is not None and int(i["years"]) < 1:
+        raise ValueError("Analysis period must be at least 1 year.")
+
+
 def run_model(inp: dict | None = None) -> dict:
     i = merged(inp)
+    validate(i)
     return run_greenfield(i) if is_greenfield(i) else run_fitout(i)
 
 

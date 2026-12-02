@@ -194,6 +194,15 @@ rackready_ai/
 
 ## Changelog
 
+### Round 6 (Dec 2026): independent expert review
+The full review (10 lenses, with severity, evidence and fix for each finding) is in docs/EXPERT_REVIEW.md. Verified fixes:
+- **Cloud operations overhead** now follows each year's revenue instead of staying at its year-1 amount. 100 MW: NPV $2.17B → $2.47B, payback 3.90 → 3.79 years.
+- **Monte Carlo** no longer lets bridging-power risks (gas supply, turbines) move ready for IT unless on-site or bridging power is ticked. 100 MW: ready-for-IT P50 76.0 → 73.6 months.
+- **Input validation:** the engine rejects 0 or negative MW, 0 racks, out-of-range percentages and analysis periods under 1 year with plain errors.
+- **Earned value:** a negative actual cost is ignored.
+- **Home:** payback now says "after ready for IT".
+- **Dependencies:** numpy is capped below version 3.
+
 ### Round 5 (Dec 2026): corrections and a cleaner layout
 
 **Corrections**

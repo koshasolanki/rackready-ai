@@ -471,3 +471,14 @@ sourced wait; Tier Standard edition year; IPC 2027 release date; NFPA 72 2025 (s
 | Large power transformers | 162 weeks (already) | Basis text cites the Oct 30, 2026 industry note | Industry note "Speed to power", Oct 30, 2026 (full citation in sources_named.py) |
 | Dry / adiabatic coolers | Shared chiller range, no note | Same range, labelled as an assumption (no separate public survey) | Assumption, labelled |
 | 1 GW preset | none | 1,000 MW IT, GB300 NVL72, N. Virginia, 10-year horizon, 4 phases | New preset |
+
+## Round 6 (Dec 2026): independent review fixes
+
+| Item | Before | After | Basis |
+|---|---|---|---|
+| Cloud operations overhead | Year-1 amount every year | Same % of each year's revenue | Method fix: the input is defined as % of revenue |
+| Bridging-power risks in the Monte Carlo | Always in the run (no float) | In the run only when on-site or bridging power is ticked | Method fix: without bridging, ready for IT already waits for the utility date |
+| Invalid engine inputs | Crash or negative cost | Plain ValueError | Validation |
+| Sample narrative | Retrofit-later present cost $1.25B | $1.26B (hand edit, disclosed in the file) | Follows the overhead fix |
+
+Open judgement calls (not changed) are listed in docs/EXPERT_REVIEW.md.

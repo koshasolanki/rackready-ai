@@ -115,7 +115,7 @@ def summary(res):
                       ("stick-built: " + rfi[0]) if S["lead_given"] else "POD lead time not entered"))
     else:
         items.append(("Ready for IT, phase 1" if h["phases"] > 1 else "Ready for IT", rfi[0], rfi[1]))
-    items.append(("Payback (incl. IT)", R.yrs(h["payback"]), f"NPV {R.money(h['npv'])}"))
+    items.append(("Payback (incl. IT)", R.yrs(h["payback"]), f"after ready for IT · NPV {R.money(h['npv'])}"))
     mrow(items)
     crit(b["text"])
     if x and x["status"] != "Pass":
