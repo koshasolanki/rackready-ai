@@ -28,10 +28,10 @@ later $1.25B, **provisions now $1.03B** (the verdict), full future build $1.24B.
 
 ## Preset 2: 10 MW edge AI hall
 Greenfield, H200 HGX in Dallas at 42 kW/rack, so you can choose the cooling: rear-door hybrid. 239 racks, PUE **1.35**, WUE **2.28 L/kWh** (towers),
-18 MVA, 6 generators, 3,002 tons. Total **$190.5M** (**$19.0M/MW**; every line ticked $564.0M), IT **$340.7M**,
-payback **6.8 years**. Build auto 15.8 months; ready for IT about 25–38 months from start (power-chain long-lead
+18 MVA, 6 generators, 3,002 tons. Total **$215.1M** (**$21.5M/MW**, including the 13% size factor below 20 MW; every line ticked $588.6M), IT **$340.7M**,
+payback **3.2 years**. Build auto 15.8 months; ready for IT about 25–38 months from start (power-chain long-lead
 equipment is the critical path).
-5-year horizon (230 kW): provisions now **$44M** vs retrofit later $65M vs full build $47M.
+5-year horizon (230 kW): provisions now **$46M** vs retrofit later $74M vs full build $47M.
 
 ## More scenarios
 | Scenario | Inputs | Expected |
@@ -49,5 +49,5 @@ equipment is the critical path).
 6. **Codes & procurement**: latest code editions, Confirm locally and US lead times.
 7. **Build & commission**: the liquid-loop hard stop, L1-L5 and IST scenarios; download the checklist PDF.
 8. Sidebar: Custom density 40 kW, then 50 kW: the cooling locks to D2C above 45 kW.
-9. Preset: 10 MW edge AI hall: H200 HGX, rear-door hybrid cooling, $188.1M, provisions now for the 5-year horizon; one-click PDF, report and CSV exports.
+9. Preset: 10 MW edge AI hall: H200 HGX, rear-door hybrid cooling, $215.1M, provisions now for the 5-year horizon; one-click PDF, report and CSV exports.
 10. Open the narrative written by NVIDIA Nemotron on Nebius Token Factory and download the one-page PDF.

@@ -74,6 +74,63 @@ REGIONS = {
 }
 REGION_NAMES = list(REGIONS)
 
+# ---------------------------------------------------------------------------- months to utility power, by region
+# (months, kind, basis). kind: "published" = a published figure for that region; "estimate" = a published but
+# modelled estimate (not a utility date); "none" = no sourced figure found (1 Dec 2026), so 54 months (the only
+# primary-source figure, Northern Virginia) is kept as a placeholder and flagged. Every figure is a planning default:
+# the serving utility sets the real date after its own studies.
+GRID_WAIT_PLACEHOLDER = 54
+GRID_WAIT = {
+    "US - Northern Virginia": (54, "published",
+        "power-sector research, 30 Oct 2026: Virginia grid-connection wait 54 months at best "
+        "(https://www.woodmac.com/blogs/the-edge/speed-to-power-solutions-us-data-centres-challenges/); other "
+        "2026 reports say 5-7 years in Ashburn"),
+    "US - Dallas / Texas": (36, "published",
+        "interconnection typically 2 to 4 years (ASHRAE AI Data Center Framework, as listed on "
+        "https://datacentersiteselectioncriteria.com/data-center-power-availability-by-market/, rechecked Nov 2026); "
+        "mid-point of the range used; primary document not opened; a 500 MW transmission-tier request can take 4-6 years"),
+    "US - Phoenix": (42, "estimate",
+        "modelled estimate of about 42 months, stated by its publisher not to be a utility date "
+        "(https://dchub.cloud/ai-answers/time-to-power-phoenix, as of 12 Nov 2026)"),
+    "US - New York / New Jersey": (GRID_WAIT_PLACEHOLDER, "none",
+        "no sourced figure found (1 Dec 2026); 54 months is a placeholder, not a finding"),
+    "Ireland - Dublin": (GRID_WAIT_PLACEHOLDER, "none",
+        "no sourced time-to-power; the Irish grid operator's May 2026 overview calls greater Dublin fully constrained for "
+        "new data centres, so 54 months is a placeholder and may be optimistic "
+        "(https://www.eirgrid.ie/sites/default/files/publications/Data-Centre-Constrained-Area-Overview-May-2026.pdf)"),
+    "Nordics - Stockholm / Oslo": (GRID_WAIT_PLACEHOLDER, "none",
+        "no sourced figure found (1 Dec 2026); 54 months is a placeholder, not a finding"),
+    "Singapore": (GRID_WAIT_PLACEHOLDER, "none",
+        "no sourced figure found (1 Dec 2026): capacity is allocated by call for applications rather than a queue; "
+        "54 months is a placeholder, not a finding"),
+    "India - Mumbai": (GRID_WAIT_PLACEHOLDER, "none",
+        "no sourced figure found (1 Dec 2026); 54 months is a placeholder, not a finding"),
+}
+GRID_WAIT_SOURCE = GRID_WAIT["US - Northern Virginia"][2]
+
+
+def region_wait(region: str) -> tuple:
+    """(months, kind, basis) for a region; unknown regions use the placeholder."""
+    return GRID_WAIT.get(region, (GRID_WAIT_PLACEHOLDER, "none", "no sourced figure found"))
+
+
+# Economies of scale on the facility basis (greenfield). data center industry research body, projects active 2017-2019,
+# reported by trade press, 8 Jul 2020 (https://www.datacenterdynamics.com/en/news/building-scale-hyperscalers-aim-build-6m-mw/):
+# facilities above 20 MW averaged $7-8M/MW, 5-19.9 MW averaged $8-9M/MW. Ratio of mid-points 8.5 / 7.5 = 1.133.
+# The platform rates are taken as the >= 20 MW basis (the 2026 development cost guide average describes large modern facilities).
+# Below 5 MW: no public figure found, so the 5-19.9 MW ratio is used and flagged. The data are old (2017-19) and
+# only a ratio is used, not the dollar values.
+SCALE = {"large_mw": 20.0, "medium_mw": 5.0, "medium_factor": 8.5 / 7.5,
+         "source": "industry survey of 2017-19 projects, reported 8 Jul 2020: above 20 MW about $7-8M/MW vs "
+                   "5-19.9 MW about $8-9M/MW; ratio of mid-points used; untick under Advanced"}
+
+
+def scale_factor(it_mw: float, on: bool = True) -> float:
+    """Facility-basis multiplier for project size (1.0 at >= 20 MW)."""
+    if not on or float(it_mw) >= SCALE["large_mw"]:
+        return 1.0
+    return SCALE["medium_factor"]
+
 # --------------------------------------------------------------------------- fit-out trade rates
 FITOUT_RATES = {
     # Div 26 electrical, $ per kW IT (N+1)
@@ -141,7 +198,8 @@ DEFAULT_INPUTS = {
     "include_it": True, "include_fabric": True,
     # cost options
     "contingency": 0.08, "owner_pct": 0.03, "escalation": 0.06, "land_per_acre": None,
-    "interconnect": None, "months_to_power": 54,   # N. Virginia: 54 months at best (Oct 2026)
+    "interconnect": None, "months_to_power": 54,   # fallback only; the region default (GRID_WAIT) applies when unset
+    "scale_adjust": True,
     "design_months": 9, "construction_months": None,
     # phased delivery: phases None/0 = auto (one phase per 250 MW); months between phase energizations
     "phases": None, "phase_stagger_months": 6.0,
@@ -185,6 +243,8 @@ DEFAULT_PRESET = next(iter(PRESETS))
 def merged(inp: dict | None) -> dict:
     i = deepcopy(DEFAULT_INPUTS)
     i.update({k: v for k, v in (inp or {}).items()})
+    if "months_to_power" not in (inp or {}):                 # not set by the caller: use the region's default
+        i["months_to_power"] = region_wait(i.get("region"))[0]
     return i
 
 
@@ -270,7 +330,8 @@ def _esc(i, months):
 def greenfield_cost(p: dict, it_mw: float, design: dict, i: dict, include_land=True) -> dict:
     """Facility cost for one design point (today's dollars before escalation)."""
     reg = REGIONS[i["region"]]["factor"]
-    base = p["rate"] * it_mw
+    size_f = scale_factor(it_mw, bool(i.get("scale_adjust", True)))
+    base = p["rate"] * it_mw * size_f
     div = {d: base * s for d, s in p["mix"].items()}
     U = PL.UNIT_PRICES
     soft = 1 + U["soft_on_change"]
@@ -315,7 +376,7 @@ def greenfield_cost(p: dict, it_mw: float, design: dict, i: dict, include_land=T
     land = design["v"]["land_acres"] * _land_price(i) if include_land else 0.0
     inter = (float(i["interconnect"]) if i.get("interconnect") is not None
              else 80_000 * design["v"]["service_mw"])
-    return {"base": base, "divisions": div, "changes": changes, "contingency_pct": cont,
+    return {"base": base, "size_factor": size_f, "divisions": div, "changes": changes, "contingency_pct": cont,
             "contingency_adj": cont_adj, "region_factor": reg, "region_adj": region_adj, "facility": facility,
             "owner": owner, "land": land, "interconnect": inter}
 
@@ -368,6 +429,7 @@ def run_greenfield(i: dict) -> dict:
     res = {"mode": "greenfield", "inputs": i, "design": d, "future": fut, "long_lead": LONG_LEAD, "cx": cx}
     res["warnings"] = _warnings(res)
     res["checks"] = benchmark_checks(res)
+    res["reconciliation"] = cw_reconciliation(res)
     res["recommendation"] = recommendation(res)
     return res
 
@@ -706,11 +768,27 @@ def _warnings(res):
     if p.get("status") == "announced":
         w.append(f"{p['label']}: announced roadmap product. Rack power, weight, price and rental rate are estimates; "
                  "confirm with the platform and system makers before committing budget.")
+    if p.get("timing_note"):
+        w.append(f"{p['label']}: {p['timing_note']}")
     if p.get("status") == "speculative":
         w.append(f"{p['kw']:,.0f} kW/rack is beyond announced products: the cost basis is speculative.")
     if p.get("status") == "estimated":
         w.append(f"{p['label']}: values are estimates (no public per-rack spec).")
     if res["mode"] == "greenfield":
+        gw, gk, gb = region_wait(i["region"])
+        mtp = float(i.get("months_to_power") or 0)
+        if gk == "published" and mtp < gw:
+            w.append(f"Months to utility power ({mtp:.0f}) is below the published grid-connection wait for this region "
+                     f"({gw} months; {gb}). Use the utility's committed date.")
+        elif gk == "estimate":
+            w.append(f"Months to utility power for this region is a modelled estimate ({gw} months), not a utility date: {gb}.")
+        elif gk == "none" and mtp == GRID_WAIT_PLACEHOLDER:
+            w.append(f"Months to utility power: {gb}. Enter the utility's committed date.")
+        sf = res["design"]["cost"].get("size_factor", 1.0)
+        if sf > 1.0:
+            w.append(f"Facility basis raised {sf - 1:.0%} for a project below {SCALE['large_mw']:.0f} MW "
+                     f"({SCALE['source']})." + (" Below 5 MW no public figure was found; the 5-19.9 MW ratio is "
+                                                "used." if res["design"]["it_mw"] < SCALE["medium_mw"] else ""))
         if float(i.get("months_to_power") or 36) < 18:
             w.append("Months to utility power below 18 is optimistic for new large loads; 2026 market reports show average "
                      "grid-connection waits above 4 years in primary markets. Use the utility's committed timing.")
@@ -745,12 +823,19 @@ RANGES = {
                                     "128 weeks"),
     "wue": (0.0, 2.6, "WUE L/kWh: dry/closed loop about 0-0.5; evaporative towers about 1.8-2.4"),
 }
-GPU_MARKET = {   # Oct-Dec 2026 public trackers: (low, high) $/GPU-hr across spot, reserved and on-demand
-    "H100 HGX": (1.30, 4.50), "H200 HGX": (2.09, 5.40), "B200 HGX": (3.69, 8.60), "GB200 NVL72": (6.00, 16.00),
-    # GB300: 3-year contracts about $4.62-7.15 (public contract-price tracker, Dec 2026) up to on-demand $18.00 (Nov 30, 2026)
+# (low, high) $/GPU-hr across spot, reserved and on-demand. Re-read 30 Nov - 1 Dec 2026:
+# H100/H200/B200: public GPU cloud price brief, lowest spot to highest on-demand, 14 providers, 30 Nov 2026
+#   (https://gpu.gl/market/): H100 SXM 1.54-11.06, H200 SXM 2.29-10.60, B200 4.09-14.24 (was 1.30-4.50, 2.09-5.40, 3.69-8.60).
+# GB200: public contract-price tracker, neocloud on-demand $10.50 to hyperscaler-region 1-year $17.31, rows dated
+#   30 Oct 2026 (https://computemarketprice.com/contracts/) (was 6.00-16.00; the brief lists one on-demand price, $16.00).
+# GB300: 3-year list low $4.62 (contract tracker, rows dated Oct 2026) to on-demand high $18.00
+#   (https://gpu.gl/market/, 30 Nov 2026).
+GPU_MARKET = {
+    "H100 HGX": (1.54, 11.06), "H200 HGX": (2.29, 10.60), "B200 HGX": (4.09, 14.24), "GB200 NVL72": (10.50, 17.31),
     "GB300 NVL72": (4.62, 18.00),
 }
-GPU_CONTRACT_RANGE = {"GB300 NVL72": (4.62, 7.15)}   # 3-year contract range, public tracker, Dec 2026
+GPU_MARKET_DATE = "30 Nov 2026"
+GPU_CONTRACT_RANGE = {"GB300 NVL72": (4.62, 7.15)}   # 3-year list range; tracker rows dated Oct 2026
 
 
 def benchmark_checks(res):
@@ -775,8 +860,44 @@ def benchmark_checks(res):
     if name in GPU_MARKET:
         lo, hi = GPU_MARKET[name]
         out.append({"check": "gpu_price", "value": price, "low": lo, "high": hi, "ok": lo <= price <= hi,
-                    "source": f"{name} rental $/GPU-hr, public trackers Oct 2026 (spot to on-demand)"})
+                    "source": f"{name} rental $/GPU-hr, public trackers read {GPU_MARKET_DATE} (spot to on-demand)"})
     return out
+
+
+# 2026 data center development cost guide (commercial real-estate advisor), press release 3 Sep 2026 (investor-
+# relations site) and guide page https://www.cushmanwakefield.com/en/united-states/insights/data-center-development-
+# cost-guide: all-in greenfield average
+# $17.6M/MW (US/Canada, most modern facilities, excluding chips/GPUs), up 21% per MW since Q4 2024. Cost mix (guide
+# PDF, Aug 2026): tenant costs (OFCI 8% + IT/network 7%) = 15% of all-in. Range $8.9-23.3M/MW is reported only by
+# secondary coverage (e.g. https://www.blackforgedatacenters.com/guides/data-center-construction-costs-and-site-
+# drivers), not confirmed on the publisher's page.
+CW = {"avg": 17.6e6, "range_low": 8.9e6, "range_high": 23.3e6, "tenant_share": 0.15, "date": "3 Sep 2026",
+      "url": "https://www.cushmanwakefield.com/en/united-states/insights/data-center-development-cost-guide"}
+
+
+def cw_reconciliation(res) -> list[dict] | None:
+    """App all-in $/MW (ticked lines, IT excluded) vs the 2026 development cost guide average, with the main reasons they differ."""
+    if res["mode"] != "greenfield":
+        return None
+    d = res["design"]
+    app = d["cost_lines"]["non_it_total"] / d["it_mw"] if "non_it_total" in d["cost_lines"] else d["capex_per_mw"]
+    ex_tenant = CW["avg"] * (1 - CW["tenant_share"])
+    return [
+        {"Item": "App all-in, ticked lines excluding GPU/IT", "$/MW": app, "Note": f"{d['platform']['label']}, "
+         f"{d['kw']:,.0f} kW/rack, {res['inputs']['region']}, {res['inputs']['resilience']}"},
+        {"Item": "2026 development cost guide: all-in greenfield average (US/Canada, excl. chips/GPUs)", "$/MW": CW["avg"],
+         "Note": f"Commercial real-estate advisor, 2026 development cost guide, {CW['date']} (link in docs/VERIFICATION.md)"},
+        {"Item": "Difference (app vs guide average)", "$/MW": app - CW["avg"],
+         "Note": f"{app / CW['avg'] - 1:+.0%}"},
+        {"Item": "Guide average without tenant items (OFCI + IT/network, 15% of all-in)", "$/MW": ex_tenant,
+         "Note": "Derived: 17.6 x 0.85. The app prices racks/CDUs in its own lines and AI network/GPUs separately"},
+        {"Item": "Guide reported range, high end", "$/MW": CW["range_high"],
+         "Note": "Range $8.9-23.3M/MW per secondary coverage; not confirmed on the publisher's page"},
+        {"Item": "Why they differ", "$/MW": None,
+         "Note": "The guide is an average across workloads and densities; the app prices one liquid-cooled design at its "
+                 "kW/rack, with the contingency, escalation and redundancy you selected. A large gap is a prompt to "
+                 "review the basis, not proof of an error."},
+    ]
 
 
 def _money(x):
