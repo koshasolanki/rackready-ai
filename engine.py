@@ -26,6 +26,7 @@ import buildcx as CX
 import costlines as CL
 import delivery as DV
 import design as DS
+import dsx_pod as DX
 import guide as G
 import platforms as PL
 from design import AIR, COOLING_TYPES, D2C, D2C_AUTO_KW, HYBRID, effective_cooling
@@ -216,6 +217,14 @@ DEFAULT_INPUTS = {
     "delivery_method": DV.STICK, "pod_count": 0, "pod_basis": "IT MW per pod", "pod_size": 0.0,
     "pod_days": DV.POD_DAYS_DEFAULT, "pod_capex": None,
     "ready_power": False, "ready_water": False, "ready_cooling": False, "ready_network": False, "ready_pads": False,
+    # NVIDIA DSX POD (used only when delivery_method is DX.DSX; None = not entered)
+    "dsx_pods": 0, "dsx_racks_per_pod": DX.RACKS_PER_POD, "dsx_mw_per_pod": None,
+    "dsx_price_per_pod": None, "dsx_price_per_mw": None, "dsx_integration_per_pod": None, "dsx_lead_weeks": None,
+    "dsx_feed": DX.FEED_DC, "dsx_conversion": DX.CONV_RPC, "dsx_conv_lead_weeks": None, "dsx_heat": DX.HEAT_DRY,
+    "dsx_freight_miles": DX.FREIGHT_MILES, "dsx_freight_per_mile": DX.FREIGHT_PER_MILE,
+    "dsx_crane_per_pod": DX.CRANE_PER_POD, "dsx_pad_per_cy": DX.PAD_PER_CY, "dsx_pods_per_day": DX.PODS_PER_DAY,
+    "dsx_soil_kpa": None, "dsx_yard_m2": None, "dsx_design_drybulb_c": None, "dsx_approach_k": None,
+    "dsx_crane_t": None, "dsx_route_t": None,
     # future-proof horizon
     "future_kw": None, "future_year": None, "spare_utility_pct": 0.0, "future_probability": 0.70,
     "overhead_pct": 0.15,
@@ -290,7 +299,7 @@ def _land_price(i):
 
 def _design(p: dict, racks: float, cooling: str, i: dict, land_per_acre=0.0, gsf_per_mw=None):
     params = {"fuel_hours": i.get("fuel_hours"), "battery_min": i.get("battery_min"),
-              "voltage": i.get("voltage"), "tcs_dT": i.get("tcs_dT")}
+              "voltage": i.get("voltage"), "tcs_dT": i.get("tcs_dT"), "wue_dry": i.get("_dsx_wue")}
     return DS.design(racks=racks, kw=p["kw"], kw_peak=p["kw_peak"], cooling=cooling, liquid=p["liquid"],
                      weight_lb=p["weight_lb"], rack_w_m=p["rack_w_m"], rack_d_m=p["rack_d_m"],
                      white_sf=p["white_sf"], gsf_per_mw=gsf_per_mw or p["gsf_per_mw"], cdu_mw=p["cdu_mw"],
@@ -358,6 +367,10 @@ def greenfield_cost(p: dict, it_mw: float, design: dict, i: dict, include_land=T
     fh = float(i.get("fuel_hours") or 48)
     if abs(fh - 48) > 1e-9:
         changes.append((f"Fuel storage 48 h -> {fh:.0f} h", "22", PL.FUEL_COST_PER_MW_HOUR * it_mw * (fh - 48) * soft))
+    dsx_rows = []
+    if DX.active(i):
+        dch, dsx_rows = DX.cost_changes(i, p, it_mw, design, div)
+        changes += dch
     cont = float(i.get("contingency") if i.get("contingency") is not None else PL.BASE_CONTINGENCY)
     cont_adj = base / PL.GC_AND_CONTINGENCY_DIVISOR * (cont - PL.BASE_CONTINGENCY)
     capped = []
@@ -378,7 +391,7 @@ def greenfield_cost(p: dict, it_mw: float, design: dict, i: dict, include_land=T
              else 80_000 * design["v"]["service_mw"])
     return {"base": base, "size_factor": size_f, "divisions": div, "changes": changes, "contingency_pct": cont,
             "contingency_adj": cont_adj, "region_factor": reg, "region_adj": region_adj, "facility": facility,
-            "owner": owner, "land": land, "interconnect": inter}
+            "owner": owner, "land": land, "interconnect": inter, "dsx_rows": dsx_rows}
 
 
 def run_greenfield(i: dict) -> dict:
@@ -391,15 +404,25 @@ def run_greenfield(i: dict) -> dict:
     else:
         it_mw = float(i["it_mw"])
         racks = math.ceil(it_mw * 1000 / kw - 1e-9)
+    sz = None
+    if DX.active(i):
+        # DSX POD: whole PODs (count x racks per POD x rack kW, or your per-POD MW)
+        sz = DX.sizing(i, p, it_mw, racks)
+        it_mw, racks = sz["it_mw"], sz["racks"]
     land_price = _land_price(i)
     # IT MW is kept exact; the design uses the exact (fractional) rack count, positions are whole racks
     dz = _design(p, it_mw * 1000 / kw, cooling, i, land_price)
+    if sz and DX.heat(i) == DX.HEAT_TOWER and cooling == D2C:
+        # open towers evaporate water: same evaporation + blowdown formula as the air-cooled designs
+        i = {**i, "_dsx_wue": DX.tower_wue(dz["v"]["reject_kw"] / (it_mw * 1000),
+                                           DS.DEFAULTS["h_fg"], DS.DEFAULTS["coc"])}
+        dz = _design(p, it_mw * 1000 / kw, cooling, i, land_price)
     dz["_args"] = dict(racks=it_mw * 1000 / kw, kw=p["kw"], kw_peak=p["kw_peak"], cooling=cooling, liquid=p["liquid"],
                        weight_lb=p["weight_lb"], rack_w_m=p["rack_w_m"], rack_d_m=p["rack_d_m"],
                        white_sf=p["white_sf"], gsf_per_mw=p["gsf_per_mw"], cdu_mw=p["cdu_mw"],
                        resilience=i["resilience"], utilization=i["utilization"], land_per_acre=land_price,
                        params={"fuel_hours": i.get("fuel_hours"), "battery_min": i.get("battery_min"),
-                               "voltage": i.get("voltage"), "tcs_dT": i.get("tcs_dT")})
+                               "voltage": i.get("voltage"), "tcs_dT": i.get("tcs_dT"), "wue_dry": i.get("_dsx_wue")})
     c = greenfield_cost(p, it_mw, dz, i)
     h = i.get("horizon") or "Today only"
     sch, cx = _plan(i, p, it_mw, racks, dz, gf=True,
@@ -409,6 +432,16 @@ def run_greenfield(i: dict) -> dict:
     # IT and economics
     gpus = racks * p["gpus"]
     it_hw = racks * p["it_per_rack"]
+    dsx = None
+    if sz:
+        dit = DX.it_hardware(i, p, sz)
+        it_hw = dit["total"]
+        dsch = DX.schedule(i, sch, sz)
+        sch["phases"] += dsch["phases"]
+        sch["dsx"] = dsch
+        cx["risks"] += DX.risks(dsch, dit["complete"])
+        cx["tables"] = CX.tables(cx)
+        dsx = (dit, dsch)
     fabric = p["fabric_per_mw"] * it_mw
     cl = CL.greenfield_lines(c, dz, p, it_mw, it_mw * 1000 / kw, esc, it_hw, fabric, i.get("include"))
     capex = cl["total"]
@@ -423,11 +456,23 @@ def run_greenfield(i: dict) -> dict:
          "facility_per_mw": c["facility"] / it_mw, "capex_per_mw": capex / it_mw,
          "gsf": dz["v"]["gross_sf"], "facility_per_gsf": c["facility"] / dz["v"]["gross_sf"],
          "gpus": gpus, "it_hw": it_hw, "fabric": fabric, "schedule": sch, **eco}
-    d["power_arch"] = DV.power_architecture(i, kw, p["kw_peak"], it_mw, dz["v"])
+    if sz and (i.get("dsx_feed") or DX.FEED_DC) == DX.FEED_DC:
+        # the POD takes 800 VDC: conversion sits upstream (hall-level DC), priced in Div 26 by the DSX build-up
+        d["power_arch"] = DV.power_architecture({**i, "power_arch": DV.DC_HALL}, kw, p["kw_peak"], it_mw, dz["v"])
+        rate_dc, tag = DX.dc_net_per_mw(i)
+        d["power_arch"]["extra_cost"] = None
+        d["power_arch"]["cost_note"] = (f"DSX POD: 800 VDC conversion priced in Div 26 at ${rate_dc:,.0f}/MW net "
+                                        f"({tag}), included in the cost lines.")
+    else:
+        d["power_arch"] = DV.power_architecture(i, kw, p["kw_peak"], it_mw, dz["v"])
     d["pods"] = DV.pods(i, kw, it_mw, cx["schedule"])
     d["core_shell"] = DV.core_shell(dz, DV.target_designs(i, it_mw, _design))
+    d["dsx"] = ({"active": False} if not sz else
+                DX.summary(i, p, sz, dsx[0], dsx[1], c["dsx_rows"], DX.checks(i, p, sz, dsx[1], dz["v"], it_mw)))
     res = {"mode": "greenfield", "inputs": i, "design": d, "future": fut, "long_lead": LONG_LEAD, "cx": cx}
     res["warnings"] = _warnings(res)
+    if d["dsx"]["active"]:
+        res["warnings"] += ["DSX POD: " + n for n in d["dsx"]["notes"]]
     res["checks"] = benchmark_checks(res)
     res["reconciliation"] = cw_reconciliation(res)
     res["recommendation"] = recommendation(res)

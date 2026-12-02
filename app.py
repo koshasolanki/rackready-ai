@@ -18,12 +18,13 @@ import streamlit as st
 import importlib as _il
 import platforms as _pl, design as _ds, buildcx as _cx, engine as _engine, report as _rep, llm as _llm, ui_common as _uic, ui_views as _uiv
 import guide as _gd, codes as _cd, costlines as _cl, procurement as _pr
-import delivery as _dv, risk_mc as _mc, evm as _evm, schedule_export as _sx, sources_named as _sn
-for _m in (_pl, _ds, _dv, _gd, _cd, _cx, _cl, _engine, _mc, _evm, _sx, _sn, _pr, _rep, _llm, _uic, _uiv):
+import delivery as _dv, dsx_pod as _dx, risk_mc as _mc, evm as _evm, schedule_export as _sx, sources_named as _sn
+for _m in (_pl, _ds, _dx, _dv, _gd, _cd, _cx, _cl, _engine, _mc, _evm, _sx, _sn, _pr, _rep, _llm, _uic, _uiv):
     _il.reload(_m)
 
 import buildcx as CX
 import delivery as DV
+import dsx_pod as DX
 import engine as E
 import guide as G
 import platforms as PL
@@ -113,6 +114,12 @@ def _on_wait():
         st.session_state["w_mtp"] = m
 
 
+def _on_delivery():
+    """DSX POD is built around Vera Rubin NVL72: switch the platform to it (you can change it back)."""
+    if st.session_state.get("w_delivery") == DX.DSX:
+        st.session_state["w_platform"] = DX.DEFAULT_PLATFORM
+
+
 def _on_preset():
     name = st.session_state.get("w_preset")
     if name in E.PRESETS:
@@ -182,7 +189,7 @@ with st.sidebar:
                                           "in Advanced). Prices retrofit later, provisions now or full build.")
 
     inputs["delivery_method"] = st.selectbox(
-        "Delivery method", DV.DELIVERY_METHODS, key="w_delivery",
+        "Delivery method", DV.DELIVERY_METHODS, key="w_delivery", on_change=_on_delivery,
         help="Stick-built: the hall is built on site. Factory-integrated pods: prefabricated compute pods "
              "(for example NVIDIA DSX POD: seven Vera Rubin racks per container) set on a prepared site. No pod "
              "size or price is assumed.")
@@ -201,6 +208,75 @@ with st.sidebar:
         st.caption("Site ready before pods arrive (tick only when confirmed):")
         for k, lab in DV.READINESS:
             inputs[k] = st.checkbox(lab, False, key=f"w_{k}")
+
+    if inputs["delivery_method"] == DX.DSX:
+        st.caption("DSX POD: whole containers of 7 racks set on a prepared site. Tags: Sourced, Estimate, "
+                   "Claim, Input (see Assumptions & sources).")
+        c1, c2 = st.columns(2)
+        inputs["dsx_pods"] = int(c1.number_input("Number of PODs (0 = from size)", 0, 100000, 0, step=1,
+                                                 key="w_dsx_n", help="0 rounds the IT MW or racks up to whole PODs."))
+        inputs["dsx_racks_per_pod"] = int(c2.number_input("Racks per POD", 1, 64, DX.RACKS_PER_POD, step=1,
+                                                          key="w_dsx_rpp", help="Sourced: 7 (NVIDIA, Oct 2026)."))
+        mwp = float(st.number_input("MW per POD (optional override; 0 = racks x rack kW)", 0.0, 50.0, 0.0,
+                                    step=0.1, key="w_dsx_mwp"))
+        inputs["dsx_mw_per_pod"] = mwp or None
+        inputs["dsx_feed"] = st.selectbox("Power to the POD", DX.FEEDS, key="w_dsx_feed")
+        if inputs["dsx_feed"] == DX.FEED_DC:
+            inputs["dsx_conversion"] = st.selectbox("800 VDC conversion", DX.CONVERSIONS, key="w_dsx_conv",
+                                                    help="Net cost vs the AC basis is an Estimate; override it "
+                                                         "with your own $/MW under Advanced (800 VDC extra cost).")
+            dcr = float(st.number_input("800 VDC net cost override ($/MW IT; 0 = estimate)", 0.0, 1e8, 0.0,
+                                        step=1e4, key="w_dsx_dcr",
+                                        help="Estimate: rectifier center +$300k/MW, solid-state transformer "
+                                             "+$300k/MW net of the UPS and LV gear they replace."))
+            inputs["dc_cost_per_mw"] = dcr or None
+            clw = float(st.number_input("800 VDC conversion lead time (weeks, optional)", 0.0, 400.0, 0.0,
+                                        step=4.0, key="w_dsx_clw"))
+            inputs["dsx_conv_lead_weeks"] = clw or None
+        inputs["dsx_heat"] = st.selectbox("Heat rejection", DX.HEATS, key="w_dsx_heat",
+                                          help="Dry coolers: closed loop, little water. Towers: cheaper, but "
+                                               "evaporate water.")
+        st.caption("POD price (Input: no public price for integration)")
+        c1, c2 = st.columns(2)
+        v_ = float(c1.number_input("Integration per POD ($)", 0.0, 1e10, 0.0, step=1e5, key="w_dsx_int",
+                                   help="Container, in-POD power and piping, factory test. Required; 0 = excluded."))
+        inputs["dsx_integration_per_pod"] = v_ or None
+        v_ = float(c2.number_input("All-in price per POD ($)", 0.0, 1e11, 0.0, step=1e6, key="w_dsx_pp",
+                                   help="Optional: replaces racks + integration."))
+        inputs["dsx_price_per_pod"] = v_ or None
+        v_ = float(st.number_input("All-in POD price per MW ($, optional)", 0.0, 1e10, 0.0, step=1e5, key="w_dsx_pmw"))
+        inputs["dsx_price_per_mw"] = v_ or None
+        v_ = float(st.number_input("POD lead time from order (weeks)", 0.0, 400.0, 0.0, step=2.0, key="w_dsx_lead",
+                                   help="Required for the POD clock. Ordered at notice to proceed."))
+        inputs["dsx_lead_weeks"] = v_ or None
+        inputs["pod_days"] = float(st.number_input("Delivery to running per POD (days)", 1.0, 365.0,
+                                                   DX.INSTALL_DAYS, step=1.0, key="w_dsx_days",
+                                                   help="Claim: NVIDIA 'as little as 14 days' on a prepared site."))
+        with st.expander("DSX POD logistics and site checks", expanded=False):
+            c1, c2 = st.columns(2)
+            inputs["dsx_freight_miles"] = float(c1.number_input("Freight distance (miles)", 0.0, 10000.0,
+                                                                DX.FREIGHT_MILES, step=50.0, key="w_dsx_mi"))
+            inputs["dsx_freight_per_mile"] = float(c2.number_input("Heavy haul $/mile", 0.0, 100.0,
+                                                                   DX.FREIGHT_PER_MILE, step=1.0, key="w_dsx_pm"))
+            c1, c2 = st.columns(2)
+            inputs["dsx_crane_per_pod"] = float(c1.number_input("Crane $ per POD", 0.0, 1e6, DX.CRANE_PER_POD,
+                                                                step=500.0, key="w_dsx_crane"))
+            inputs["dsx_pad_per_cy"] = float(c2.number_input("Pad concrete $/cy", 0.0, 10000.0, DX.PAD_PER_CY,
+                                                             step=50.0, key="w_dsx_cy"))
+            inputs["dsx_pods_per_day"] = float(st.number_input("PODs set per day", 0.1, 20.0, DX.PODS_PER_DAY,
+                                                               step=0.5, key="w_dsx_ppd"))
+            st.caption("Site check inputs (0 = not entered)")
+            for k, lab, hi in (("dsx_soil_kpa", "Allowable soil bearing (kPa)", 2000.0),
+                               ("dsx_yard_m2", "Heat-rejection yard available (m2)", 1e7),
+                               ("dsx_design_drybulb_c", "Design dry-bulb (C)", 60.0),
+                               ("dsx_approach_k", "Dry-cooler approach (K)", 30.0),
+                               ("dsx_crane_t", "Crane capacity at radius (t)", 5000.0),
+                               ("dsx_route_t", "Route load limit (t)", 5000.0)):
+                v_ = float(st.number_input(lab, 0.0, hi, 0.0, key="w_" + k))
+                inputs[k] = v_ or None
+        st.caption("Site ready before PODs ship (tick only when confirmed):")
+        for k, lab in DV.READINESS:
+            inputs[k] = st.checkbox(lab, False, key=f"w_dsx_{k}")
 
     with st.expander("Advanced", expanded=False):
         inputs["project_name"] = st.text_input("Project name", key="w_name", help="Shown on reports.")
@@ -308,7 +384,7 @@ with st.sidebar:
             "Power architecture", DV.ARCHITECTURES, key="w_power_arch",
             help="AC to the racks, 800 VDC at the rack (power rack in an AC hall), or 800 VDC across the hall. "
                  "Kyber-class 600 kW racks are designed for native 800 VDC.")
-        if inputs["power_arch"] != DV.AC:
+        if inputs["power_arch"] != DV.AC and inputs["delivery_method"] != DX.DSX:
             dcr = float(st.number_input("800 VDC extra cost ($/MW IT, optional; 0 = excluded)", 0.0, 1e8, 0.0,
                                         step=1e4, key="w_dc_rate",
                                         help="Your own unit rate. No cost adder is assumed."))

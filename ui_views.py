@@ -9,6 +9,7 @@ from datetime import date
 
 import buildcx as CX
 import delivery as DV
+import dsx_pod as DX
 import codes as CD
 import costlines as CL
 import engine as E
@@ -124,6 +125,7 @@ def tab_costs(res):
         _mk(f"**One new build** · {d['platform']['label']} · {d['racks']:,} racks · {d['it_mw']:,.1f} MW IT · "
                     f"{d['cooling']}" + (f" ({E.D2C_NOTE})" if d["cooling_auto"] else ""))
         cost_checklist(res)
+        dsx_cost_section(res)
         g = R.group_table(res)
         fig = go.Figure(go.Bar(x=g["$M"], y=g["Group"], orientation="h", marker_color=GREEN,
                                text=[f"${v:,.0f}M ({s:.0%})" for v, s in zip(g["$M"], g["Share"])],
@@ -244,6 +246,7 @@ def tab_design(res):
     if f.get("active"):
         options[f"Future target ({f['target_kw']:,.0f} kW/rack)"] = f["design_T"]
     if res["mode"] == "greenfield":
+        dsx_design_section(res)
         power_arch_section(res)
     pick = st.radio("Design case", list(options), horizontal=True, key="design_case",
                     help="Choose which design the calculations below describe.")
@@ -402,6 +405,58 @@ def export_section(res):
                        help="Same tasks and links in the XER exchange format. Check the import before use.")
 
 
+def _dsx(res):
+    x = res["design"].get("dsx") if res["mode"] == "greenfield" else None
+    return x if x and x.get("active") else None
+
+
+def dsx_status(x):
+    if x["status"] == "Fail":
+        st.error(esc_md("DSX POD: a site check FAILS. See the ten site checks in Design."))
+    elif x["status"] == "Incomplete":
+        _in("DSX POD is Incomplete: " + " ".join(x["notes"][:2]))
+
+
+def dsx_design_section(res):
+    x = _dsx(res)
+    if not x:
+        return
+    z = x["sizing"]
+    _mk(f"**NVIDIA DSX POD** · {z['pods']:,} PODs x {z['racks_per_pod']} racks = {z['racks']:,} racks · "
+        f"{z['mw_per_pod']:,.2f} MW per POD · {z['it_mw']:,.1f} MW IT · {x['feed']} · {x['heat']}")
+    dsx_status(x)
+    t = R.dsx_tables(res)
+    _mk("**Ten site checks** (core and shell for PODs)")
+    _df(t["dsx_pod_site_checks"])
+    _cp("Enter, Confirm and Reserve rows need a site value, a vendor drawing or a space reservation. "
+        "No value is assumed for them.")
+
+
+def dsx_cost_section(res):
+    x = _dsx(res)
+    if not x:
+        return
+    t = R.dsx_tables(res)
+    _mk("**NVIDIA DSX POD cost build-up** (changes to the CSI divisions, today's $, before the location factor)")
+    dsx_status(x)
+    _df(t["dsx_pod_cost_buildup"])
+    _cp(f"GPU racks + POD integration (IT line): {R.money(x['it']['total'])}: {x['it']['basis']}.")
+
+
+def dsx_clock_section(res):
+    x = _dsx(res)
+    if not x:
+        return
+    S = x["schedule"]
+    _mk("**NVIDIA DSX POD clock (the last mile).** The 14-day install starts only when power, the 800 VDC "
+        "conversion, the water loop and the cooler yard are ready.")
+    c = st.columns(3)
+    metric(c[0], "Site ready", f"month {S['site_month']:.0f}", "best case")
+    metric(c[1], "First token", f"month {S['first_token_month']:.1f}", f"{S['saving_months']:+.1f} months vs stick-built")
+    metric(c[2], "Last POD running", f"month {S['last_pod_month']:.1f}", f"{S['set_days']:,} crane days")
+    _df(R.dsx_tables(res)["dsx_pod_clock"])
+
+
 def pods_section(res):
     pod = res["design"]["pods"]
     if not pod["active"]:
@@ -432,6 +487,7 @@ def tab_schedule(res):
     st.plotly_chart(_gantt(S), width="stretch")
     if res["mode"] == "greenfield":
         pods_section(res)
+        dsx_clock_section(res)
     if S["phased"]["count"] > 1:
         phases_section(S, res)
     with st.expander("Schedule basis"):
@@ -642,6 +698,9 @@ def tab_assumptions(res):
         _gw, _gk, _gb = E.region_wait(i["region"])
         _cp(f"Months to utility power in use: {float(i['months_to_power']):.0f}. Default for this location: {_gw} months "
             f"({'published' if _gk == 'published' else 'modelled estimate' if _gk == 'estimate' else 'no sourced figure, placeholder'}). {_gb}.")
+    _mk("**NVIDIA DSX POD: facts vs estimates** (Sourced = public figure; Estimate = derived, method shown; "
+        "Claim = vendor statement; Input = no public basis, you enter it)")
+    _df(pd.DataFrame(DX.facts_table()))
     _mk("**Estimate accuracy**")
     _cp("±30–50%: " + CX.ESTIMATE_LABEL.split(": ", 1)[1])
     _mk("**Stage gates 0-7**")

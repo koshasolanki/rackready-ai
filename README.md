@@ -203,6 +203,7 @@ rackready_ai/
 - Risk probabilities and delay ranges are generic planning assumptions; replace them with your own.
 - The AI text can be wrong; every number comes from the engine.
 - Pod timing uses the vendor's delivery-to-first-token claim; pod size and price must come from the pod maker.
+- NVIDIA DSX POD option: whole PODs of 7 Vera Rubin NVL72 racks, a tagged cost build-up (Sourced / Estimate / Claim / Input), the POD clock after the site is ready and ten site checks. POD integration price and lead time have no public figure and must be entered.
 - 800 VDC is early-market: no cost adder is assumed; confirm products, protection and code approval.
 - A licensed engineer and the AHJ must review any design.
 

@@ -326,6 +326,29 @@ def monte_carlo_tables(res, rows=None) -> dict[str, pd.DataFrame]:
     return {"risk_p50_p80": summ, "risk_inputs": risks, "risk_expected_delay": contrib, "risk_method": steps}
 
 
+def dsx_tables(res) -> dict[str, pd.DataFrame]:
+    """NVIDIA DSX POD: sizing, cost build-up, POD clock, ten site checks, facts vs estimates."""
+    x = res["design"].get("dsx") if res["mode"] == "greenfield" else None
+    if not x or not x.get("active"):
+        return {}
+    z, it, S = x["sizing"], x["it"], x["schedule"]
+    summ = [("PODs", f"{z['pods']:,} ({z['how']})"), ("Racks per POD", f"{z['racks_per_pod']}"),
+            ("MW per POD", f"{z['mw_per_pod']:,.3f}" + (" (your override)" if z["mw_override"] else "")),
+            ("Racks / GPUs", f"{z['racks']:,} / {z['gpus']:,}"), ("IT MW", f"{z['it_mw']:,.1f}"),
+            ("Power to the POD", x["feed"]), ("800 VDC conversion", x["conversion"]), ("Heat rejection", x["heat"]),
+            ("GPU racks + POD integration (IT line)", f"{money(it['total'])}: {it['basis']}"),
+            ("First token", f"month {S['first_token_month']:.1f} ({S['saving_months']:+.1f} months vs stick-built)"),
+            ("Status", x["status"])] + [("Note", n) for n in x["notes"]]
+    cost = pd.DataFrame(x["cost_rows"])
+    if not cost.empty:
+        cost["Amount"] = cost["Amount"].map(lambda v: money(v) if v else "$0 (in basis)")
+    return {"dsx_pod_summary": pd.DataFrame(summ, columns=["Item", "Value"]),
+            "dsx_pod_cost_buildup": cost,
+            "dsx_pod_clock": pd.DataFrame(S["steps"], columns=["Step", "Calculation"]),
+            "dsx_pod_site_checks": pd.DataFrame(x["checks"]),
+            "dsx_pod_facts_vs_estimates": pd.DataFrame(x["facts"])}
+
+
 def all_tables(res) -> dict[str, pd.DataFrame]:
     t = {"summary_costs": cost_table(res), "design_calculations": design_table(main_design(res)),
          "benchmark_checks": checks_table(res), "schedule": schedule_table(
@@ -349,6 +372,7 @@ def all_tables(res) -> dict[str, pd.DataFrame]:
         if d["pods"]["active"]:
             t["delivery_pods"] = pd.DataFrame(d["pods"]["steps"] + [("Status", d["pods"]["status"])]
                                               + [("Note", n) for n in d["pods"]["notes"]], columns=["Item", "Value"])
+        t.update(dsx_tables(res))
     else:
         t["fitout_current_vs_future"] = fitout_compare_table(res)
         t["design_calculations_current"] = design_table(res["current"]["design"])
@@ -447,6 +471,15 @@ def markdown_report(res, narrative: str = "", narrative_src: str = "") -> str:
     out += ["## Costs (end to end; the total is the sum of the ticked lines)", _md(cost_table(res))]
     if res["mode"] == "greenfield":
         out += ["### Facility construction by trade group", _md(group_table(res), pct_cols=("Share",))]
+        dt = dsx_tables(res)
+        if dt:
+            out += ["## NVIDIA DSX POD", "Tags: Sourced = public figure; Estimate = derived with the stated method; "
+                    "Claim = vendor statement; Input = no public basis, you enter it.",
+                    dt["dsx_pod_summary"].to_markdown(index=False), "### Cost build-up (changes to the CSI divisions)",
+                    dt["dsx_pod_cost_buildup"].to_markdown(index=False), "### POD clock (the last mile)",
+                    dt["dsx_pod_clock"].to_markdown(index=False), "### Ten site checks",
+                    dt["dsx_pod_site_checks"].to_markdown(index=False), "### Facts vs estimates",
+                    dt["dsx_pod_facts_vs_estimates"].to_markdown(index=False)]
     else:
         out += ["### Current vs future-ready (like-for-like construction cost)", _md(fitout_compare_table(res))]
     f = horizon(res)
@@ -580,6 +613,12 @@ def pdf_report(res) -> bytes:
             h["rfs_text"].replace(" from start", "")]],
           [W / 5] * 5, size=8.5)
     text(f"Design: {h['platform']}, {h['kw']:,.0f} kW/rack, {h['racks']:,} racks, {h['it_mw']:,.1f} MW IT, {h['cooling']}.")
+    dx = res["design"].get("dsx") if res["mode"] == "greenfield" else None
+    if dx and dx.get("active"):
+        S_ = dx["schedule"]
+        text(f"NVIDIA DSX POD: {dx['sizing']['pods']:,} PODs x {dx['sizing']['racks_per_pod']} racks; first token "
+             f"month {S_['first_token_month']:.1f} (14-day install is a vendor claim); {dx['heat']}; status "
+             f"{dx['status']}.", 7.0)
     text(f"Verdict: {rec['headline']}. {rec['detail']}", style="B")
     head("Costs ($M; total = ticked lines)")
     cl = cost_lines(res)
