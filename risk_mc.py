@@ -13,11 +13,14 @@ Method (every step is shown in the app):
      transmission and power-supply risks delay the power date directly and get no float.
   4. Delays overlap: the largest occurring delay counts in full and each other occurring delay counts at
      OVERLAP (30%), because several risks hit the same months.
-  5. Base cost: the ticked non-IT lines x triangular(0.90, 1.00, 1.20) (pricing spread at this stage, skewed
+  5. Base cost: the ticked non-IT lines WITHOUT the planning contingency (contingency is applied once: the run
+     replaces it) x triangular(0.90, 1.00, 1.20) (pricing spread at this stage, skewed
      high), plus the ticked IT lines x triangular(0.90, 1.00, 1.10).
   6. Cost of delay: each month of delay adds TIME_COST_PCT of the facility cost (extended site overheads, owner
      team, insurance, standby) plus escalation on the half of the works not yet bought.
   7. P50 / P80 = the 50th / 80th percentile of the simulated results.
+  8. Bridging-power risks (gas supply, turbine availability) enter the run only when on-site or bridging power is
+     ticked; otherwise ready for IT already waits for the utility date and they cannot move it.
 No revenue is included in the cost; lost revenue per month of delay is reported separately.
 """
 from __future__ import annotations
@@ -68,13 +71,25 @@ def _tri(rng, lo, mode, hi, n):
     return rng.triangular(lo, mode, hi, n)
 
 
+# Risks that only bite when on-site or bridging power is part of the plan: without it, ready for IT waits for the
+# utility date anyway, so a missing gas lateral or turbine cannot move it (they stay in the risk register).
+BRIDGING_RISKS = {"Gas supply for on-site power", "Bridging power availability"}
+
+
+def _bridging_planned(res) -> bool:
+    inc = (res.get("design") or {}).get("cost_lines", {}).get("include") or {}
+    return bool(inc.get("onsite"))
+
+
 def risk_rows(res) -> list[dict]:
-    """Active risks with probability and delay range (editable copy for the app)."""
+    """Active risks with probability and delay range (editable copy for the app). Bridging-power risks are left out
+    unless on-site or bridging power is ticked in the cost lines."""
+    bridging = _bridging_planned(res)
     return [{"Risk": r["category"], "Probability": RISK_PROBABILITY.get(r["category"], DEFAULT_RISK_PROBABILITY),
              "Delay low (months)": float(r["impact_low"]),
              "Delay high (months)": float(r["impact_high"]),
              "Uses float": bool(r["phase"].startswith("Pre-construction") and r["category"] not in POWER_DATE_RISKS)}
-            for r in res["cx"]["risks"] if r["active"]]
+            for r in res["cx"]["risks"] if r["active"] and (bridging or r["category"] not in BRIDGING_RISKS)]
 
 
 def simulate(res, rows: list[dict] | None = None, n: int = ITERATIONS, seed: int = SEED) -> dict:
@@ -86,6 +101,11 @@ def simulate(res, rows: list[dict] | None = None, n: int = ITERATIONS, seed: int
     i = res["inputs"]
     it_ticked = sum(r["amount"] for r in cl["rows"] if r["included"] and r["key"] in ("gpu", "fabric"))
     non_it = cl["total"] - it_ticked
+    # Contingency is applied once: the planning contingency in the estimate is the deterministic allowance for
+    # the same pricing and delay risks this run simulates, so the run starts from the estimate WITHOUT it.
+    cont_in = (cl.get("carve", {}).get("contingency", 0.0)
+               if any(r["key"] == "contingency" and r["included"] for r in cl["rows"]) else 0.0)
+    non_it -= cont_in
     facility = d["cost"]["facility"]
     esc = float(i.get("escalation") or 0)
     per_month = facility * TIME_COST_PCT + facility * 0.5 * esc / 12
@@ -116,7 +136,8 @@ def simulate(res, rows: list[dict] | None = None, n: int = ITERATIONS, seed: int
     contrib.sort(key=lambda x: -x["Expected delay (months)"])
     net_month = (d["revenue"] - d["opex"]) / 12
     return {
-        "iterations": n, "seed": seed, "base_cost": cl["total"], "float_months": flt, "base_rfi": S["sc"],
+        "iterations": n, "seed": seed, "base_cost": cl["total"], "contingency_in_estimate": cont_in,
+        "base_cost_ex_contingency": cl["total"] - cont_in, "float_months": flt, "base_rfi": S["sc"],
         "cost_p10": pct(cost, 10), "cost_p50": pct(cost, 50), "cost_p80": pct(cost, 80), "cost_p90": pct(cost, 90),
         "rfi_p10": pct(t, 10), "rfi_p50": pct(t, 50), "rfi_p80": pct(t, 80), "rfi_p90": pct(t, 90),
         "delay_p50": pct(delay, 50), "delay_p80": pct(delay, 80), "cost_per_month_delay": per_month,
@@ -127,7 +148,13 @@ def simulate(res, rows: list[dict] | None = None, n: int = ITERATIONS, seed: int
             f"Float before pre-construction delays reach ready for IT: {flt:.1f} months (design, permits and "
             "site risks only; utility and power-supply risks get none)",
             f"Overlap: largest delay in full + {OVERLAP:.0%} of each other occurring delay",
-            f"Base cost: ticked non-IT lines ${non_it / 1e6:,.0f}M x triangular{COST_SPREAD}"
+            ("Bridging-power risks included: on-site or bridging power is ticked" if _bridging_planned(res) else
+             "Bridging-power risks (gas supply, turbines) left out: no on-site or bridging power is ticked, so ready "
+             "for IT already waits for the utility date"),
+            f"Contingency applied once: the estimate's planning contingency (${cont_in / 1e6:,.0f}M) is taken out and "
+            "replaced by the simulated pricing spread and delay cost; P80 minus the estimate shows whether the "
+            "planning contingency is enough",
+            f"Base cost: ticked non-IT lines excluding contingency ${non_it / 1e6:,.0f}M x triangular{COST_SPREAD}"
             + (f" + IT lines ${it_ticked / 1e6:,.0f}M x triangular{IT_SPREAD}" if it_ticked else ""),
             f"Cost of delay per month = facility ${facility / 1e6:,.0f}M x {TIME_COST_PCT:.1%} + escalation "
             f"{esc:.1%}/yr / 12 x 50% of facility = ${per_month / 1e6:,.1f}M",

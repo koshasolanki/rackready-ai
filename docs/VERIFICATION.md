@@ -459,3 +459,26 @@ Still unverified: the 210-week transformer high and the $8.9-23.3M/MW range (sec
 price and rental rate; Kyber weight, price and rental rate; POD price; gross sf per MW; Northern Virginia power price
 $0.085/kWh; the Texas wait (secondary page for the ASHRAE framework); Phoenix (modelled); five locations without a
 sourced wait; Tier Standard edition year; IPC 2027 release date; NFPA 72 2025 (search summary only).
+
+## Round 5 (Dec 2026): corrections
+
+| Item | Before | After | Basis |
+|---|---|---|---|
+| Monte Carlo contingency | Pricing spread applied to all ticked non-IT lines, including the planning contingency line | Planning contingency removed from the simulated base; spread and delay cost replace it | Method fix (no double count). Deterministic totals are unchanged |
+| 5-year rack text | "about 230 kW" | Vera Rubin NVL72 class (earlier NVL144), 227 kW/rack, shipping | NVIDIA naming change, GTC Mar 2026; fact check of Dec 1, 2026 above |
+| Kyber / Rubin Ultra timing | "2H 2027" alone in some texts | NVIDIA's announced 2H 2027 always shown next to the reported 2028 slip; NVIDIA says the roadmap is intact | CNBC, Jul 6, 2026, citing an analyst report. NVIDIA blog, Mar 16, 2026: Kyber NVL144 name, NVL576 = eight racks. GPU count still taken as 576 dies, labelled |
+| Large generators lead time | "62-110 weeks" in narrative/source text | 50-110 weeks (matches the long-lead table) | Fact check of Dec 1, 2026 |
+| Large power transformers | 162 weeks (already) | Basis text cites the Oct 30, 2026 industry note | Industry note "Speed to power", Oct 30, 2026 (full citation in sources_named.py) |
+| Dry / adiabatic coolers | Shared chiller range, no note | Same range, labelled as an assumption (no separate public survey) | Assumption, labelled |
+| 1 GW preset | none | 1,000 MW IT, GB300 NVL72, N. Virginia, 10-year horizon, 4 phases | New preset |
+
+## Round 6 (Dec 2026): independent review fixes
+
+| Item | Before | After | Basis |
+|---|---|---|---|
+| Cloud operations overhead | Year-1 amount every year | Same % of each year's revenue | Method fix: the input is defined as % of revenue |
+| Bridging-power risks in the Monte Carlo | Always in the run (no float) | In the run only when on-site or bridging power is ticked | Method fix: without bridging, ready for IT already waits for the utility date |
+| Invalid engine inputs | Crash or negative cost | Plain ValueError | Validation |
+| Sample narrative | Retrofit-later present cost $1.25B | $1.26B (hand edit, disclosed in the file) | Follows the overhead fix |
+
+Open judgement calls (not changed) are listed in docs/EXPERT_REVIEW.md.

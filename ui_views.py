@@ -65,22 +65,61 @@ def _df(df: pd.DataFrame, money_cols=None, pct_cols=(), num_cols=(), height=None
     st.dataframe(df.style.format(fmt, na_rep=""), **kw)
 
 
+
+# ------------------------------------------------------------------ one look for every tab
+def _h(t: str) -> str:
+    import html
+    return html.escape(str(t)).replace("$", "&#36;")
+
+
+def head(title, sub=None):
+    """Tab headline: one short sentence in plain English."""
+    st.markdown(f'<div class="rr-h">{_h(title)}</div>' + (f'<div class="rr-hs">{_h(sub)}</div>' if sub else ""),
+                unsafe_allow_html=True)
+
+
+def crit(text, label="Critical path", kind="crit"):
+    """One callout per tab: the thing that matters most."""
+    st.markdown(f'<div class="rr-crit rr-{kind}"><b>{_h(label)}</b> · {_h(text)}</div>', unsafe_allow_html=True)
+
+
+def mrow(items):
+    """3-4 big numbers: (label, value, small note)."""
+    cols = st.columns(len(items))
+    for c, (lab, val, note) in zip(cols, items):
+        metric(c, lab, val, note)
+
+
+def fold(label, expanded=False):
+    return st.expander(label, expanded=expanded)
+
 # ------------------------------------------------------------------ summary
 def summary(res):
+    """Home: what it costs, when power and the first token arrive, what the bottleneck is (5-second read)."""
     h = R.headline(res)
     rec = res["recommendation"]
-    c = st.columns(4)
+    b = R.bottleneck(res)
+    x = _dsx(res)
     off = len(h["excluded"])
-    metric(c[0], h["label_total"], R.money(h["total"]),
-           f"{off} line{'s' if off != 1 else ''} not ticked · all {R.money(h['total_all'])}")
-    metric(c[1], h["label_per_mw"], f"{R.money(h['per_mw'])}/MW", f"{h['it_mw']:,.1f} MW IT")
-    metric(c[2], "Payback (incl. IT)", R.yrs(h["payback"]), f"NPV {R.money(h['npv'])}")
     if h["phases"] > 1:
-        metric(c[3], "Ready for IT, phase 1 (months)", h["rfs_text"].replace("about ", "").replace(" months from start", ""),
-               f"all {h['phases']} phases: " + h["campus_rfs_text"].replace("about ", ""))
+        rfi = (f"month {h['rfs']:.0f}", f"phase 1 · all {h['phases']} phases " + h["campus_rfs_text"].replace("about ", "")
+               .replace(" from start", ""))
     else:
-        metric(c[3], "Ready for IT (months)", h["rfs_text"].replace("about ", "").replace(" months from start", ""),
-               "months from start (approx.)")
+        rfi = (f"month {h['rfs']:.0f}", h["rfs_text"].replace("about ", "").replace(" from start", ""))
+    items = [(h["label_total"], R.money(h["total"]),
+              f"{R.money(h['per_mw'])}/MW IT · {off} line{'s' if off != 1 else ''} not ticked"),
+             ("Utility power on", f"month {b['power_month']:.0f}", "energization starts (best case)")]
+    if x:
+        S = x["schedule"]
+        items.append(("First token (DSX POD)", f"month {S['first_token_month']:.1f}",
+                      ("stick-built: " + rfi[0]) if S["lead_given"] else "POD lead time not entered"))
+    else:
+        items.append(("Ready for IT, phase 1" if h["phases"] > 1 else "Ready for IT", rfi[0], rfi[1]))
+    items.append(("Payback (incl. IT)", R.yrs(h["payback"]), f"after ready for IT · NPV {R.money(h['npv'])}"))
+    mrow(items)
+    crit(b["text"])
+    if x and x["status"] != "Pass":
+        dsx_status(x)
     _sc(f"**Verdict: {rec['headline']}.** {rec['detail']}")
     _cp(f"{E.DISCLAIMER} 2026 US dollars. Key design: {R.key_design_line(res)}.")
 
@@ -115,95 +154,148 @@ def cost_checklist(res):
     c[2].markdown(f"**{cl['per_mw'] / M:,.2f}**")
     c[3].caption(esc_md(f"Every line ticked: {R.money(cl['total_all'])} ({R.money(cl['per_mw_all'])}/MW)"))
     _cp("Unticked by default: on-site/bridging power, GPU and server hardware and the AI network fabric (often "
-        "bought by the IT owner). Payback still counts IT hardware unless you switch it off in Advanced.")
+        "bought by the IT owner). Payback still counts IT hardware unless you switch it off in Financial.")
 
 
 # ------------------------------------------------------------------ costs
 def tab_costs(res):
+    cl = R.cost_lines(res)
+    amt = {r["key"]: r for r in cl["rows"]}
     if res["mode"] == "greenfield":
         d = res["design"]
-        _mk(f"**One new build** · {d['platform']['label']} · {d['racks']:,} racks · {d['it_mw']:,.1f} MW IT · "
-                    f"{d['cooling']}" + (f" ({E.D2C_NOTE})" if d["cooling_auto"] else ""))
-        cost_checklist(res)
-        dsx_cost_section(res)
+        head(f"{R.money(cl['total'])} total · {R.money(cl['per_mw'])} per MW IT",
+             f"{d['platform']['label']} · {d['racks']:,} racks · {d['it_mw']:,.1f} MW IT · {d['cooling']}"
+             + (f" ({E.D2C_NOTE})" if d["cooling_auto"] else ""))
+        it_amt = amt["gpu"]["amount"] + amt["fabric"]["amount"]
+        it_in = amt["gpu"]["included"] or amt["fabric"]["included"]
+        mrow([("Total (ticked lines)", R.money(cl["total"]), f"all lines {R.money(cl['total_all'])}"),
+              ("Facility construction", R.money(d["cost"]["facility"]), f"{R.money(d['facility_per_mw'])}/MW"),
+              ("GPU + network hardware", R.money(it_amt), "in the total" if it_in else "not in the total"),
+              ("Contingency + escalation", R.money(amt["contingency"]["amount"]),
+               f"contingency {d['cost']['contingency_pct']:.0%}, applied once")])
         g = R.group_table(res)
+        top = g.loc[g["Share"].idxmax()]
+        crit(f"{top['Group']} is the largest trade group: {top['Share']:.0%} of the facility "
+             f"({R.money(top['$M'] * M)}).", label="Biggest cost driver")
+        x = _dsx(res)
+        if x:
+            dsx_status(x)
         fig = go.Figure(go.Bar(x=g["$M"], y=g["Group"], orientation="h", marker_color=GREEN,
                                text=[f"${v:,.0f}M ({s:.0%})" for v, s in zip(g["$M"], g["Share"])],
                                textposition="auto"))
         fig.update_yaxes(autorange="reversed")
         st.plotly_chart(dark(fig, 340, title="Facility construction by trade group ($M)"), width="stretch")
-        with st.expander("All 22 construction divisions"):
+        with fold("✅ Cost lines: choose what is in the total"):
+            cost_checklist(res)
+        if x:
+            with fold("🧊 NVIDIA DSX POD cost build-up"):
+                dsx_cost_section(res)
+        with fold("All 22 construction divisions"):
             _df(R.division_table(res), pct_cols=("Share",))
         if d["cost"]["changes"]:
-            _mk("**Changes from the N+1, 48-hour-fuel basis** (priced from the design counts, +13% soft cost)")
-            _df(pd.DataFrame([{"Change": a, "$M": c / M} for a, _, c in d["cost"]["changes"]]))
-        with st.expander("How the facility cost is built"):
+            with fold(f"Changes from the N+1, 48-hour-fuel basis ({len(d['cost']['changes'])})"):
+                _cp("Priced from the design counts, +13% soft cost on equipment changes.")
+                _df(pd.DataFrame([{"Change": a, "$M": c / M} for a, _, c in d["cost"]["changes"]]))
+        with fold("How the facility cost is built (contingency applied once)"):
             _cp(f"Basis: {d['platform']['label']} facility cost {R.money(d['platform']['rate'])}/MW IT "
-                   f"(range {R.money(d['platform']['low'])}-{R.money(d['platform']['high'])}) in 2026 dollars, N. Virginia, "
-                   f"N+1, including general conditions and 4% contingency; then contingency set to "
-                   f"{d['cost']['contingency_pct']:.0%}, location factor {d['cost']['region_factor']:.2f}, owner costs and "
-                   "escalation. The cost lines above split this facility cost (they add back to it exactly) and add "
-                   "spares, racks where the platform price excludes them, bridging power and IT.")
+                f"(range {R.money(d['platform']['low'])}-{R.money(d['platform']['high'])}) in 2026 dollars, N. Virginia, "
+                "N+1. The basis already holds general conditions and a 4% contingency, so only the difference to your "
+                f"{d['cost']['contingency_pct']:.0%} is added: contingency is counted once. Then the location factor "
+                f"{d['cost']['region_factor']:.2f}, owner costs and escalation. The Monte Carlo risk run takes this "
+                "contingency out and replaces it with simulated pricing and delay costs, so it is not added twice. "
+                "The cost lines split the facility cost (they add back to it exactly) and add spares, racks where the "
+                "platform price excludes them, bridging power and IT.")
         return
     cur, f, up = res["current"], res["future"], res["upgrade"]
-    _mk(f"**Existing building** · {cur['racks']:,} racks · current {cur['kw']:.0f} kW/rack ({cur['cooling']}) "
-                f"vs future-ready {f['kw']:.0f} kW/rack ({f['cooling']})")
-    cost_checklist(res)
-    _mk("**Current vs future-ready: like-for-like construction cost** (same scope both ways)")
-    _df(R.fitout_compare_table(res))
+    head(f"{R.money(cl['total'])} total · {R.money(cl['per_mw'])} per MW IT",
+         f"Existing building · {cur['racks']:,} racks · {cur['kw']:.0f} kW/rack today ({cur['cooling']}) vs "
+         f"{f['kw']:.0f} kW/rack future-ready ({f['cooling']})")
+    mrow([("Total (ticked lines)", R.money(cl["total"]), f"all lines {R.money(cl['total_all'])}"),
+          ("Future-ready now (NPV)", R.money(up["npv_a"]), "fit-out for the target now"),
+          (f"Retrofit in year {up['year']} (NPV)", R.money(up["npv_b"]), "current now, upgrade later")])
+    crit(f"Recommended: {up['recommended']}.", label="Decision")
     sysn = list(f["systems"])
     fig = go.Figure([go.Bar(name="Current", x=sysn, y=[cur["systems"][k] / M for k in sysn], marker_color=GREY),
                      go.Bar(name="Future-ready", x=sysn, y=[f["systems"][k] / M for k in sysn], marker_color=GREEN)])
     st.plotly_chart(dark(fig, 340, barmode="group", title="Fit-out cost by system ($M)"), width="stretch")
-    _mk(f"**Build current now, retrofit in year {up['year']}?**")
-    _df(pd.DataFrame([
-        {"Option": "Future-ready fit-out now", "Day one $M": up["day_one_capex"] / M, "Retrofit $M": 0.0,
-         "Downtime $M": 0.0, "NPV $M": up["npv_a"] / M},
-        {"Option": f"Current now + retrofit in year {up['year']}", "Day one $M": cur["capex"] / M,
-         "Retrofit $M": up["retrofit_capex"] / M, "Downtime $M": up["downtime_cost"] / M, "NPV $M": up["npv_b"] / M}]))
-    _cp(f"Retrofit priced at 1.35x new work in a live building, 6% demolition, partial reuse of existing "
-               f"systems and {up['downtime_months']} months of lost revenue (assumptions). Recommendation: "
-               f"**{up['recommended']}**.")
-    ca = pd.Series(up["flows_a"]).cumsum() / M
-    cb = pd.Series(up["flows_b"]).cumsum() / M
-    fig = go.Figure([go.Scatter(y=ca, name="Future-ready now", line_color=GREEN),
-                     go.Scatter(y=cb, name="Retrofit later", line_color=AMBER)])
-    fig.update_xaxes(title="Year")
-    st.plotly_chart(dark(fig, 300, title="Cumulative cash flow incl. IT ($M)"), width="stretch")
+    with fold("✅ Cost lines: choose what is in the total"):
+        cost_checklist(res)
+    with fold("Current vs future-ready: like-for-like construction cost"):
+        _df(R.fitout_compare_table(res))
+    with fold(f"Build current now, retrofit in year {up['year']}?"):
+        _df(pd.DataFrame([
+            {"Option": "Future-ready fit-out now", "Day one $M": up["day_one_capex"] / M, "Retrofit $M": 0.0,
+             "Downtime $M": 0.0, "NPV $M": up["npv_a"] / M},
+            {"Option": f"Current now + retrofit in year {up['year']}", "Day one $M": cur["capex"] / M,
+             "Retrofit $M": up["retrofit_capex"] / M, "Downtime $M": up["downtime_cost"] / M, "NPV $M": up["npv_b"] / M}]))
+        _cp(f"Retrofit priced at 1.35x new work in a live building, 6% demolition, partial reuse of existing "
+            f"systems and {up['downtime_months']} months of lost revenue (assumptions).")
+        ca = pd.Series(up["flows_a"]).cumsum() / M
+        cb = pd.Series(up["flows_b"]).cumsum() / M
+        fig = go.Figure([go.Scatter(y=ca, name="Future-ready now", line_color=GREEN),
+                         go.Scatter(y=cb, name="Retrofit later", line_color=AMBER)])
+        fig.update_xaxes(title="Year")
+        st.plotly_chart(dark(fig, 300, title="Cumulative cash flow incl. IT ($M)"), width="stretch")
 
 
 # ------------------------------------------------------------------ future-ready
 def tab_future(res):
     f = R.horizon(res)
+    gf = res["mode"] == "greenfield"
+    rows = res["design"]["core_shell"] if gf else []
+    now_fail = [r for r in rows if r["Result"] == "Fail"]
+    if f.get("active"):
+        t = R.future_table(res)
+        hit = t[t["Best"] == "✓"]
+        best = hit.iloc[0] if len(hit) else t.iloc[0]
+        head(f"Best path to {f['target_kw']:,.0f} kW/rack: {f['best']}",
+             f"Horizon {f['horizon']} · probability {f['probability']:.0%} (assumption)")
+        mrow([("Day-one rack", R.day_one_density(res).split(" about ")[-1].split(";")[0][:24], "today"),
+              ("Target rack", f"{f['target_kw']:,.0f} kW", f"about {f['target_racks']:,.0f} racks"),
+              ("Best path, present cost", R.money(best["Present cost $M (probability-weighted)"] * M), str(best["Path"])),
+              ("Core and shell", f"{len(now_fail)} fail" if gf else "n/a", "must be right now")])
+    else:
+        head("Future-proofing is off for this case", f["reason"])
+        mrow([("Core and shell", f"{len(now_fail)} fail" if gf else "n/a", "must be right now"),
+              ("Horizon", "Today only", "pick 5, 10 or 15 years in the sidebar")])
+    if now_fail:
+        crit(f"{len(now_fail)} core-and-shell item(s) fail for the next racks ("
+             + "; ".join(r["Item"].split(" (")[0] for r in now_fail[:2])
+             + "). Structure, slab and shell cannot be fixed later.", label="Must be right now")
+    elif gf:
+        crit("Core and shell carry the next racks; power and cooling can be added later if space is reserved.",
+             label="Must be right now", kind="ok")
     _cp(f"Your day-one design: {R.day_one_density(res)}. " + R.ROADMAP_TEXT)
-    if res["mode"] == "greenfield":
-        core_shell_section(res)
+    if f.get("active"):
+        fig = go.Figure(go.Bar(x=t["Path"], y=t["Present cost $M (probability-weighted)"],
+                               marker_color=[GREEN if b else GREY for b in t["Best"]],
+                               text=[f"${v:,.0f}M" for v in t["Present cost $M (probability-weighted)"]],
+                               textposition="auto"))
+        st.plotly_chart(dark(fig, 300, title="Present cost of getting to the target ($M)"), width="stretch")
+    if gf:
+        with fold("🏗️ Core and shell: is the building ready for the next racks?", expanded=not f.get("active")):
+            core_shell_section(res)
     if not f.get("active"):
-        _in(f["reason"] + " Choose a 5, 10 or 15-year horizon in the sidebar to price future-proofing.")
         return
-    _mk(f"**Horizon: {f['horizon']}.** {f['horizon_text']} **{E.target_sentence(f)}**, same {f['target_mw']:,.1f} MW IT"
-                + (f" (+{f['spare_pct']:.0%} spare utility capacity)" if f["spare_pct"] else "") +
-                f", about {f['target_racks']:,.0f} racks, {f['target_cooling']}.")
-    t = R.future_table(res)
-    _df(t)
-    fig = go.Figure(go.Bar(x=t["Path"], y=t["Present cost $M (probability-weighted)"],
-                           marker_color=[GREEN if b else GREY for b in t["Best"]],
-                           text=[f"${v:,.0f}M" for v in t["Present cost $M (probability-weighted)"]], textposition="auto"))
-    st.plotly_chart(dark(fig, 300, title="Present cost of getting to the target ($M)"), width="stretch")
-    with st.expander("Method and assumptions"):
-        _cp(f"Facility-only comparison (IT hardware and revenue after the switch are the same on every path). "
-               f"Later works escalated at {float(res['inputs'].get('escalation') or 0):.0%}/yr and discounted at 8%; "
-               f"weighted by a {f['probability']:.0%} probability that the target is deployed at this site. Retrofit "
-               "= 1.35x premium + 6% demolition + 4 months lost margin; provisions = pre-installed share now, the rest "
-               "at 1.10x with 1 month lost margin; full build carries 2%/yr upkeep on idle capacity. All are assumptions "
-               "you can change in Advanced.")
-    _mk("**Day one vs future target: what changes**")
-    _df(R.compare_table(res), num_cols=("Day one", "Future target"))
-    _mk(f"**Provisions to build in now ({len(f['provisions'])})**")
-    _df(pd.DataFrame([{"Provision": p["provision"], "What": p["what"], "When": p["when"], "Why": p["why"]}
-                      for p in f["provisions"]]))
-    with st.expander("Upgrade cost by item and pre-install share"):
+    with fold("Paths compared (table)"):
+        _mk(f"{f['horizon_text']} **{E.target_sentence(f)}**, same {f['target_mw']:,.1f} MW IT"
+            + (f" (+{f['spare_pct']:.0%} spare utility capacity)" if f["spare_pct"] else "") +
+            f", about {f['target_racks']:,.0f} racks, {f['target_cooling']}.")
+        _df(t)
+    with fold("Day one vs future target: what changes"):
+        _df(R.compare_table(res), num_cols=("Day one", "Future target"))
+    with fold(f"Provisions to build in now ({len(f['provisions'])})"):
+        _df(pd.DataFrame([{"Provision": p["provision"], "What": p["what"], "When": p["when"], "Why": p["why"]}
+                          for p in f["provisions"]]))
+    with fold("Upgrade cost by item and pre-install share"):
         _df(R.future_rows_table(res), pct_cols=("Pre-install share",))
+    with fold("Method and assumptions"):
+        _cp(f"Facility-only comparison (IT hardware and revenue after the switch are the same on every path). "
+            f"Later works escalated at {float(res['inputs'].get('escalation') or 0):.0%}/yr and discounted at 8%; "
+            f"weighted by a {f['probability']:.0%} probability that the target is deployed at this site. Retrofit "
+            "= 1.35x premium + 6% demolition + 4 months lost margin; provisions = pre-installed share now, the rest "
+            "at 1.10x with 1 month lost margin; full build carries 2%/yr upkeep on idle capacity. All are assumptions "
+            "you can change in Advanced.")
 
 
 def core_shell_section(res):
@@ -213,14 +305,13 @@ def core_shell_section(res):
         "Kyber NVL144 racks at the same IT MW (announced platforms; rack weights and power are estimates).")
     _df(DV.core_shell_table(rows))
     if fails:
-        st.error(esc_md(f"{fails} 'must be right now' check(s) fail: the day-one structure cannot carry the future racks. "
+        _cp(f"{fails} 'must be right now' check(s) fail: the day-one structure cannot carry the future racks. "
             "Structure, slab, shell and clear height cannot be fixed later; power equipment and more CDUs can be "
-            "added later only if the space is reserved now."))
-    with st.expander("How the core-and-shell checks are worked out"):
-        _cp("Floor live load q = rack weight / rack footprint (psf), the same calculation as the day-one floor "
-            "loading. Slab point load = rack weight / 4 casters. CDUs and utility MVA come from the full design run "
-            "at each target rack. Pass = the target is within the day-one design value. Clear height is not "
-            "modeled: confirm it with the rack maker.")
+            "added later only if the space is reserved now.")
+    _cp("Method: floor live load q = rack weight / rack footprint (psf), the same calculation as the day-one floor "
+        "loading. Slab point load = rack weight / 4 casters. CDUs and utility MVA come from the full design run at "
+        "each target rack. Pass = the target is within the day-one design value. Clear height is not modeled: "
+        "confirm it with the rack maker.")
 
 
 # ------------------------------------------------------------------ design calcs
@@ -237,7 +328,8 @@ def power_arch_section(res):
 
 def tab_design(res):
     options = {}
-    if res["mode"] == "greenfield":
+    gf = res["mode"] == "greenfield"
+    if gf:
         options["Day-one design"] = res["design"]["design"]
     else:
         options["Future-ready fit-out"] = res["future"]["design"]
@@ -245,19 +337,43 @@ def tab_design(res):
     f = R.horizon(res)
     if f.get("active"):
         options[f"Future target ({f['target_kw']:,.0f} kW/rack)"] = f["design_T"]
-    if res["mode"] == "greenfield":
-        dsx_design_section(res)
-        power_arch_section(res)
+    v = next(iter(options.values()))["v"]
+    head(f"{v['service_mva']:,.0f} MVA utility service · PUE {v['pue']:.2f}",
+         "Sized with standard engineering formulas; every step shown below.")
+    mrow([("Utility service", f"{v['service_mva']:,.0f} MVA", f"{v.get('main_tx', 0):,} main transformers"
+                                                                if v.get("main_tx") else "utility MV service"),
+          ("Generators / UPS", f"{v['gens']:,} / {v['ups_modules']:,}", "3 MW gensets / 1 MW UPS modules"),
+          ("Cooling", f"{v['cool_tons']:,.0f} tons", f"{v.get('cdus', 0):,} CDUs" if v.get("cdus") else "air"),
+          ("Building", f"{v['gross_sf']:,.0f} sf", f"{v['land_acres']:,.1f} acres of land")])
+    pa = res["design"]["power_arch"] if gf else None
+    x = _dsx(res)
+    if pa and pa["warning"]:
+        crit(pa["warning"], label="Power")
+    elif x:
+        fails = [c for c in x["checks"] if c["Result"] == "Fail"]
+        crit(f"{len(fails)} of 10 DSX POD site checks fail; "
+             f"{sum(c['Result'] in ('Enter', 'Confirm') for c in x['checks'])} need a site value or vendor drawing.",
+             label="DSX POD site checks", kind="crit" if fails else "info")
+    else:
+        crit(f"The {v['service_mva']:,.0f} MVA service sets the transformer order, the longest lead on the job.",
+             label="Critical path")
+    if x:
+        dsx_status(x)
+        with fold("🧊 NVIDIA DSX POD: ten site checks", expanded=True):
+            dsx_design_section(res)
+    if gf:
+        with fold(f"⚡ Power architecture: {pa['arch']}"):
+            power_arch_section(res)
     pick = st.radio("Design case", list(options), horizontal=True, key="design_case",
                     help="Choose which design the calculations below describe.")
     dz = options[pick]
     _cp("Formula, inputs and result for each step, US units with SI alongside. Standard relations: "
-               "I = P / (sqrt3 x V x PF), Q = P / (rho x cp x dT), 1 ton = 3.517 kW, PUE as an annual energy ratio. "
-               "Rules: no fixed 'IT x 2' sizing, liquid never captures 100%, air sized only for the residual heat.")
+        "I = P / (sqrt3 x V x PF), Q = P / (rho x cp x dT), 1 ton = 3.517 kW, PUE as an annual energy ratio. "
+        "Rules: no fixed 'IT x 2' sizing, liquid never captures 100%, air sized only for the residual heat.")
     df = R.design_table(dz)
     for sec, g in df.groupby("Section", sort=False):
-        _mk(f"**{sec}**")
-        _df(g.drop(columns=["Section"]))
+        with fold(f"{sec} ({len(g)} steps)"):
+            _df(g.drop(columns=["Section"]))
 
 
 # ------------------------------------------------------------------ operations
@@ -267,30 +383,46 @@ def tab_ops(res):
         cases = {"Design": res["design"]}
     else:
         cases = {"Future-ready": res["future"], "Current": res["current"]}
-    cols = st.columns(len(cases))
-    for col, (name, x) in zip(cols, cases.items()):
-        with col:
-            _mk(f"**{name}**")
-            _df(R.opex_table(x))
-            _mk(f"Revenue year 1 **{R.money(x['revenue'])}** = {x['gpus']:,} GPUs x ${x['gpu_price']:.2f}/GPU-hr x "
-                        f"{i['utilization']:.0%} x 8,760 h · Net year 1 **{R.money(x['revenue'] - x['opex'])}** · "
-                        f"NPV **{R.money(x['npv'])}** · payback **{R.yrs(x['payback'])}**")
+    x = next(iter(cases.values()))
+    head(f"Payback {R.yrs(x['payback'])} · NPV {R.money(x['npv'])}",
+         f"{x['gpus']:,} GPUs at ${x['gpu_price']:.2f}/GPU-hr and {i['utilization']:.0%} utilization")
+    mrow([("Revenue, year 1", R.money(x["revenue"]), "GPU rental"),
+          ("Operating cost, year 1", R.money(x["opex"]), "energy, staff, upkeep"),
+          ("Net, year 1", R.money(x["revenue"] - x["opex"]), "before IT refresh"),
+          ("NPV", R.money(x["npv"]), f"payback {R.yrs(x['payback'])}")])
+    if res["mode"] == "greenfield":
+        rows = E.sensitivity(res)
+        if rows:
+            r0 = rows[0]
+            crit(f"{r0['driver']} moves the return most: NPV {R.money(r0['worse_npv'])} to "
+                 f"{R.money(r0['better_npv'])}.", label="Biggest driver")
     fig = go.Figure()
-    for (name, x), colr in zip(cases.items(), (GREEN, GREY)):
-        fig.add_trace(go.Scatter(y=pd.Series(x["cash_flows"]).cumsum() / M, name=name, line_color=colr))
+    for (name, x_), colr in zip(cases.items(), (GREEN, GREY)):
+        fig.add_trace(go.Scatter(y=pd.Series(x_["cash_flows"]).cumsum() / M, name=name, line_color=colr))
     fig.update_xaxes(title="Year")
     st.plotly_chart(dark(fig, 300, title="Cumulative cash flow incl. IT hardware ($M)"), width="stretch")
+    with fold("Operating cost by item"):
+        cols = st.columns(len(cases))
+        for col, (name, x_) in zip(cols, cases.items()):
+            with col:
+                _mk(f"**{name}**")
+                _df(R.opex_table(x_))
+                _mk(f"Revenue year 1 **{R.money(x_['revenue'])}** = {x_['gpus']:,} GPUs x ${x_['gpu_price']:.2f}/GPU-hr x "
+                    f"{i['utilization']:.0%} x 8,760 h · Net year 1 **{R.money(x_['revenue'] - x_['opex'])}** · "
+                    f"NPV **{R.money(x_['npv'])}** · payback **{R.yrs(x_['payback'])}**")
     if res["mode"] == "greenfield":
-        tornado(res)
-    with st.expander("Operations readiness: handover, change control, incident levels, metrics"):
+        with fold("What moves the return most (sensitivity)"):
+            tornado(res)
+    with fold("Operations readiness: handover, change control, incident levels, metrics"):
         for k, items in CX.OPS_READINESS.items():
             _mk(f"**{k}**")
-            for x in items:
-                _mk(f"- {x}")
-    _cp(f"Investment at year 0 = facility + IT hardware. GPU rental price change "
-               f"{float(i.get('price_change') or 0):+.0%}/yr between refreshes, IT refresh every 5 years at 70% of the "
-               "original cost, 8% discount rate (assumptions). Payback counts from ready-for-service, not from the "
-               "start of design.")
+            for x_ in items:
+                _mk(f"- {x_}")
+    with fold("Method and assumptions"):
+        _cp(f"Investment at year 0 = facility + IT hardware. GPU rental price change "
+            f"{float(i.get('price_change') or 0):+.0%}/yr between refreshes, IT refresh every 5 years at 70% of the "
+            "original cost, 8% discount rate (assumptions). Payback counts from ready-for-service, not from the "
+            "start of design.")
 
 
 def tornado(res):
@@ -412,9 +544,15 @@ def _dsx(res):
 
 def dsx_status(x):
     if x["status"] == "Fail":
-        st.error(esc_md("DSX POD: a site check FAILS. See the ten site checks in Design."))
+        st.error(esc_md("DSX POD: a site check FAILS. See the ten site checks in Design calculations."))
     elif x["status"] == "Incomplete":
-        _in("DSX POD is Incomplete: " + " ".join(x["notes"][:2]))
+        need = []
+        if not x["it"]["complete"]:
+            need.append("POD integration price (or an all-in POD price)")
+        if not x["schedule"]["lead_given"]:
+            need.append("POD lead time")
+        _in("DSX POD: almost there. Add " + " and ".join(need) + " under 🧊 DSX POD in the sidebar. No public "
+            "figure exists, so nothing is assumed; every other number is already filled in.")
 
 
 def dsx_design_section(res):
@@ -424,7 +562,6 @@ def dsx_design_section(res):
     z = x["sizing"]
     _mk(f"**NVIDIA DSX POD** · {z['pods']:,} PODs x {z['racks_per_pod']} racks = {z['racks']:,} racks · "
         f"{z['mw_per_pod']:,.2f} MW per POD · {z['it_mw']:,.1f} MW IT · {x['feed']} · {x['heat']}")
-    dsx_status(x)
     t = R.dsx_tables(res)
     _mk("**Ten site checks** (core and shell for PODs)")
     _df(t["dsx_pod_site_checks"])
@@ -438,7 +575,6 @@ def dsx_cost_section(res):
         return
     t = R.dsx_tables(res)
     _mk("**NVIDIA DSX POD cost build-up** (changes to the CSI divisions, today's $, before the location factor)")
-    dsx_status(x)
     _df(t["dsx_pod_cost_buildup"])
     _cp(f"GPU racks + POD integration (IT line): {R.money(x['it']['total'])}: {x['it']['basis']}.")
 
@@ -480,88 +616,111 @@ def pods_section(res):
 
 def tab_schedule(res):
     S = res["cx"]["schedule"]
-    _mk(f"**Ready for IT (substantial completion): {S['range_text']}.** "
-        f"Critical path: {S['critical_path']}. Notice to proceed about month {S['ntp']:.0f}; build "
-        f"{S['build_months']:.1f} months{' (auto from MW)' if S['build_months_auto'] else ''}; energization starts "
-        f"about month {S['energization']:.0f}; commissioning about month {S['cx_start']:.0f}.")
+    b = R.bottleneck(res)
+    gf = res["mode"] == "greenfield"
+    x = _dsx(res)
+    head(f"Ready for IT {S['range_text']}", f"Critical path: {S['critical_path']}")
+    items = [("Utility power on", f"month {b['power_month']:.0f}", "energization starts"),
+             ("Ready for IT", f"month {S['sc']:.0f}", S["range_text"].replace("about ", "").replace(" from start", ""))]
+    if x:
+        items.append(("First token (DSX POD)", f"month {x['schedule']['first_token_month']:.1f}",
+                      f"{x['schedule']['saving_months']:+.1f} months vs stick-built"))
+    if b["item"]:
+        items.append(("Longest lead", f"{b['lead_wk']:,} wk", b["item"].split(" (")[0][:30]))
+    mrow(items)
+    crit(b["text"])
     st.plotly_chart(_gantt(S), width="stretch")
-    if res["mode"] == "greenfield":
-        pods_section(res)
-        dsx_clock_section(res)
+    if x:
+        with fold("🧊 NVIDIA DSX POD clock", expanded=True):
+            dsx_clock_section(res)
+    if gf and res["design"]["pods"]["active"]:
+        with fold("Factory-integrated pods: two clocks", expanded=True):
+            pods_section(res)
     if S["phased"]["count"] > 1:
-        phases_section(S, res)
-    with st.expander("Schedule basis"):
+        with fold(f"Phased delivery: {S['phased']['count']} phases", expanded=True):
+            phases_section(S, res)
+    with fold("What sets the finish"):
+        t = R.schedule_table(res["design"]["schedule"] if gf else res["schedule"])
+        fig = go.Figure(go.Bar(x=t["Months"], y=t["Driver"], orientation="h",
+                               marker_color=[GREEN if c else GREY for c in t["Critical"]],
+                               text=[f"{m:.0f} mo" for m in t["Months"]], textposition="auto"))
+        st.plotly_chart(dark(fig, 240, title="Completion month if each constraint acted alone"), width="stretch")
+        _cp(f"Notice to proceed about month {S['ntp']:.0f}; build {S['build_months']:.1f} months"
+            f"{' (auto from MW)' if S['build_months_auto'] else ''}; energization starts about month "
+            f"{S['energization']:.0f}; commissioning about month {S['cx_start']:.0f}.")
+    with fold("📦 When to order long-lead equipment"):
+        _mk("**When to order** (reverse schedule from when each item is needed on site)")
+        _df(R.order_by_table(res))
+        _cp(f"Chain per item: specification and RFQ {CX.PROCUREMENT['spec_rfq']} wk + bids {CX.PROCUREMENT['bids']} wk + "
+            f"award/PO {CX.PROCUREMENT['po']} wk + submittals {CX.SUBMITTAL_WEEKS} wk + quoted lead + "
+            f"{CX.PROCUREMENT['staging']} wk staging, plus a {CX.PROCUREMENT['buffer_pct']:.0%} buffer on submittals and "
+            "lead. 'Order before NTP' means the PO must be placed before construction starts (owner-direct purchase "
+            "or an early-release package). " + CX.TURBINE_NOTE)
+    with fold("⚠️ Risk register"):
+        _cp("Auto-enabled from your inputs; impact in months. The risk run adds assumed probabilities.")
+        show_all = st.toggle("Show inactive risks too", False, key="risk_all")
+        _df(R.risk_table(res, active_only=not show_all))
+    if gf:
+        with fold("🎲 Cost and schedule risk (Monte Carlo P50 / P80)"):
+            risk_section(res)
+        with fold("⬇ Export the schedule (MS Project XML or XER)"):
+            export_section(res)
+    with fold("How to avoid delays"):
+        _mk("**How to avoid delays**")
+        for x_ in G.HOW_TO_AVOID:
+            _mk(f"- {x_}")
+        _mk("**Common causes of delay and proven fixes (public reporting)**")
+        _df(R.delays_table())
+    with fold("Long-lead equipment, 2026 ranges"):
+        _df(R.long_lead_table())
+    with fold("Schedule basis"):
         _cp("Months count from the start (go decision). Range: shortest published lead times with no weather "
             "allowance, to the longest lead times with 10% more weather and productivity allowance. "
             f"Work week {S['overtime_hours']} h (field-work factor {S['overtime_factor']:.2f}), weather "
-        f"+{S['weather']:.0%} on exterior work, congestion +{S['congestion']:.0%} on interior work and commissioning. "
-        "Overtime does not compress commissioning. Build duration auto-scales with MW when Build months = 0.")
-    t = R.schedule_table(res["design"]["schedule"] if res["mode"] == "greenfield" else res["schedule"])
-    fig = go.Figure(go.Bar(x=t["Months"], y=t["Driver"], orientation="h",
-                           marker_color=[GREEN if c else GREY for c in t["Critical"]],
-                           text=[f"{m:.0f} mo" for m in t["Months"]], textposition="auto"))
-    st.plotly_chart(dark(fig, 240, title="What sets the finish: completion month if each constraint acted alone"),
-                    width="stretch")
-    _mk("**When to order** (reverse schedule from when each item is needed on site)")
-    _df(R.order_by_table(res))
-    with st.expander("How the order months are worked out"):
-        _cp(f"Chain per item: specification and RFQ {CX.PROCUREMENT['spec_rfq']} wk + bids {CX.PROCUREMENT['bids']} wk + "
-        f"award/PO {CX.PROCUREMENT['po']} wk + submittals {CX.SUBMITTAL_WEEKS} wk + quoted lead + "
-        f"{CX.PROCUREMENT['staging']} wk staging, plus a {CX.PROCUREMENT['buffer_pct']:.0%} buffer on submittals and lead. "
-        "'Order before NTP' means the PO must be placed before construction starts (owner-direct purchase or an "
-        "early-release package). " + CX.TURBINE_NOTE)
-    _mk("**Risk register** (auto-enabled from your inputs; impact in months, no probabilities; the risk run below "
-        "adds assumed probabilities)")
-    show_all = st.toggle("Show inactive risks too", False, key="risk_all")
-    _df(R.risk_table(res, active_only=not show_all))
-    if res["mode"] == "greenfield":
-        risk_section(res)
-        export_section(res)
-    _mk("**How to avoid delays**")
-    for x in G.HOW_TO_AVOID:
-        _mk(f"- {x}")
-    with st.expander("Common causes of delay and proven fixes (public reporting)"):
-        _df(R.delays_table())
-    with st.expander("Long-lead equipment, 2026 ranges"):
-        _df(R.long_lead_table())
+            f"+{S['weather']:.0%} on exterior work, congestion +{S['congestion']:.0%} on interior work and "
+            "commissioning. Overtime does not compress commissioning. Build duration auto-scales with MW when "
+            "Build months = 0.")
 
 
 # ------------------------------------------------------------------ build & commission
 def tab_build(res):
     cx = res["cx"]
     T = R.cx_tables(res)
+    lb = cx["load_banks"]
+    head("Commission in five levels; IT power-on only after a passed IST",
+         "L1 factory tests to L5 integrated systems test, with load banks sized from the design.")
     st.warning(esc_md("🛑 " + CX.HARD_STOP))
+    mrow([("Halls for IST", f"{lb['halls']}", f"{lb['hall_mw']:,.1f} MW each"),
+          ("Liquid load banks / hall", f"{lb['liquid_units_250kw']}", f"{lb['liquid_mw']:,.1f} MW (250 kW units)"),
+          ("Air load banks / hall", f"{lb['air_units_1mw']}", f"{lb['air_mw']:,.1f} MW (1 MW units)"),
+          ("Generator test", "2 h", "NFPA 110: 30% / 50% / 100%")])
     _mk("**Commissioning levels L1-L5**")
     _df(T["cx_levels"])
-    lb = cx["load_banks"]
-    c = st.columns(4)
-    metric(c[0], "Halls for IST", f"{lb['halls']}", f"{lb['hall_mw']:,.1f} MW each")
-    metric(c[1], "Liquid load banks / hall", f"{lb['liquid_units_250kw']}", f"{lb['liquid_mw']:,.1f} MW (250 kW units)")
-    metric(c[2], "Air load banks / hall", f"{lb['air_units_1mw']}", f"{lb['air_mw']:,.1f} MW (1 MW units)")
-    metric(c[3], "Generator test", "2 h", "NFPA 110: 30% / 50% / 100%")
-    for n in lb["notes"]:
-        _mk(f"- {n}")
-    _mk("**Integrated systems test: failure scenarios**")
-    _df(T["ist_scenarios"])
-    _mk("**Handoff feeds**: scope boundary, spec, test, common failure and prevention")
-    _df(T["handoff_feeds"])
-    with st.expander("IT-readiness sequence (30 steps, in order)"):
+    with fold("Load banks: notes"):
+        for n in lb["notes"]:
+            _mk(f"- {n}")
+    with fold("Integrated systems test: failure scenarios"):
+        _df(T["ist_scenarios"])
+    with fold("Handoff feeds: scope boundary, spec, test, common failure and prevention"):
+        _df(T["handoff_feeds"])
+    with fold("IT-readiness sequence (30 steps, in order)"):
         _df(T["it_readiness"], height=420)
-    _mk("**QA checklists**")
-    for k, items in CX.CHECKLISTS.items():
-        with st.expander(k):
+    with fold(f"QA checklists ({len(CX.CHECKLISTS)})"):
+        for k, items in CX.CHECKLISTS.items():
+            _mk(f"**{k}**")
             for x in items:
                 _mk(f"- [ ] {x}")
-    c1, c2, c3 = st.columns(3)
-    c1.download_button("⬇ Checklists (PDF)", R.checklist_pdf(res), file_name="rackready_build_checklists.pdf",
-                       mime="application/pdf", width="stretch", key="dl_cx_pdf",
-                       help="Multi-page field checklist: hard stop, order-by months, L1-L5, IST, feeds, QA lists.")
-    md = "\n\n".join([f"# Build & commission: {res['inputs']['project_name']}", CX.HARD_STOP] +
-                       [f"## {k.replace('_', ' ').title()}\n\n{v.to_markdown(index=False)}" for k, v in T.items()])
-    c2.download_button("⬇ Build & commission (Markdown)", md, file_name="rackready_build_commission.md",
-                       mime="text/markdown", width="stretch", key="dl_cx_md")
-    c3.download_button("⬇ Checklists (CSV)", T["checklists"].to_csv(index=False), file_name="rackready_checklists.csv",
-                       mime="text/csv", width="stretch", key="dl_cx_csv")
+    with fold("⬇ Downloads: checklists and commissioning plan"):
+        c1, c2, c3 = st.columns(3)
+        c1.download_button("⬇ Checklists (PDF)", R.checklist_pdf(res), file_name="rackready_build_checklists.pdf",
+                           mime="application/pdf", width="stretch", key="dl_cx_pdf",
+                           help="Multi-page field checklist: hard stop, order-by months, L1-L5, IST, feeds, QA lists.")
+        md = "\n\n".join([f"# Build & commission: {res['inputs']['project_name']}", CX.HARD_STOP] +
+                          [f"## {k.replace('_', ' ').title()}\n\n{v.to_markdown(index=False)}" for k, v in T.items()])
+        c2.download_button("⬇ Build & commission (Markdown)", md, file_name="rackready_build_commission.md",
+                           mime="text/markdown", width="stretch", key="dl_cx_md")
+        c3.download_button("⬇ Checklists (CSV)", T["checklists"].to_csv(index=False),
+                           file_name="rackready_checklists.csv", mime="text/csv", width="stretch", key="dl_cx_csv")
 
 
 # ------------------------------------------------------------------ earned value
@@ -570,27 +729,29 @@ def tab_evm(res):
         _in("Earned value is available for greenfield projects.")
         return
     S = res["cx"]["schedule"]
-    _mk("**Earned value**: track progress against the baseline built from the ticked cost lines and the schedule. "
-        "Enter % complete and actual cost per work package, or upload a CSV in the same layout.")
+    head("Earned value: are we on plan and on budget?",
+         "Baseline = the ticked cost lines spread over the schedule. Enter progress to see SPI and CPI.")
     base = EV.baseline(res)
-    c1, c2 = st.columns([1, 2])
-    status = float(c1.number_input("Status month (months from start)", 0.0, 240.0,
-                                   float(round(min(S["ntp"] + 12, S["sc"]))), step=1.0, key="ev_month"))
-    example = c2.toggle("Fill in an illustrative example (10% behind plan, 8% over cost)", False, key="ev_example")
-    up = st.file_uploader("Upload progress CSV (optional)", type=["csv"], key="ev_csv")
-    df = EV.example_progress(base, status) if example else base
-    if up is not None:
-        try:
-            df = EV.read_csv(up.getvalue())
-        except Exception as e:  # plain message, keep the baseline
-            st.error(f"Could not read the CSV ({e}). Using the baseline table.")
-    st.download_button("⬇ Progress template (CSV)", base.to_csv(index=False), file_name="rackready_progress.csv",
-                       mime="text/csv", key="dl_ev_tpl")
-    edited = st.data_editor(df, hide_index=True, width="stretch", key=f"ev_rows_{int(example)}_{up is not None}",
-                            disabled=["Work package"],
-                            column_config={"% complete": st.column_config.NumberColumn(min_value=0.0, max_value=100.0),
-                                           "Budget ($)": st.column_config.NumberColumn(format="dollar"),
-                                           "Actual cost ($)": st.column_config.NumberColumn(format="dollar")})
+    with fold("✏️ Enter progress (status month, % complete, actual cost)"):
+        _cp("Enter % complete and actual cost per work package, or upload a CSV in the same layout.")
+        c1, c2 = st.columns([1, 2])
+        status = float(c1.number_input("Status month (months from start)", 0.0, 240.0,
+                                       float(round(min(S["ntp"] + 12, S["sc"]))), step=1.0, key="ev_month"))
+        example = c2.toggle("Fill in an illustrative example (10% behind plan, 8% over cost)", False, key="ev_example")
+        up = st.file_uploader("Upload progress CSV (optional)", type=["csv"], key="ev_csv")
+        df = EV.example_progress(base, status) if example else base
+        if up is not None:
+            try:
+                df = EV.read_csv(up.getvalue())
+            except Exception as e:  # plain message, keep the baseline
+                st.error(f"Could not read the CSV ({e}). Using the baseline table.")
+        st.download_button("⬇ Progress template (CSV)", base.to_csv(index=False), file_name="rackready_progress.csv",
+                           mime="text/csv", key="dl_ev_tpl")
+        edited = st.data_editor(df, hide_index=True, width="stretch", key=f"ev_rows_{int(example)}_{up is not None}",
+                                disabled=["Work package"],
+                                column_config={"% complete": st.column_config.NumberColumn(min_value=0.0, max_value=100.0),
+                                               "Budget ($)": st.column_config.NumberColumn(format="dollar"),
+                                               "Actual cost ($)": st.column_config.NumberColumn(format="dollar")})
     out = EV.compute(edited if isinstance(edited, pd.DataFrame) else df, status)
     T = out["totals"]
     c = st.columns(4)
@@ -606,7 +767,13 @@ def tab_evm(res):
     for col in ("SPI", "CPI"):
         rows[col] = pd.to_numeric(rows[col], errors="coerce")
     rows = rows.rename(columns={c_: f"{c_} ($M)" for c_ in ("BAC", "PV", "EV", "AC", "SV", "CV")})
-    _df(rows)
+    if T["has_progress"] and T["SPI"] and T["CPI"]:
+        late, over = T["SPI"] < 1, T["CPI"] < 1
+        crit(f"SPI {T['SPI']:.2f}, CPI {T['CPI']:.2f}: " + ("behind plan" if late else "on or ahead of plan") + ", "
+             + ("over budget" if over else "on or under budget") + ".", label="Status",
+             kind="crit" if (late or over) else "ok")
+    with fold("Work packages: PV, EV, AC and variances"):
+        _df(rows)
     curve = EV.pv_curve(edited if isinstance(edited, pd.DataFrame) else df, max(S["sc"] + 3, status))
     fig = go.Figure(go.Scatter(x=curve["Month"], y=curve["Planned value ($)"] / M, name="Planned value (baseline)",
                                line_color=GREY))
@@ -641,7 +808,7 @@ SOURCES = [
     ("Global data center industry survey, 2025", "Average PUE 1.54; sites built in the last 5 years 1.48; sites of 20 MW or more 1.44"),
     ("GB300 NVL72 published specifications (platform and system makers)", "132-140 kW operating, up to 155 kW peak, "
      "about 3,300-3,480 lb, about 90% liquid-cooled"),
-    ("Public GPU roadmap and NVIDIA reference architecture, 2025-26", "Vera Rubin NVL72 shipping, up to 227 kW per rack, roughly 4,000 lb; Kyber NVL144 rack with Vera Rubin Ultra about 600 kW (2H 2027), 800 VDC "
+    ("Public GPU roadmap and NVIDIA reference architecture, 2025-26", "Vera Rubin NVL72 shipping, up to 227 kW per rack, roughly 4,000 lb; Kyber NVL144 rack with Vera Rubin Ultra about 600 kW (announced; a Jul 2026 analyst report says 2028), 800 VDC "
      "for MW-class racks"),
     ("NVIDIA technical blog, Oct 13, 2025", "800 VDC power distribution in place of 415/480 VAC, for racks beyond 1 MW; "
      "the Kyber rack is designed for 800 VDC"),
@@ -652,7 +819,7 @@ SOURCES = [
      "for a traditional build, per NVIDIA)"),
     ("US government energy statistics, 2026", "US industrial electricity about 9 cents/kWh"),
     ("2025 transformer supply-chain study and 2026 procurement surveys", "Large power transformers: 128 weeks average (Q2 2025), waitlists about 162 weeks (Oct 2026, planning midpoint); "
-     "MV switchgear 52-104 weeks; large diesel gensets 62-110 weeks"),
+     "MV switchgear 52-104 weeks; large diesel gensets 50-110 weeks"),
     ("Public GPU rental trackers, Nov 30, 2026", "Per GPU-hr, spot to on-demand: H100 $1.54-11.06; H200 $2.29-10.60; "
      "B200 $4.09-14.24; GB300 on-demand $15-18. Model defaults use the lowest 3-year commitment price"),
     ("Public GPU contract-price tracker, rows dated Oct 2026", "GB300 3-year contracts about $4.62-7.15/GPU-hr; "
@@ -669,12 +836,21 @@ SOURCES = [
 
 def tab_assumptions(res):
     i = res["inputs"]
-    _mk("**Benchmark checks**: each key result against a public range")
-    _df(R.checks_table(res))
-    _mk("**Main assumptions** (change them in the sidebar under Advanced)")
+    ck = R.checks_table(res)
+    ok = int((ck["Status"] == "✓ in range").sum()) if len(ck) else 0
+    head("Where the numbers come from", "Every value is sourced or labelled as an assumption; change them in the sidebar.")
+    cont = float(i["contingency"]) if res["mode"] == "greenfield" else 0.10
+    mrow([("Benchmark checks in range", f"{ok} of {len(ck)}", "public ranges"),
+          ("Estimate accuracy", "±30–50%", "planning stage"),
+          ("Contingency", f"{cont:.0%}", "applied once"),
+          ("Public sources", f"{len(SOURCES)}", "plus docs/VERIFICATION.md")])
+    crit(f"Contingency is counted once: {cont:.0%} in the estimate (the cost basis already holds 4%, only the "
+         "difference is added). The Monte Carlo run replaces it with simulated pricing and delay costs instead of "
+         "adding to it.", label="How contingency works", kind="info")
+    _mk("**Main assumptions** (change them in the sidebar under Advanced and Financial)")
     x = res["design"] if res["mode"] == "greenfield" else res["future"]
     rows = [("Location factor", f"{E.REGIONS[i['region']]['factor']:.2f} vs N. Virginia", "Market cost indices; assumption"),
-            ("Contingency", f"{float(i['contingency']):.0%}" if res["mode"] == "greenfield" else "10%", "Planning stage; assumption"),
+            ("Contingency", f"{cont:.0%}", "Planning stage; assumption. Applied once: the cost basis holds 4%, only the difference is added; the Monte Carlo replaces it rather than adding to it"),
             ("Escalation", f"{float(i.get('escalation') or 0):.0%}/yr to construction mid-point", "Assumption; 2026 cost index: North America up 13% this year, 6-10% expected next year"),
             ("Power price", f"${x['power_cost']:.3f}/kWh", "Regional default; US government energy statistics"),
             ("GPU rental", f"${x['gpu_price']:.2f}/GPU-hr at {i['utilization']:.0%} utilization",
@@ -690,55 +866,70 @@ def tab_assumptions(res):
             ("Pod delivery to first token", f"{float(i.get('pod_days') or DV.POD_DAYS_DEFAULT):.0f} days",
              DV.POD_DAYS_NOTE + " No pod size or price assumed.")]
     _df(pd.DataFrame(rows, columns=["Item", "Value", "Basis"]))
-    rec = res.get("reconciliation")
-    if rec:
-        _mk("**Reconciliation with the published 2026 average** ($17.6M/MW all-in, excluding chips/GPUs)")
-        _df(pd.DataFrame([{**r, "$/MW": (f"${r['$/MW'] / 1e6:,.1f}M" if r["$/MW"] is not None else "")} for r in rec]))
     if res["mode"] == "greenfield":
         _gw, _gk, _gb = E.region_wait(i["region"])
         _cp(f"Months to utility power in use: {float(i['months_to_power']):.0f}. Default for this location: {_gw} months "
             f"({'published' if _gk == 'published' else 'modelled estimate' if _gk == 'estimate' else 'no sourced figure, placeholder'}). {_gb}.")
-    _mk("**NVIDIA DSX POD: facts vs estimates** (Sourced = public figure; Estimate = derived, method shown; "
-        "Claim = vendor statement; Input = no public basis, you enter it)")
-    _df(pd.DataFrame(DX.facts_table()))
-    _mk("**Estimate accuracy**")
-    _cp("±30–50%: " + CX.ESTIMATE_LABEL.split(": ", 1)[1])
-    _mk("**Stage gates 0-7**")
-    _df(R.cx_tables(res)["stage_gates"])
-    _mk("**Specification quick reference** (current codes and standards)")
-    _df(R.cx_tables(res)["spec_reference"], height=420)
-    for k, items in CX.PLANNING_NOTES.items():
-        with st.expander(k):
-            for x in items:
-                _mk(f"- {x}")
-    _mk("**GPU platforms**")
-    _df(R.platform_table())
-    _mk("**Public sources**")
-    for a, b in SOURCES:
-        _mk(f"- **{a}**: {b}")
-    if SN.SHOW_NAMED_SOURCES:
-        _mk("**Citations** (publisher, title, date)")
-        for pub, title, when, use, url in SN.NAMED_SOURCES:
-            _mk(f"- {pub}, *{title}* ({when}): {use}. {url}")
-    _cp("Every number, range and source link: docs/VERIFICATION.md in the repository.")
+    rec = res.get("reconciliation")
+    if rec:
+        with fold("Reconciliation with the published 2026 average ($17.6M/MW all-in, excluding chips/GPUs)"):
+            _df(pd.DataFrame([{**r, "$/MW": (f"${r['$/MW'] / 1e6:,.1f}M" if r["$/MW"] is not None else "")} for r in rec]))
+    with fold("Benchmark checks: each key result against a public range"):
+        _df(ck)
+    with fold("🧊 NVIDIA DSX POD: facts vs estimates"):
+        _mk("**NVIDIA DSX POD: facts vs estimates** (Sourced = public figure; Estimate = derived, method shown; "
+            "Claim = vendor statement; Input = no public basis, you enter it)")
+        _df(pd.DataFrame(DX.facts_table()))
+    with fold("Estimate accuracy and stage gates 0-7"):
+        _cp("±30–50%: " + CX.ESTIMATE_LABEL.split(": ", 1)[1])
+        _df(R.cx_tables(res)["stage_gates"])
+    with fold("Specification quick reference (current codes and standards)"):
+        _df(R.cx_tables(res)["spec_reference"], height=420)
+    with fold("Planning notes"):
+        for k, items in CX.PLANNING_NOTES.items():
+            _mk(f"**{k}**")
+            for x_ in items:
+                _mk(f"- {x_}")
+    with fold("GPU platforms"):
+        _df(R.platform_table())
+    with fold(f"Public sources ({len(SOURCES)})"):
+        for a, b in SOURCES:
+            _mk(f"- **{a}**: {b}")
+        if SN.SHOW_NAMED_SOURCES:
+            _mk("**Citations** (publisher, title, date)")
+            for pub, title, when, use, url in SN.NAMED_SOURCES:
+                _mk(f"- {pub}, *{title}* ({when}): {use}. {url}")
+        _cp("Every number, range and source link: docs/VERIFICATION.md in the repository.")
 
 
 # ------------------------------------------------------------------ codes & procurement
 def tab_codes(res):
-    _mk("**Codes and standards to follow** (latest US editions, each checked on the publisher's site)")
-    _cp(CD.CODES_NOTE)
     df = R.codes_table()
-    for g, grp in df.groupby("Group", sort=False):
-        _mk(f"**{g}**")
-        _df(grp.drop(columns=["Group"]))
-    _mk("**Confirm locally**")
-    for x in CD.CONFIRM_LOCALLY:
-        _mk(f"- [ ] {x}")
-    st.divider()
+    proc = R.procurement_table()
+    sup = R.supplier_table()
+    pre = [x["item"].split(" (")[0] for x in res["cx"]["schedule"]["items"]
+           if x["flag"] == "Order before NTP" or x["flag"].startswith(("Critical", "Order now"))]
+    head("Codes to follow and what to buy first", "Latest US editions; long-lead packages and verified suppliers.")
+    mrow([("Codes and standards", f"{len(df)}", f"{df['Group'].nunique()} groups"),
+          ("Long-lead packages", f"{len(proc)}", "US procurement"),
+          ("Verified suppliers", f"{len(sup)}", "public sources"),
+          ("Order early", f"{len(pre)}", "before NTP or now")])
+    if pre:
+        crit("Order before construction starts: " + ", ".join(pre[:4]) + ".", label="Buy first")
     _mk("**US procurement: long-lead packages**")
-    _cp(PR.TARIFF_2026)
-    _df(R.procurement_table())
-    _mk("**Verified suppliers** (each backed by a public source; full links in docs/VERIFICATION.md)")
-    _in(PR.DISCLAIMER)
-    _df(R.supplier_table().drop(columns=["URL"]))
-
+    _df(proc)
+    with fold("📜 Codes and standards to follow"):
+        _mk("**Codes and standards to follow** (latest US editions, each checked on the publisher's site)")
+        _cp(CD.CODES_NOTE)
+        for g, grp in df.groupby("Group", sort=False):
+            _mk(f"**{g}**")
+            _df(grp.drop(columns=["Group"]))
+    with fold("Confirm locally"):
+        for x in CD.CONFIRM_LOCALLY:
+            _mk(f"- [ ] {x}")
+    with fold("Tariffs and trade (2026)"):
+        _cp(PR.TARIFF_2026)
+    with fold("Verified suppliers"):
+        _mk("**Verified suppliers** (each backed by a public source; full links in docs/VERIFICATION.md)")
+        _in(PR.DISCLAIMER)
+        _df(sup.drop(columns=["URL"]))

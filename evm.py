@@ -98,7 +98,7 @@ def compute(df: pd.DataFrame, status_month: float) -> dict:
         pv = bac * planned_pct(float(r["Planned start (month)"]), float(r["Planned finish (month)"]), status_month)
         pct = min(max(float(r["% complete"]), 0.0), 100.0) / 100
         ev = bac * pct
-        ac = float(r["Actual cost ($)"])
+        ac = max(float(r["Actual cost ($)"]), 0.0)   # a negative actual cost is a typing error, not a credit
         rows.append({"Work package": r["Work package"], "BAC": bac, "PV": pv, "EV": ev, "AC": ac, "SV": ev - pv,
                      "CV": ev - ac, "SPI": _ratio(ev, pv), "CPI": _ratio(ev, ac)})
     t = pd.DataFrame(rows)

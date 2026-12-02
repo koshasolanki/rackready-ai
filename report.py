@@ -76,7 +76,7 @@ def cost_lines(res) -> dict:
 
 ROADMAP_TEXT = ("Rack roadmap: typical enterprise and earlier AI racks (H100/H200/B200 HGX class) about 40-60 kW · "
                 "GB200/GB300 NVL72 about 120-140 kW (shipping today) · Vera Rubin NVL72 up to about 227 kW (shipping, "
-                "since 2H 2026) · Kyber NVL144 rack (Vera Rubin Ultra) about 600 kW (announced, 2H 2027, 800 VDC) · 1 MW racks "
+                "since 2H 2026) · Kyber NVL144 rack (Vera Rubin Ultra) about 600 kW (announced; Jul 2026 analyst report: 2028; 800 VDC) · 1 MW racks "
                 "(speculative).")
 
 
@@ -105,6 +105,23 @@ def headline(res) -> dict:
               "campus_rfs_text": S["phased"]["campus_range_text"]}
     common["platform"] = res["design"]["platform"]["label"] if res["mode"] == "greenfield" else res["platform"]["label"]
     return common
+
+
+def bottleneck(res) -> dict:
+    """The one thing that sets the date: critical path, utility power month and the longest-lead item."""
+    S = res["cx"]["schedule"]
+    cp = S["critical_path"]
+    items = S.get("items") or []
+    top = max(items, key=lambda x: x["lead_typ"]) if items else None
+    out = {"critical_path": cp, "cp_month": S["drivers"].get(cp, S["sc"]), "power_month": S["energization"],
+           "item": top["item"] if top else None, "lead_wk": top["lead_typ"] if top else None,
+           "po_month": max(top["po"], 0.0) if top else None, "flag": top["flag"] if top else ""}
+    t = f"{cp} sets ready for IT (about month {out['cp_month']:.0f})."
+    if top:
+        t += (f" Longest lead: {top['item'].split(' (')[0]}, {top['lead_typ']:,} weeks; place the order by month "
+              f"{out['po_month']:.0f}" + (" (before notice to proceed)." if top["flag"] == "Order before NTP" else "."))
+    out["text"] = t
+    return out
 
 
 def key_design_line(res) -> str:
