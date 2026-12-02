@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import math
 
+import climate as CLM
+import design as DS
 import platforms as PL
 
 DSX = "NVIDIA DSX POD (factory-built containers)"
@@ -30,7 +32,7 @@ POD_MASS_KG = 28_000            # Sourced: NVIDIA figure reported by business pr
 POD_L_M, POD_W_M = 12.19, 2.44  # Estimate: ISO 40 ft container footprint assumed; NVIDIA has not published it
 INSTALL_DAYS = 14.0             # Claim: NVIDIA "as little as 14 days" delivery to running, prepared site
 COOLANT_C = 45.0                # Sourced: NVIDIA, 45 C warm-water liquid cooling
-DRY_COOLER_M2_PER_MW = 1000 / 57   # Estimate: cooler maker's 57 kW of rejection per m2 of plot (vendor figure)
+DRY_COOLER_M2_PER_MW = DS.DEFAULTS["yard_m2_per_mw_reject"]   # Estimate: one basis with design.py (57 kW/m2)
 RACK_PRICE_RANGE = (7_800_000, 9_100_000)   # Sourced: two investment-bank estimates, May and Jun 2026
 NETWORK_PER_RACK = 1_200_000    # Sourced: investment-bank estimate, Jun 2026 (cross-check only)
 
@@ -319,14 +321,33 @@ def checks(i: dict, p: dict, sz: dict, sch: dict, v: dict, it_mw: float) -> list
                   f"{have:,.0f} m2 available" if have else "enter yard area",
                   (("Pass" if need <= have else "Fail") if have else "Enter") if need else "Confirm",
                   "Estimate: cooler maker's 57 kW/m2 plot density; spacing and noise can need more"))
-    # 5 dry cooler capability
+    # 5 dry cooler capability: your design dry-bulb and approach, else ASHRAE 2021 and the 9 K default (climate.py)
     db, ap = _f(i, "dsx_design_drybulb_c"), _f(i, "dsx_approach_k")
     if heat(i) == HEAT_DRY:
-        R.append(_row(5, "Dry coolers hold 45 C supply on the design day", NOW,
-                      f"{db:.1f} C + {ap:.1f} K = {db + ap:.1f} C" if (db is not None and ap is not None)
-                      else "enter design dry-bulb and cooler approach", f"<= {COOLANT_C:.0f} C",
-                      ("Pass" if db + ap <= COOLANT_C else "Fail") if (db is not None and ap is not None) else "Enter",
-                      "Local extreme dry-bulb (ASHRAE climate data) + cooler maker's approach"))
+        src = []
+        if db is None:
+            db = CLM.design_db(i.get("region", ""), i.get("climate_basis") or CLM.DEFAULT_BASIS)
+            if db is not None:
+                src.append("design dry-bulb from ASHRAE 2021 (" + (i.get("climate_basis") or CLM.DEFAULT_BASIS) + ")")
+        if ap is None:
+            ap = float(i.get("cooler_approach_k") or CLM.TOTAL_APPROACH_K)
+            src.append(f"approach {ap:.0f} K default (4 K CDU + 5 K cooler)")
+        if db is not None:
+            hr = CLM.heat_rejection(i.get("region", ""), approach_k=ap, design_db_c=db)
+            dry_ok = db + ap <= COOLANT_C
+            pre = hr.get("precooled_c")
+            ad_ok = pre is not None and pre + ap <= COOLANT_C
+            val = f"{db:.1f} C + {ap:.1f} K = {db + ap:.1f} C"
+            if not dry_ok and pre is not None:
+                val += f"; with adiabatic pre-cooling {pre:.1f} C + {ap:.1f} K = {pre + ap:.1f} C"
+            st = "Pass" if dry_ok or ad_ok else "Fail"
+            how = ("dry coolers alone" if dry_ok else "adiabatic pre-cooling needed" if ad_ok
+                   else "trim chillers needed")
+        else:
+            val, st, how = "enter design dry-bulb and cooler approach", "Enter", ""
+        R.append(_row(5, "Dry coolers hold 45 C supply on the design day", NOW, val, f"<= {COOLANT_C:.0f} C", st,
+                      "; ".join(x for x in [how] + src if x) or
+                      "Local extreme dry-bulb (ASHRAE climate data) + CDU and cooler approach"))
     else:
         R.append(_row(5, "Tower make-up water secured", NOW, "towers evaporate water", "utility letter",
                       "Confirm", "Open towers need make-up water and blowdown discharge permits"))

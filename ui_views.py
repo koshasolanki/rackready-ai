@@ -1,6 +1,8 @@
 """RackReady AI - Streamlit views: summary, tabs and charts."""
 from __future__ import annotations
 
+import json
+
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -9,11 +11,13 @@ from datetime import date
 
 import buildcx as CX
 import delivery as DV
+import design as DS
 import dsx_pod as DX
 import codes as CD
 import costlines as CL
 import engine as E
 import evm as EV
+import finance as FN
 import guide as G
 import platforms as PL
 import procurement as PR
@@ -115,7 +119,9 @@ def summary(res):
                       ("stick-built: " + rfi[0]) if S["lead_given"] else "POD lead time not entered"))
     else:
         items.append(("Ready for IT, phase 1" if h["phases"] > 1 else "Ready for IT", rfi[0], rfi[1]))
-    items.append(("Payback (incl. IT)", R.yrs(h["payback"]), f"after ready for IT · NPV {R.money(h['npv'])}"))
+    irr = h.get("irr_after_tax")
+    items.append(("Payback (incl. IT)", R.yrs(h["payback"]), f"after ready for IT · NPV {R.money(h['npv'])}"
+                  + (f" · IRR {irr:.1%} after tax" if irr is not None else "")))
     mrow(items)
     crit(b["text"])
     if x and x["status"] != "Pass":
@@ -364,6 +370,22 @@ def tab_design(res):
     if gf:
         with fold(f"⚡ Power architecture: {pa['arch']}"):
             power_arch_section(res)
+        clim = res["design"]["design"].get("climate")
+        if clim and clim.get("known"):
+            with fold(f"🌡️ Heat rejection for this climate: {clim['mode']}"):
+                _df(pd.DataFrame([
+                    ("Weather station (ASHRAE 2021)", f"{clim['station']} (WMO {clim['wmo']})"),
+                    ("Design dry-bulb", f"{clim['design_db_c']:.1f} C ({clim['basis']})"),
+                    ("Dry-cooler limit", f"{clim['limit_c']:.0f} C = 45 C supply - {clim['approach_k']:.0f} K approach"),
+                    ("Pre-cooled air on the design day", f"{clim['precooled_c']:.1f} C (adiabatic, "
+                                                         f"{clim['eta']:.0%} effective, wet-bulb {clim['mcwb_c']:.1f} C)"),
+                    ("Hours a year above the dry limit", f"{clim['hours_above_dry']:,.0f} (estimate)"),
+                    ("Trim-chiller hours", f"{clim['hours_trim']:,.0f}"),
+                    ("WUE from adiabatic water", f"{clim['wue']:.3f} L/kWh (pad bleed-off not included)"),
+                ], columns=["Item", "Value"]))
+                _cp("Hours are estimated from ASHRAE monthly mean, spread and daily range (checked against the "
+                    "0.4/1/2% design points to within about 2x); use hourly weather files for the real design. "
+                    "PUE changes only when trim chillers run; dry-cooler fan energy is not climate-adjusted.")
     pick = st.radio("Design case", list(options), horizontal=True, key="design_case",
                     help="Choose which design the calculations below describe.")
     dz = options[pick]
@@ -390,6 +412,22 @@ def tab_ops(res):
           ("Operating cost, year 1", R.money(x["opex"]), "energy, staff, upkeep"),
           ("Net, year 1", R.money(x["revenue"] - x["opex"]), "before IT refresh"),
           ("NPV", R.money(x["npv"]), f"payback {R.yrs(x['payback'])}")])
+    fin = x.get("finance")
+    if fin:
+        def _pc(v):
+            return f"{v:.1%}" if v is not None else "n/a"
+        mrow([("After-tax NPV", R.money(fin["npv_after_tax"]), "discounted to construction start"),
+              ("IRR after tax", _pc(fin["irr_after_tax"]), f"pre-tax {_pc(fin['irr_pre_tax'])}"),
+              ("Payback from construction start", R.yrs(fin["payback_years_from_ntp"]), "after tax"),
+              ("Ready for IT", f"month {fin['rfs_months']:.0f}", "after construction start")])
+        with fold("How the after-tax view is worked out (construction draws, tax, IRR)"):
+            _cp("Headline NPV and payback above stay on the earlier basis (pre-tax, all investment at ready for IT) "
+                "so they compare with earlier versions. This view is " + FN.BASIS_TEXT + ". Land and "
+                "interconnection paid at construction start and an even draw are assumptions; tax rate is an input.")
+            yrs_ = len(fin["taxes"])
+            _df(pd.DataFrame({"Operating year": list(range(1, yrs_ + 1)),
+                              "Depreciation $M": [round(v / M, 1) for v in fin["depreciation"]],
+                              "Tax $M": [round(v / M, 1) for v in fin["taxes"]]}))
     if res["mode"] == "greenfield":
         rows = E.sensitivity(res)
         if rows:
@@ -492,6 +530,12 @@ def phases_section(S, res):
             "the stagger later; the full-campus utility service is reserved from the start.")
 
 
+@st.cache_data(max_entries=32, show_spinner=False)
+def _mc_cached(_res, inputs_key: str, rows: list):
+    """5,000-run Monte Carlo, cached on the inputs and the risk table (fixed seed, so results are identical)."""
+    return MC.simulate(_res, rows)
+
+
 def risk_section(res):
     _mk("**Cost and schedule risk (Monte Carlo)**: probability and delay range per active risk. Edit the table to "
         "use your own risk-workshop values.")
@@ -503,7 +547,7 @@ def risk_section(res):
     rows = edited.to_dict("records") if isinstance(edited, pd.DataFrame) else base_rows
     st.download_button("Download the risk table (CSV)", pd.DataFrame(rows).to_csv(index=False).encode(),
                        "risk_probabilities.csv", "text/csv", key="mc_csv")
-    m = MC.simulate(res, rows)
+    m = _mc_cached(res, json.dumps(res["inputs"], sort_keys=True, default=str), rows)
     c = st.columns(4)
     metric(c[0], "Cost P50", R.money(m["cost_p50"]), f"estimate {R.money(m['base_cost'])}")
     metric(c[1], "Cost P80", R.money(m["cost_p80"]), f"+{R.money(m['cost_p80'] - m['base_cost'])} vs estimate")
@@ -829,6 +873,23 @@ SOURCES = [
      "waitlist 278 weeks; transformer waitlist 162 weeks; circuit breakers 137 weeks"),
     ("ASHRAE TC 9.9 thermal and liquid cooling guidance", "Recommended inlet 18-27 C for all air classes with "
      "dew-point limits; liquid classes W17-W45 and W+"),
+    ("ASHRAE 2021 climatic design conditions (one station per location)", "Design dry-bulb (0.4% and n=20-year "
+     "extreme), coincident wet-bulb, monthly means, spreads and daily ranges: heat rejection mode and WUE"),
+    ("45 C warm-water chiller-hours analysis and dry-cooler datasheets, 2026", "4 K CDU + 5 K cooler approach (dry "
+     "coolers alone to about 36 C); 1,000 kW cooler: 300,000 m3/h with a 10 K air rise"),
+    ("Adiabatic pad test white paper", "Saturation efficiency about 74% at 600 fpm (model uses 70%)"),
+    ("Analyst rack-price estimates, 2026", "Vera Rubin NVL72 $7.8-9.1M; Kyber (144 GPU packages) about $41.6M (Aug 2026)"),
+    ("Reserved GPU list prices, Dec 2026", "GB200 $3.25-3.60 and GB300 $3.50-3.90 per GPU-hr at one seller: the ratio "
+     "used to derive the GB200 3-year rate"),
+    ("2026 data center delay studies", "Nearly 40% of 2026 projects likely > 3 months late (satellite study); 30-50% "
+     "of 2026 capacity at risk of delay: Monte Carlo calibration"),
+    ("2026 interconnection planning guide", "Under 1 MW 4-9 months, 1-5 MW 8-18, 5-20 MW 14-30; constrained markets "
+     "+50-100%"),
+    ("2026 new-equipment list prices", "3,000 kVA pad-mount transformer $79-139k; 4,000 A 480 V switchboard $139-152k"),
+    ("US tax code and IRS Publication 946", "21% federal rate; 39-year nonresidential real property; 5-year computers; "
+     "80% cap on loss carryforward use"),
+    ("ASCE 7-16 Table 11.6-1; 100 kW+ hall design guide", "Seismic design category from S_DS and risk category; at "
+     "least 4.5 m clear height"),
     ("US codes and standards (NFPA, ICC, ASHRAE, TIA, BICSI, IEEE, UL, OSHA, EPA)",
      "Latest editions listed in the Codes & procurement tab; the design calculations follow their rules"),
 ]
@@ -858,6 +919,17 @@ def tab_assumptions(res):
             ("Rental price change", f"{float(i.get('price_change') or 0):+.0%}/yr", "Assumption"),
             ("Land", f"${R._land(i):,.0f}/acre", "Indicative powered-land price; assumption"),
             ("Discount rate", "8%", "Assumption"),
+            ("GPU rate basis", f"${x['gpu_price']:.2f}/GPU-hr" + (" (your rate)" if i.get("gpu_price") else
+                               " (on-demand list)" if i.get("gpu_rate_basis") == E.GPU_BASIS_ONDEMAND else
+                               " (3-year contract)"),
+             f"{(res['design']['platform'] if res['mode'] == 'greenfield' else res['platform']).get('gpu_hr_label', '')}: "
+             f"{(res['design']['platform'] if res['mode'] == 'greenfield' else res['platform']).get('gpu_hr_source', '')}"),
+            ("Tax and depreciation", f"{float(i.get('tax_rate') if i.get('tax_rate') is not None else FN.TAX_RATE):.0%}"
+                                     " federal, straight-line", FN.BASIS_TEXT),
+            ("Monte Carlo probabilities", f"generic values x {MC.CALIBRATION:.2f}", "Calibrated: " + MC.CAL_SOURCE),
+            ("UPS N+1", "one spare module per paralleled block of "
+                        f"{int(i.get('ups_block_modules') or DS.DEFAULTS['ups_group'])}",
+             "Parallel-redundant definition (UPS maker's configuration white paper); block size is an input"),
             ("Cooling rule", "Direct-to-chip liquid above 45 kW/rack", "Air about 30 kW, rear-door about 45 kW practical limits"),
             ("Transformer lead", f"{E.TRANSFORMER_WEEKS} weeks planning midpoint (range 128-210)",
              "Waitlists about 162 weeks (Oct 2026); Q2 2025 average 128 weeks"),
@@ -867,7 +939,7 @@ def tab_assumptions(res):
              DV.POD_DAYS_NOTE + " No pod size or price assumed.")]
     _df(pd.DataFrame(rows, columns=["Item", "Value", "Basis"]))
     if res["mode"] == "greenfield":
-        _gw, _gk, _gb = E.region_wait(i["region"])
+        _gw, _gk, _gb = E.region_wait(i["region"], res["design"]["it_mw"] if res.get("mode") == "greenfield" else None)
         _cp(f"Months to utility power in use: {float(i['months_to_power']):.0f}. Default for this location: {_gw} months "
             f"({'published' if _gk == 'published' else 'modelled estimate' if _gk == 'estimate' else 'no sourced figure, placeholder'}). {_gb}.")
     rec = res.get("reconciliation")

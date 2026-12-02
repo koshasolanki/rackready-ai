@@ -90,7 +90,9 @@ def test_fitout_regroup_adds_back_to_construction():
 def test_network_fabric_and_fiber_priced_within_public_ranges(name):
     p = PL.platform(name)
     assert 0.08 <= CL.fabric_share(p) <= 0.20          # networking about 8-20% of cluster cost
-    assert 2_000 <= CL.fabric_per_gpu(p) <= 20_000      # several optics at about $1,000 each plus switches/NICs
+    # Round 7: Kyber counts 144 GPU packages of 4 dies (was 576 dies), so compare it per die
+    per = CL.fabric_per_gpu(p) / (4 if name.startswith("Kyber") else 1)
+    assert 2_000 <= per <= 20_000      # several optics at about $1,000 each plus switches/NICs
 
 
 def test_lines_present_and_positive():
@@ -145,8 +147,9 @@ def test_official_event_name():
 
 
 def test_preset_totals_pinned():
-    want = {"100 MW AI campus": (2367.9, 6115.9),          # Dec 1, 2026: 6%/yr escalation, 54-month N. Virginia wait, diesel $5.47
-            "10 MW edge AI hall": (215.1, 588.6),          # + 13% size factor below 20 MW, H200 $4.65/GPU-hr
+    # Round 7: one cooler-yard basis (188 sf/MW) trims land: 100 MW -$2.0M, 10 MW -$0.1M
+    want = {"100 MW AI campus": (2365.9, 6113.9),          # Dec 1, 2026: 6%/yr escalation, 54-month N. Virginia wait, diesel $5.47
+            "10 MW edge AI hall": (215.0, 588.5),          # + 13% size factor below 20 MW, H200 $4.65/GPU-hr
             "Existing-hall fit-out (200 racks, 15 kW -> GB300)": (360.7, 1372.3)}
     for name, (total, total_all) in want.items():
         h = R.headline(E.run_model(E.PRESETS[name]))

@@ -122,6 +122,7 @@ def test_power_prices_and_lead_times():
 
 def test_gpu_rates_inside_public_ranges():
     for name, (lo, hi) in E.GPU_MARKET.items():
+        lo = min(lo, E.GPU_CONTRACT_RANGE.get(name, (lo, hi))[0])   # Round 7: 3-year contract basis
         assert lo <= PL.PLATFORMS[name]["gpu_hr"] <= hi
     assert 2.0 <= PL.PLATFORMS["H100 HGX"]["gpu_hr"] <= 4.0   # Hopper-class $2-4
 

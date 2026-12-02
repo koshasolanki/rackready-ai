@@ -138,10 +138,60 @@ LATER = "Can be added later if space is reserved"
 TARGETS = ["Vera Rubin NVL72", "Kyber NVL144 (Vera Rubin Ultra)"]
 
 
-def core_shell(day1: dict, targets: dict) -> list[dict]:
+# Site checks (Round 7). Clear height: an engineering guide for 100 kW+ racks gives at least 4.5 m clear for
+# overhead busway, coolant headers, cable tray and access (kvrm.in AI-ready design guide, read 2 Dec 2026).
+# Seismic: ASCE 7-16 Table 11.6-1 (seismic design category from S_DS and risk category).
+MIN_CLEAR_M = 4.5
+M_PER_FT = 0.3048
+
+
+def seismic_category(sds: float, risk: str = "II") -> str:
+    """ASCE 7-16 Table 11.6-1 (short-period response)."""
+    iv = str(risk).upper() == "IV"
+    if sds < 0.167:
+        return "A"
+    if sds < 0.33:
+        return "C" if iv else "B"
+    if sds < 0.50:
+        return "D" if iv else "C"
+    return "D"
+
+
+def site_checks(i: dict, v0: dict) -> list[dict]:
+    i = i or {}
+    rows = []
+
+    def add(item, d1, tgt, unit, ok, fix):
+        rows.append({"Item": item, "Tag": NOW, "Day one": d1, "Target": tgt, "Unit": unit,
+                     "Result": ok, "What to do": fix})
+    ch = i.get("clear_height_m")
+    add("Clear height (data hall)", f"{float(ch):.1f}" if ch else "enter", f">= {MIN_CLEAR_M:.1f}", "m",
+        ("Pass" if float(ch) >= MIN_CLEAR_M else "Fail") if ch else "Enter",
+        f"Minimum {MIN_CLEAR_M} m clear for 100 kW+ racks with overhead busway, coolant headers and tray "
+        "(engineering guide); confirm the tallest target rack with its maker.")
+    sds = i.get("seismic_sds")
+    rc = i.get("risk_category") or "II"
+    if sds is not None:
+        cat = seismic_category(float(sds), rc)
+        add("Seismic design category (ASCE 7-16 Table 11.6-1)", f"S_DS {float(sds):.2f}, risk {rc}", "A-C", "SDC",
+            "Pass" if cat in ("A", "B", "C") else "Design for it",
+            f"SDC {cat}." + (" Anchor racks, CDUs and piping and brace overhead services (ASCE 7 Chapter 13); "
+                             "heavy racks need engineered anchorage." if cat == "D" else ""))
+    else:
+        add("Seismic design category (ASCE 7-16 Table 11.6-1)", "enter S_DS", "A-C", "SDC", "Enter",
+            "Enter the site's design short-period acceleration S_DS from the ASCE hazard tool.")
+    have = i.get("site_acres")
+    need = float(v0.get("land_acres") or 0)
+    add("Site area", f"{float(have):,.1f}" if have else "enter", f">= {need:,.1f}", "acres",
+        ("Pass" if float(have) >= need else "Fail") if have else "Enter",
+        "Land the design needs (building footprint + yards at the coverage ratio) against the site you have.")
+    return rows
+
+
+def core_shell(day1: dict, targets: dict, i: dict | None = None) -> list[dict]:
     """day1 / targets[name] = {"kw", "weight_lb", "v": design values}. Pass/fail against the day-one design."""
     v0 = day1["v"]
-    rows = []
+    rows = site_checks(i, v0)
 
     def add(item, tag, d1, tgt, unit, ok, fix):
         rows.append({"Item": item, "Tag": tag, "Day one": d1, "Target": tgt, "Unit": unit,
@@ -160,9 +210,6 @@ def core_shell(day1: dict, targets: dict) -> list[dict]:
         add(f"Slab: point load per caster · {lab}", NOW, round(v0["caster_kn"], 2), round(vt["caster_kn"], 2), "kN",
             "Pass" if ok else "Fail",
             "Slab carries it." if ok else "Design the slab and topping for the heavier caster load now.")
-        add(f"Clear height · {lab}", NOW, "not modeled", "not modeled", "ft", "Confirm",
-            "Set clear height now for the tallest target rack plus overhead busway, liquid piping and cable tray; "
-            "confirm the rack height with the maker.")
         more = int(vt["cdus"]) - int(v0["cdus"])
         add(f"Reserved MEP / CDU area · {lab}", LATER, int(v0["cdus"]), int(vt["cdus"]), "CDUs",
             "Pass" if more <= 0 else "Reserve space",

@@ -104,6 +104,9 @@ def headline(res) -> dict:
               "phases": S["phased"]["count"], "phase_mw": S["phased"]["phase_mw"],
               "campus_rfs_text": S["phased"]["campus_range_text"]}
     common["platform"] = res["design"]["platform"]["label"] if res["mode"] == "greenfield" else res["platform"]["label"]
+    common["irr_after_tax"] = x.get("irr_after_tax")
+    common["npv_after_tax"] = x.get("npv_after_tax")
+    common["payback_from_ntp"] = x.get("payback_from_ntp")
     return common
 
 
@@ -480,6 +483,10 @@ def markdown_report(res, narrative: str = "", narrative_src: str = "") -> str:
            f"{money(h['total_all'])}",
            "- **Not in the total (unticked):** " + (", ".join(h["excluded"]) if h["excluded"] else "none"),
            f"- **Payback (incl. IT, from ready-for-service):** {yrs(h['payback'])}; NPV {money(h['npv'])}",
+           *([f"- **After tax, from construction start:** NPV {money(h['npv_after_tax'])}; IRR "
+              + (f"{h['irr_after_tax']:.1%}" if h.get('irr_after_tax') is not None else "n/a")
+              + f"; payback {yrs(h['payback_from_ntp'])} (21% tax by default, straight-line depreciation)"]
+             if h.get("npv_after_tax") is not None else []),
            f"- **Ready for IT:** {h['rfs_text']}",
            f"- **Verdict:** {rec['headline']}. {rec['detail']}",
            f"- **Key design:** {key_design_line(res)}"]
@@ -681,7 +688,9 @@ def pdf_report(res) -> bytes:
     head("Operations & schedule")
     sch = res["design"]["schedule"] if res["mode"] == "greenfield" else res["schedule"]
     text(f"Operating cost {money(x['opex'])}/yr; revenue year 1 {money(x['revenue'])} at ${x['gpu_price']:.2f}/GPU-hr, "
-         f"{i['utilization']:.0%} utilization; NPV {money(x['npv'])} over {i['years']} years at 8%. "
+         f"{i['utilization']:.0%} utilization; NPV {money(x['npv'])} over {i['years']} years at 8%"
+         + (f" (after tax from construction start {money(x['npv_after_tax'])}, IRR {x['irr_after_tax']:.1%})"
+            if x.get("irr_after_tax") is not None else "") + ". "
          f"Critical path: {sch['critical_path']}; ready for IT {res['cx']['schedule']['range_text']}. "
          + _order_line(res), 7.5)
     head("Checks & warnings")

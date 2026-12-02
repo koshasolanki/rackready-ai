@@ -96,10 +96,14 @@ def test_reconciliation_table():
 # ------------------------------------------------------------------ re-sourced numbers
 def test_gpu_defaults_and_ranges_from_dated_sources():
     gh = {n: PL.platform(n)["gpu_hr"] for n in ("H100 HGX", "H200 HGX", "B200 HGX", "GB200 NVL72", "GB300 NVL72")}
-    assert gh == {"H100 HGX": 2.97, "H200 HGX": 4.65, "B200 HGX": 7.09, "GB200 NVL72": 11.90, "GB300 NVL72": 5.90}
+    # Round 7: one 3-year contract basis; GB200 is derived (GB300 midpoint x one seller's reserved GB200/GB300 ratio)
+    # instead of the large-cloud list $11.90, which stays as the top of its contract range.
+    assert gh == {"H100 HGX": 2.97, "H200 HGX": 4.65, "B200 HGX": 7.09, "GB200 NVL72": 5.45, "GB300 NVL72": 5.90}
+    assert E.GPU_CONTRACT_RANGE["GB200 NVL72"] == (3.25, 11.90)
     assert E.GPU_MARKET == {"H100 HGX": (1.54, 11.06), "H200 HGX": (2.29, 10.60), "B200 HGX": (4.09, 14.24),
                             "GB200 NVL72": (10.50, 17.31), "GB300 NVL72": (4.62, 18.00)}
     for n, (lo, hi) in E.GPU_MARKET.items():          # every default sits inside its own public range
+        lo = min(lo, E.GPU_CONTRACT_RANGE.get(n, (lo, hi))[0])
         assert lo <= PL.platform(n)["gpu_hr"] <= hi, n
         assert any(c["check"] == "gpu_price" and c["ok"] and E.GPU_MARKET_DATE in c["source"]
                    for c in E.run_model({"platform": n})["checks"]), n
