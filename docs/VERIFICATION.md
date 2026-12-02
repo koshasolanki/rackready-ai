@@ -75,8 +75,29 @@ What to ask NVIDIA and the POD makers to close these: [DSX_POD_DATA_REQUEST.md](
 
 | Item | RackReady | Other source | Note |
 |---|---|---|---|
-| Facility cost per MW, Vera Rubin | $23.7M/MW before escalation and land ($28.1M all-in) | Bernstein: about $15B of physical infrastructure per GW for Vera Rubin (12 Jun 2026); 2026 cost guide: $17.6M/MW all-in, US and Canada | RackReady's Vera Rubin basis ($21.6M/MW) is interpolated on a density ladder; it may be high. Not changed: no single source states a Vera Rubin facility cost by trade. |
+| Facility cost per MW, Vera Rubin | **Resolved 2 Dec 2026**: $19.16M/MW basis (was $21.63M, interpolated with no source) -> $24.9M/MW all-in | Bernstein $15B per GW of facility power = $19.2M per MW of rack load; 2026 Data Center Development Cost Guide $17.6M/MW all-in | See the bridge below. Same scope is within 3% of Bernstein; the rest is contingency, owner costs and cost growth. |
 | Facility residual value | not counted (10-year analysis) | buildings last 20-30 years | Conservative: understates net present value; payback is unaffected. |
+
+### Benchmark bridge: published figure -> this app (100 MW Vera Rubin preset, $M per MW of IT, no GPUs)
+
+Scopes, read 2 Dec 2026:
+- **Bernstein** (8 Jun 2026, [as reported](https://www.investing.com/news/technology-news/what-it-costs-to-deploy-1gw-of-nvidia-vera-rubin-infrastructure-4740730); full note text at [Plugin Capital](https://plugin-capital.com/2026/06/15/how-much-would-it-cost-to-build-a-gw-level-vera-rubin-data-center/)): $15B per GW of **total facility power**, covering land, buildings, substations, mechanical, electrical and cooling. It uses the same figure as Blackwell. Racks draw about 78% of facility power, so this is **$19.2M per MW of rack load**, which is the app's MW.
+- **Cushman & Wakefield**, [2026 Data Center Development Cost Guide](https://ir.cushmanwakefield.com/news/press-release-details/2026/Cushman--Wakefield-Releases-2026-Data-Center-Development-Cost-Guide-Citing-21-Rise-in-Per-MW-Construction-Costs/default.aspx) (3 Sep 2026): $17.6M per MW all-in for the most modern US and Canadian facilities. It includes land, site, power infrastructure, construction and contingency, and excludes chips and GPUs. Its range is $8.9-23.3M. It is a 2026-dollar average across workload types, not a 227 kW liquid-cooled build.
+
+| Step | Bernstein | 2026 Development Cost Guide |
+|---|---|---|
+| Published figure, converted to $ per MW of rack load | 19.23 | 17.60 |
+| Same scope, 2026 dollars: difference (this app's building, power, cooling, land, utility connection, location factor) | +0.61 (+3%) | |
+| Liquid-cooled AI premium, about 10% (2025-26 cost index) | | +1.76 |
+| Remainder not broken out by the guide (15% contingency here; backup power and liquid cooling sized for 227 kW racks) | | +3.10 |
+| Contingency raised to 15% (the base holds 4%) | +1.87 | (in the remainder) |
+| Owner costs, 3% | +0.63 | (in the remainder) |
+| Spares and first fill | +0.12 | (in the remainder) |
+| **Same scope, 2026 dollars** | 22.46 | 22.46 (inside the guide's range) |
+| Cost growth to the middle of construction (6% a year; the 54-month utility wait pushes construction out) | +2.49 | +2.49 |
+| **This app** | **24.94** | **24.94** |
+
+**What was wrong:** the Vera Rubin facility rate ($21.63M) was interpolated on a density ladder, and no source supports the step up from GB300. It is now the sourced basis ($19.16M). 100 MW total cost to build went from $2.81B to $2.49B, and cost per MW from $28.1M to $24.9M. **What is legitimate:** 15% contingency (AACE, low end for this accuracy class), 3% owner costs, and cost growth while the site waits 54 months for power. The bridge is computed in the app (`report.benchmark_bridge`), and tests check that it adds up exactly.
 
 ### Double-count audit (tests/test_reconciliation.py)
 
@@ -116,7 +137,7 @@ Roadmap weights, prices and rental rates for Rubin, Kyber and the ASIC rack are 
 | Air-cooled facility (15 kW/rack) | $12.0M/MW (+15% contingency -> $13.2M) | $10-15M/MW | Verified | 2026 global data center outlook (real-estate advisor): $11.3M/MW average shell & core (air-cooled); 2026 cost guide: US & Canada $17.6M/MW all-in |
 | H100 HGX facility | $17.0M/MW | $15-25M+/MW | Verified range | 2026 outlook: AI fit-out up to $25M/MW; 2026 cost index: US AI-ready builds about +10%, advanced AI sites $14-16/W |
 | GB300 NVL72 facility | $19.2M/MW basis -> $21.1M/MW at 15% contingency | $15-25M+/MW | Verified range | as above |
-| Vera Rubin facility | $21.6M/MW | $15-25M+/MW | Derived; estimate | interpolated on the density ladder |
+| Vera Rubin facility | $19.16M/MW (was $21.63M) | $18.3-28M/MW | Sourced basis | Same as GB300: Bernstein (8 Jun 2026) carries the same $15B per GW of physical infrastructure for Vera Rubin as for Blackwell ($12-15B observed for new top-tier builds), and the GB300 basis already matches that per MW of rack load. No source supports the old density step-up; a possible premium stays in the $28M high end |
 | Kyber 600 kW facility | $30.3M/MW | above $25M/MW | **Estimate** | no public cost data yet for 600 kW halls |
 | Cost growth | escalation 6%/yr to construction mid-point | 6-13%/yr | Verified (low end of the outlook) | 2026 cost index: North America +13% in 2026, global 6%, 6-10% expected next year; 2026 cost guide (+21% since Q4 2024) |
 | Contingency | 15% (planning; was 8%) | 10-25%+ for Class 5-4 | Assumption, referenced | AACE International PGD 02, Guide to Quantitative Risk Analysis (https://library.aacei.org/pgd02/pgd02.shtml, read 2 Dec 2026): "20, 15, and 10 percent for Class 5, 4 and 3" as an example of simple predetermined percentages, which AACE says are generally not recommended over a risk analysis. AACE RP 119R-21 (Rev. 28 Nov 2022, https://web.aacei.org/docs/default-source/toc/toc_119r-21.pdf): a +50/-30% range goes with a contingency of about 25%. The app's ±30-50% label is Class 5-like, so 15% is at the low end; the Monte Carlo tab gives P50/P80. |

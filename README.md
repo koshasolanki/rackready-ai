@@ -35,12 +35,12 @@ full Markdown report, CSV tables and an Excel file with every table.
 
 | Preset | Design | Total | Per MW IT | Every line ticked | Payback | Ready for IT | Verdict |
 |---|---|---|---|---|---|---|---|
-| 100 MW AI campus | Vera Rubin NVL72, 441 racks, direct-to-chip liquid | $2.81B | $28.1M | $7.08B | 8.3 years after it starts running at $7.35/GPU-hr (value from ready −$1.08B); pays back in 5 years only at $10.33/GPU-hr | about 59–62 months from start (54-month N. Virginia utility wait) | Build today + future-ready provisions |
-| 10 MW edge AI hall | Vera Rubin NVL72, 45 racks, direct-to-chip liquid | $279.8M | $28.0M | $714.3M | 8.2 years at $7.35/GPU-hr (value from ready −$102.5M) | about 39–40 months from start | Full future build on day one |
+| 100 MW AI campus | Vera Rubin NVL72, 441 racks, direct-to-chip liquid | $2.49B | $24.9M | $6.77B | 7.9 years after it starts running at $7.35/GPU-hr (value from ready −$721M); pays back in 5 years only at $9.85/GPU-hr | about 59–62 months from start (54-month N. Virginia utility wait) | Build today + future-ready provisions |
+| 10 MW edge AI hall | Vera Rubin NVL72, 45 racks, direct-to-chip liquid | $248.1M | $24.8M | $682.6M | 7.8 years at $7.35/GPU-hr (value from ready −$65.5M) | about 39–40 months from start | Full future build on day one |
 
 Vera Rubin numbers use the median of two published 3-year pre-order prices ($7.25 and $7.45 per GPU-hour, read 2 Dec
 2026) and a $7.85M rack plus $1.2M networking (analyst estimates as reported). For comparison GB300 NVL72 at the
-published $5.10 median pays back in 6.1 years. Anything without a verified figure (Kyber, ASIC racks, the Vera Rubin
+published $5.10 median pays back in 6.1 years. Cost per MW is reconciled step by step with Bernstein ($19.2M per MW of rack load) and the 2026 Data Center Development Cost Guide ($17.6M) in docs/VERIFICATION.md section 0. Anything without a verified figure (Kyber, ASIC racks, the Vera Rubin
 token view, default DSX POD pricing) shows "In development" and is left out of totals and headlines. Sources last
 checked 2 December 2026; see [docs/VERIFICATION.md](docs/VERIFICATION.md) section 0. The DSX POD information still needed is listed in [docs/DSX_POD_DATA_REQUEST.md](docs/DSX_POD_DATA_REQUEST.md).
 

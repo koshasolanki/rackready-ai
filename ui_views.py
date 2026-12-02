@@ -145,10 +145,30 @@ def summary(res):
         crit(b["text"])
         if x and x["status"] != "Pass":
             dsx_status(x)
+        benchmark_view(res)
         _cp(f"Utility power on at month {b['power_month']:.0f}. Payback and value count GPU hardware and rental revenue; "
             f"value today discounts everything back to the start date. 2026 US dollars. "
             f"Key design: {R.key_design_line(res)}.")
     _cp(E.DISCLAIMER)
+
+
+def benchmark_view(res):
+    """How the cost per megawatt compares with the two published benchmarks, step by step."""
+    b = R.benchmark_bridge(res)
+    if not b or R.in_development(res)["cost"]:
+        return
+    _mk(f"**How {R.money(b['total'])} per megawatt compares with published benchmarks** (no GPUs in either)")
+    for key in ("bernstein", "cw"):
+        rows = [{"Step": a, "$M per MW": f"{v / M:+,.2f}" if i not in (0,) and not a.startswith("Same scope")
+                 else f"{v / M:,.2f}"} for i, (a, v) in enumerate(b[key])]
+        rows.append({"Step": "This project", "$M per MW": f"{b['total'] / M:,.2f}"})
+        st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+    lo, hi = b["cw_range"]
+    _cp(f"On the same scope this project is {b['same_scope_pct']:+.0%} against the investment-bank figure. In 2026 "
+        f"dollars it is {R.money(b['ours_2026'])} per megawatt, inside the guide's {R.money(lo)}-{R.money(hi)} range. "
+        "The rest of the gap to the investment-bank figure is contingency, owner costs and cost growth while the site "
+        "waits for power. Sources: "
+        + "; ".join(f"{a} ({u})" for a, u in b["sources"]) + ".")
 
 
 def init_include_state():

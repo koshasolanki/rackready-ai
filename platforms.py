@@ -114,6 +114,12 @@ GB200_RATE_EST = round(RATE_1YR_MEDIAN["GB200 NVL72"] * GB200_3YR_FACTOR, 2)    
 # Both are pre-orders for capacity delivered from 2027. Same providers' GB300 3-year prices: $4.62 and $5.95.
 VR_RATE_3YR = {"Runware": 7.25, "STN": 7.45}
 VR_RATE = round(sum(VR_RATE_3YR.values()) / len(VR_RATE_3YR), 2)                      # $7.35 (median of two)
+# Facility cost basis for Vera Rubin NVL72 ($ per MW of rack IT load, 2026 dollars, same scope as every platform rate).
+# Was $21,631,300, interpolated on the density ladder with no source behind the step up from GB300. The only
+# Vera Rubin-specific published figure (Bernstein, 8 Jun 2026, as reported by Investing.com and others) carries the
+# SAME physical-infrastructure cost per GW as Blackwell ($15B per GW; operators observe $12-15B for new top-tier
+# builds), so Vera Rubin now uses the GB300 basis. A possible density premium stays in the high end of the range.
+VR_FACILITY_RATE = 19_162_800
 # Vera Rubin NVL72 rack price WITHOUT the scale-out network: Morgan Stanley $7.80M (bill of materials as paid by
 # cloud providers, reported 21 May 2026, https://www.tomshardware.com/tech-industry/artificial-intelligence/nvidias-
 # memory-costs-soar-485-percent-latest-ai-systems-now-cost-usd7-8-million-to-build-memory-now-comprises-25-percent-
@@ -183,7 +189,7 @@ P = {
     "Vera Rubin NVL72": dict(
         label="NVIDIA Vera Rubin NVL72", status="shipping", year=2026,
         kw=227.0, kw_peak=230.0, gpus=72, it_per_rack=VR_RACK_PRICE, weight_lb=4_000, rack_w_m=0.6, rack_d_m=1.068,
-        liquid=0.95, cdu_mw=1.3, rate=21_631_300, low=19_262_600, high=28_000_000, gsf_per_mw=2_000,
+        liquid=0.95, cdu_mw=1.3, rate=VR_FACILITY_RATE, low=18_325_600, high=28_000_000, gsf_per_mw=2_000,
         white_sf=30, fabric_per_mw=VR_NETWORK_PER_RACK / 0.227, gpu_hr=VR_RATE, mix=_MIX["RUBIN"],   # was 10.84 (estimate)
         rate_note=(f"Rental rate ${VR_RATE:.2f} per GPU-hour (72 GPUs per rack, counted as packages) is the median of "
                    "the two published 3-year reserved prices: Runware $7.25 (https://runware.ai/compute) and STN $7.45, "

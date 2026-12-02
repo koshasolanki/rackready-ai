@@ -133,3 +133,27 @@ def test_platforms_on_the_same_rate_basis():
         assert b["rate_life_payback"] and b["rate_3yr_payback"] > b["rate_life_payback"] > 0
         hi = _run(platform=k, gpu_price=b["rate_life_payback"] * 1.001)["design"]
         assert hi["payback"] is not None and hi["payback"] <= b["life_years"] + 1e-6
+
+
+# ---------------------------------------------------------------- benchmark bridge (Dec 2, 2026)
+def test_benchmark_bridge_adds_up_exactly():
+    import report as R
+    for name in ("100 MW AI campus", "10 MW edge AI hall"):
+        r = E.run_model(E.PRESETS[name])
+        b = R.benchmark_bridge(r)
+        assert abs(sum(v for _a, v in b["bernstein"]) - b["total"]) < 1          # start + every step = our number
+        cw = b["cw"]
+        assert abs(cw[0][1] + cw[1][1] + cw[2][1] - cw[3][1]) < 1                 # benchmark + steps = same scope
+        assert abs(cw[3][1] + cw[4][1] - b["total"]) < 1
+        assert abs(b["total"] - R.headline(r)["per_mw"]) < 1                     # the headline cost per MW
+
+
+def test_benchmark_units():
+    import report as R
+    assert R.BENCH_BERNSTEIN_PER_GW / (1000 * R.BENCH_BERNSTEIN_RACK_SHARE) == pytest.approx(19.23e6, rel=1e-3)
+    assert R.benchmark_bridge(E.run_model(E.PRESETS["Existing-hall fit-out (200 racks, 15 kW -> Vera Rubin)"])) is None
+
+
+def test_vera_rubin_facility_rate_is_the_sourced_basis():
+    import platforms as PL
+    assert PL.PLATFORMS["Vera Rubin NVL72"]["rate"] == PL.VR_FACILITY_RATE == PL.PLATFORMS["GB300 NVL72"]["rate"]

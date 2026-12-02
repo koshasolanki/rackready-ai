@@ -293,7 +293,7 @@ def test_no_company_names_in_outputs(pre):
     assert m is None, text[max(0, m.start() - 80): m.end() + 80]
 
 
-CITED = re.compile(r"https?://|Data Center Trends H1 2026|CBRE H1 2026|reference design")
+CITED = re.compile(r"https?://|Data Center Trends H1 2026|CBRE H1 2026|reference design|Development Cost Guide")
 
 
 def test_names_only_in_procurement():

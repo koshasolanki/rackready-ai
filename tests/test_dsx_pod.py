@@ -172,7 +172,8 @@ def test_no_company_names_in_dsx_outputs(kw):
 # Totals with DSX off, pinned after stacking on PR #2 (benchmark update: diesel $5.47, 13% size factor below 20 MW)
 # Dec 2, 2026: default contingency 15% (was 8%: 2367916484.34 / 215066978.66)
 # Dec 2, 2026: Vera Rubin NVL72 default in every preset (GB300/H200 were 2504234546.38 / 227536173.91)
-PINNED = {"100 MW AI campus": 2806822469.4, "10 MW edge AI hall": 279766935.66}
+# Dec 2: Vera Rubin facility rate on the sourced basis ($19.16M/MW; was 2806822469.4 and 279766935.66)
+PINNED = {"100 MW AI campus": 2494487494.8, "10 MW edge AI hall": 248117217.69}
 
 
 @pytest.mark.parametrize("name", list(PINNED))

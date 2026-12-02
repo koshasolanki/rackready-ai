@@ -148,8 +148,9 @@ def test_preset_totals_pinned():
     # Dec 2, 2026: Vera Rubin NVL72 default in every preset (GB300/H200 with 15% contingency were
     # 2504.2/6252.2, 227.5/601.0, 360.7/1372.3). Dec 2 fact check: rack $7.85M + $1.2M network (was $8.5M + fabric
     # per MW, which counted part of the network twice) lowers the all-lines totals; facility totals unchanged.
-    want = {"100 MW AI campus": (2806.8, 7081.3),
-            "10 MW edge AI hall": (279.8, 714.3),   # + 13% size factor below 20 MW
+    # Dec 2 benchmark reconciliation: Vera Rubin facility rate $21.63M -> $19.16M per MW (sourced basis): 2806.8 -> 2494.5.
+    want = {"100 MW AI campus": (2494.5, 6769.0),
+            "10 MW edge AI hall": (248.1, 682.6),   # + 13% size factor below 20 MW
             "Existing-hall fit-out (200 racks, 15 kW -> Vera Rubin)": (590.2, 2529.2)}
     for name, (total, total_all) in want.items():
         h = R.headline(E.run_model(E.PRESETS[name]))

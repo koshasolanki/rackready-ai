@@ -815,6 +815,53 @@ def checklist_pdf(res) -> bytes:
 IN_DEV = "In development"
 
 
+# Published facility benchmarks ($ per MW, no GPUs). Scope read 2 Dec 2026.
+BENCH_BERNSTEIN_PER_GW = 15e9          # land, buildings, substations, mechanical, electrical, cooling; per GW of facility power
+BENCH_BERNSTEIN_RACK_SHARE = 0.78      # racks are about 78% of facility power (PUE 1.15, racks 90% of IT), Bernstein's ratio
+BENCH_BERNSTEIN_URL = ("https://www.investing.com/news/technology-news/"
+                       "what-it-costs-to-deploy-1gw-of-nvidia-vera-rubin-infrastructure-4740730")
+BENCH_CW_PER_MW = 17.6e6               # all-in greenfield, most modern US/Canada facilities: land, site, power, build, contingency
+BENCH_CW_RANGE = (8.9e6, 23.3e6)
+BENCH_CW_URL = ("https://ir.cushmanwakefield.com/news/press-release-details/2026/Cushman--Wakefield-Releases-2026-Data-"
+                "Center-Development-Cost-Guide-Citing-21-Rise-in-Per-MW-Construction-Costs/default.aspx")
+BENCH_AI_PREMIUM = 0.10                # AI / liquid-cooled builds about 10% above comparable builds (2025-26 cost index)
+
+
+def benchmark_bridge(res):
+    """Plain bridge from each published benchmark to this project's cost per MW (greenfield only), or None.
+    Every step is a line the app already computes; the unexplained remainder is shown, not forced to zero."""
+    if res["mode"] != "greenfield":
+        return None
+    d = res["design"]
+    c, mw = d["cost"], max(d["it_mw"], 1e-9)
+    per = lambda v: v / mw                                          # noqa: E731
+    spares = d["capex"] - d["construction_basis"]
+    ours_same_b = per(c["base"] + c.get("region_adj", 0.0) + c["land"] + c["interconnect"])   # location factor included
+    b0 = BENCH_BERNSTEIN_PER_GW / (1000 * BENCH_BERNSTEIN_RACK_SHARE)
+    after = [("Contingency raised to 15% (the base holds 4%)", per(c["contingency_adj"])),
+             ("Owner costs (3%)", per(c["owner"])),
+             ("Cost growth to the middle of construction (6% a year)", per(d["escalation"])),
+             ("Spares and first fill", per(spares))]
+    bern = [("Investment-bank estimate for Vera Rubin sites (Bernstein, Jun 2026): $15B per GW of facility power, "
+             "including land, buildings, substations, power and cooling = $19.2M per MW of rack load (racks are about "
+             "78% of facility power)", b0),
+            ("Difference on the same scope (building, power, cooling, land, utility connection, 2026 dollars)",
+             ours_same_b - b0)] + after
+    ours_2026 = per(d["capex"] - d["escalation"])
+    cw0, prem = BENCH_CW_PER_MW, BENCH_CW_PER_MW * BENCH_AI_PREMIUM
+    cw = [("2026 Data Center Development Cost Guide average (Cushman & Wakefield): $17.6M per MW, all-in, most "
+           "modern facilities, including land and contingency", cw0),
+          ("Liquid-cooled AI premium, about 10% (2025-26 cost index)", prem),
+          ("Remainder the guide does not break out (15% contingency here; backup power and liquid cooling sized for "
+           "227 kW racks)", ours_2026 - cw0 - prem),
+          ("Same scope here, in 2026 dollars", ours_2026),
+          ("Cost growth to the middle of construction (6% a year)", per(d["escalation"]))]
+    total = per(d["capex"])
+    return {"total": total, "bernstein": bern, "cw": cw, "cw_range": BENCH_CW_RANGE, "ours_2026": ours_2026,
+            "same_scope_diff": ours_same_b - b0, "same_scope_pct": ours_same_b / b0 - 1,
+            "sources": [("Bernstein, as reported", BENCH_BERNSTEIN_URL), ("2026 Data Center Development Cost Guide", BENCH_CW_URL)]}
+
+
 def in_development(res) -> dict:
     """Outputs with no verifiable source or sound derivation: shown as 'In development', kept out of headlines."""
     items = []
