@@ -161,6 +161,7 @@ LIMITATIONS = [
     "factors.",
     "No site-specific utility or interconnection data; utility timing is one input (months to utility power).",
     "Schedules are month ranges from start; real timing depends on the utility and the AHJ.",
+    "Risk probabilities and delay ranges are generic planning assumptions; replace them with your own.",
     "The AI text can be wrong; every number comes from the engine.",
     "A licensed engineer and the AHJ must review any design.",
 ]
@@ -168,6 +169,6 @@ NEXT_STEPS = [
     "Site and utility inputs (load study results, interconnection timing).",
     "Local cost data for more locations.",
     "More GPU platforms as they are announced.",
-    "Excel workbook export and phased campus builds.",
+    "Risk probabilities calibrated from completed projects.",
     "Nemotron answering what-if questions by calling the engine as a tool.",
 ]

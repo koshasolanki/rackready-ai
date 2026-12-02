@@ -118,7 +118,7 @@ P = {
         label="NVIDIA GB300 NVL72", status="shipping", year=2025,
         kw=135.0, kw_peak=155.0, gpus=72, it_per_rack=4_000_000, weight_lb=3_500, rack_w_m=0.6, rack_d_m=1.068,
         liquid=0.90, cdu_mw=1.6, rate=19_162_800, low=18_325_600, high=25_000_000, gsf_per_mw=2_600,
-        white_sf=28, fabric_per_mw=5_000_000, gpu_hr=7.00, mix=_MIX["GB300"],
+        white_sf=28, fabric_per_mw=5_000_000, gpu_hr=5.90, mix=_MIX["GB300"],   # mid-market 3-yr contract ($4.62-7.15)
         spec_note="132-140 kW operating, 135 kW TDP and up to 155 kW peak (system-maker specs); "
                   "eight 33 kW power shelves; 3,300-3,480 lb; about 90% liquid / 10% air."),
     "Vera Rubin NVL144": dict(

@@ -5,14 +5,20 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from datetime import date
+
 import buildcx as CX
 import codes as CD
 import costlines as CL
 import engine as E
+import evm as EV
 import guide as G
 import platforms as PL
 import procurement as PR
 import report as R
+import risk_mc as MC
+import schedule_export as SX
+import sources_named as SN
 from ui_common import AMBER, GREEN, GREY, dark, esc_md, metric
 
 M = 1e6
@@ -67,8 +73,12 @@ def summary(res):
            f"{off} line{'s' if off != 1 else ''} not ticked · all {R.money(h['total_all'])}")
     metric(c[1], h["label_per_mw"], f"{R.money(h['per_mw'])}/MW", f"{h['it_mw']:,.1f} MW IT")
     metric(c[2], "Payback (incl. IT)", R.yrs(h["payback"]), f"NPV {R.money(h['npv'])}")
-    metric(c[3], "Ready for IT (months)", h["rfs_text"].replace("about ", "").replace(" months from start", ""),
-           "months from start (approx.)")
+    if h["phases"] > 1:
+        metric(c[3], "Ready for IT, phase 1 (months)", h["rfs_text"].replace("about ", "").replace(" months from start", ""),
+               f"all {h['phases']} phases: " + h["campus_rfs_text"].replace("about ", ""))
+    else:
+        metric(c[3], "Ready for IT (months)", h["rfs_text"].replace("about ", "").replace(" months from start", ""),
+               "months from start (approx.)")
     _sc(f"**Verdict: {rec['headline']}.** {rec['detail']}")
     _cp(f"{E.DISCLAIMER} 2026 US dollars. Key design: {R.key_design_line(res)}.")
 
@@ -234,6 +244,8 @@ def tab_ops(res):
         fig.add_trace(go.Scatter(y=pd.Series(x["cash_flows"]).cumsum() / M, name=name, line_color=colr))
     fig.update_xaxes(title="Year")
     st.plotly_chart(dark(fig, 300, title="Cumulative cash flow incl. IT hardware ($M)"), width="stretch")
+    if res["mode"] == "greenfield":
+        tornado(res)
     with st.expander("Operations readiness: handover, change control, incident levels, metrics"):
         for k, items in CX.OPS_READINESS.items():
             _mk(f"**{k}**")
@@ -245,9 +257,40 @@ def tab_ops(res):
                "start of design.")
 
 
+def tornado(res):
+    rows = E.sensitivity(res)
+    d = res["design"]
+    base = d["npv"] / M
+    _mk(f"**What moves the return most** (NPV; one driver at a time, everything else as entered). "
+        f"Base NPV {R.money(d['npv'])}, payback {R.yrs(d['payback'])}.")
+    rows = list(reversed(rows))   # largest swing at the top
+    fig = go.Figure()
+    fig.add_trace(go.Bar(y=[r["driver"] for r in rows], x=[r["worse_npv"] / M - base for r in rows], base=base,
+                         orientation="h", name="Worse case", marker_color="#E5484D",
+                         text=[r["worse_label"] for r in rows], textposition="auto"))
+    fig.add_trace(go.Bar(y=[r["driver"] for r in rows], x=[r["better_npv"] / M - base for r in rows], base=base,
+                         orientation="h", name="Better case", marker_color=GREEN,
+                         text=[r["better_label"] for r in rows], textposition="auto"))
+    fig.add_vline(x=base, line_dash="dot", line_color="#DDDDDD")
+    fig.update_xaxes(title="NPV ($M)")
+    fig = dark(fig, 360, title="ROI sensitivity (tornado): NPV range per driver ($M)", barmode="overlay")
+    fig.update_layout(legend=dict(orientation="h", yanchor="top", y=-0.2, x=0), margin=dict(l=10, r=10, t=40, b=10))
+    st.plotly_chart(fig, width="stretch")
+    with st.expander("Sensitivity table and steps"):
+        _df(R.sensitivity_table(res))
+        _cp("Steps: (1) run the model as entered (base NPV); (2) move one driver to its worse value and rerun; "
+            "(3) move it to its better value and rerun; (4) sort drivers by the NPV swing between (2) and (3). "
+            "Construction and hardware cost changes move the year-0 investment and the costs that scale with it.")
+    gp = d["gpu_price"]
+    rng = E.GPU_CONTRACT_RANGE.get(d["platform"]["name"])
+    if rng:
+        _cp(f"GPU rental rate in use ${gp:.2f}/GPU-hr. Public 3-year contract range for this platform: "
+            f"${rng[0]:.2f}-{rng[1]:.2f}/GPU-hr (Dec 2026); change it in the sidebar under Advanced.")
+
+
 # ------------------------------------------------------------------ schedule & risks
 TRACK_COLOR = {"Pre-construction": GREY, "Build": GREEN, "Waiting": "#E5484D", "Commissioning": AMBER,
-               "Closeout": "#5B8DEF"}
+               "Closeout": "#5B8DEF", "Later phases": "#8E6BD8"}
 
 
 def _gantt(S):
@@ -269,6 +312,61 @@ def _gantt(S):
     return dark(fig, 120 + 26 * len(ph), title="Phase schedule", barmode="overlay")
 
 
+def phases_section(S, res):
+    P = S["phased"]
+    _mk(f"**Phased delivery: {P['count']} phases of {P['phase_mw']:,.0f} MW, {P['stagger']:,.0f} months apart.** "
+        f"Phase 1 ready for IT {S['range_text']}; full campus {P['campus_range_text']}.")
+    _df(R.phase_table(res))
+    with st.expander("How the phases are worked out"):
+        for n, x in enumerate(P["steps"], 1):
+            _mk(f"{n}. {x}")
+        _cp("The order-by table and the drivers below are for phase 1. Later phases order the same equipment "
+            "the stagger later; the full-campus utility service is reserved from the start.")
+
+
+def risk_section(res):
+    _mk("**Cost and schedule risk (Monte Carlo)**: probability and delay range per active risk. Edit the table to "
+        "use your own risk-workshop values.")
+    base_rows = MC.risk_rows(res)
+    edited = st.data_editor(pd.DataFrame(base_rows), hide_index=True, width="stretch", key="mc_rows",
+                            disabled=["Risk", "Uses float"],
+                            column_config={"Probability": st.column_config.NumberColumn(min_value=0.0, max_value=1.0,
+                                                                                        step=0.05, format="%.2f")})
+    rows = edited.to_dict("records") if isinstance(edited, pd.DataFrame) else base_rows
+    m = MC.simulate(res, rows)
+    c = st.columns(4)
+    metric(c[0], "Cost P50", R.money(m["cost_p50"]), f"estimate {R.money(m['base_cost'])}")
+    metric(c[1], "Cost P80", R.money(m["cost_p80"]), f"+{R.money(m['cost_p80'] - m['base_cost'])} vs estimate")
+    metric(c[2], "Ready for IT P50", f"month {m['rfi_p50']:.0f}", f"central case month {m['base_rfi']:.0f}")
+    metric(c[3], "Ready for IT P80", f"month {m['rfi_p80']:.0f}", f"risk delay P80 {m['delay_p80']:.0f} months")
+    fig = go.Figure(go.Histogram(x=m["rfi_samples"], nbinsx=40, marker_color=AMBER))
+    for q, lab in ((m["rfi_p50"], "P50"), (m["rfi_p80"], "P80")):
+        fig.add_vline(x=q, line_dash="dot", line_color="#DDDDDD", annotation_text=lab)
+    fig.update_xaxes(title="Ready for IT (months from start)")
+    st.plotly_chart(dark(fig, 260, title="Ready for IT: simulated months", showlegend=False), width="stretch")
+    _cp(f"Each month of delay adds about {R.money(m['cost_per_month_delay'])} of cost and defers about "
+        f"{R.money(m['net_revenue_per_month'])} of net revenue (year-1 revenue less operating cost, per month).")
+    with st.expander("How the risk run is worked out"):
+        for n, x in enumerate(m["steps"], 1):
+            _mk(f"{n}. {x}")
+        _df(pd.DataFrame(m["contributions"]))
+
+
+def export_section(res):
+    _mk("**Export the schedule** for scheduling tools (MS Project XML or XER)")
+    _cp("Scheduling tools need a calendar start date to place the bars; the app itself stays in months from start.")
+    t = date.today()
+    first = date(t.year + (t.month == 12), t.month % 12 + 1, 1)
+    start = st.date_input("Start date for the export", first, key="sx_start")
+    c1, c2 = st.columns(2)
+    c1.download_button("⬇ Schedule (MS Project XML)", SX.to_mspdi(res, start), file_name="rackready_schedule.xml",
+                       mime="application/xml", width="stretch", key="dl_mspdi",
+                       help="Phases, milestones, long-lead procurement and the links between them.")
+    c2.download_button("⬇ Schedule (XER)", SX.to_xer(res, start), file_name="rackready_schedule.xer",
+                       mime="text/plain", width="stretch", key="dl_xer",
+                       help="Same tasks and links in the XER exchange format. Check the import before use.")
+
+
 def tab_schedule(res):
     S = res["cx"]["schedule"]
     _mk(f"**Ready for IT (substantial completion): {S['range_text']}.** "
@@ -276,6 +374,8 @@ def tab_schedule(res):
         f"{S['build_months']:.1f} months{' (auto from MW)' if S['build_months_auto'] else ''}; energization starts "
         f"about month {S['energization']:.0f}; commissioning about month {S['cx_start']:.0f}.")
     st.plotly_chart(_gantt(S), width="stretch")
+    if S["phased"]["count"] > 1:
+        phases_section(S, res)
     with st.expander("Schedule basis"):
         _cp("Months count from the start (go decision). Range: shortest published lead times with no weather "
             "allowance, to the longest lead times with 10% more weather and productivity allowance. "
@@ -296,9 +396,13 @@ def tab_schedule(res):
         f"{CX.PROCUREMENT['staging']} wk staging, plus a {CX.PROCUREMENT['buffer_pct']:.0%} buffer on submittals and lead. "
         "'Order before NTP' means the PO must be placed before construction starts (owner-direct purchase or an "
         "early-release package). " + CX.TURBINE_NOTE)
-    _mk("**Risk register** (auto-enabled from your inputs; impact in months, no probabilities)")
+    _mk("**Risk register** (auto-enabled from your inputs; impact in months, no probabilities; the risk run below "
+        "adds assumed probabilities)")
     show_all = st.toggle("Show inactive risks too", False, key="risk_all")
     _df(R.risk_table(res, active_only=not show_all))
+    if res["mode"] == "greenfield":
+        risk_section(res)
+        export_section(res)
     _mk("**How to avoid delays**")
     for x in G.HOW_TO_AVOID:
         _mk(f"- {x}")
@@ -346,6 +450,72 @@ def tab_build(res):
                        mime="text/csv", width="stretch", key="dl_cx_csv")
 
 
+# ------------------------------------------------------------------ earned value
+def tab_evm(res):
+    if res["mode"] != "greenfield":
+        _in("Earned value is available for greenfield projects.")
+        return
+    S = res["cx"]["schedule"]
+    _mk("**Earned value**: track progress against the baseline built from the ticked cost lines and the schedule. "
+        "Enter % complete and actual cost per work package, or upload a CSV in the same layout.")
+    base = EV.baseline(res)
+    c1, c2 = st.columns([1, 2])
+    status = float(c1.number_input("Status month (months from start)", 0.0, 240.0,
+                                   float(round(min(S["ntp"] + 12, S["sc"]))), step=1.0, key="ev_month"))
+    example = c2.toggle("Fill in an illustrative example (10% behind plan, 8% over cost)", False, key="ev_example")
+    up = st.file_uploader("Upload progress CSV (optional)", type=["csv"], key="ev_csv")
+    df = EV.example_progress(base, status) if example else base
+    if up is not None:
+        try:
+            df = EV.read_csv(up.getvalue())
+        except Exception as e:  # plain message, keep the baseline
+            st.error(f"Could not read the CSV ({e}). Using the baseline table.")
+    st.download_button("⬇ Progress template (CSV)", base.to_csv(index=False), file_name="rackready_progress.csv",
+                       mime="text/csv", key="dl_ev_tpl")
+    edited = st.data_editor(df, hide_index=True, width="stretch", key=f"ev_rows_{int(example)}_{up is not None}",
+                            disabled=["Work package"],
+                            column_config={"% complete": st.column_config.NumberColumn(min_value=0.0, max_value=100.0),
+                                           "Budget ($)": st.column_config.NumberColumn(format="dollar"),
+                                           "Actual cost ($)": st.column_config.NumberColumn(format="dollar")})
+    out = EV.compute(edited if isinstance(edited, pd.DataFrame) else df, status)
+    T = out["totals"]
+    c = st.columns(4)
+    metric(c[0], "Planned value (PV)", R.money(T["PV"]), f"budget at completion {R.money(T['BAC'])}")
+    metric(c[1], "Earned value (EV)", R.money(T["EV"]), f"actual cost {R.money(T['AC'])}")
+    metric(c[2], "SPI / CPI", f"{T['SPI']:.2f} / {T['CPI']:.2f}" if (T["SPI"] and T["CPI"]) else "enter progress",
+           "1.00 = on plan; below 1 = behind / over")
+    metric(c[3], "Estimate at completion (EAC)", R.money(T["EAC"]) if T["EAC"] else "enter progress",
+           f"variance at completion {R.money(T['VAC'])}" if T["VAC"] is not None else "BAC / CPI")
+    rows = out["rows"].copy()
+    for col in ("BAC", "PV", "EV", "AC", "SV", "CV"):
+        rows[col] = rows[col] / M
+    for col in ("SPI", "CPI"):
+        rows[col] = pd.to_numeric(rows[col], errors="coerce")
+    rows = rows.rename(columns={c_: f"{c_} ($M)" for c_ in ("BAC", "PV", "EV", "AC", "SV", "CV")})
+    _df(rows)
+    curve = EV.pv_curve(edited if isinstance(edited, pd.DataFrame) else df, max(S["sc"] + 3, status))
+    fig = go.Figure(go.Scatter(x=curve["Month"], y=curve["Planned value ($)"] / M, name="Planned value (baseline)",
+                               line_color=GREY))
+    if T["has_progress"]:
+        fig.add_trace(go.Scatter(x=[status], y=[T["EV"] / M], mode="markers", name="Earned value",
+                                 marker=dict(color=GREEN, size=11)))
+        fig.add_trace(go.Scatter(x=[status], y=[T["AC"] / M], mode="markers", name="Actual cost",
+                                 marker=dict(color="#E5484D", size=11)))
+    fig.update_xaxes(title="Months from start")
+    st.plotly_chart(dark(fig, 300, title="Baseline S-curve with earned value and actual cost ($M)"), width="stretch")
+    with st.expander("Formulas and steps"):
+        lines = ["PV = budget x planned % complete at the status month (spread evenly from planned start to finish)",
+                 "EV = budget x % complete;  AC = actual cost to date",
+                 "SV = EV - PV;  CV = EV - AC;  SPI = EV / PV;  CPI = EV / AC",
+                 "EAC = BAC / CPI (cost trend continues);  EAC (schedule pressure) = AC + (BAC - EV) / (CPI x SPI)",
+                 "ETC = EAC - AC;  VAC = BAC - EAC;  TCPI = (BAC - EV) / (BAC - AC)"]
+        for n, x in enumerate(lines, 1):
+            _mk(f"{n}. {x}")
+        if T["has_progress"] and T["EAC_cpi_spi"]:
+            _cp(f"This status: EAC (CPI x SPI) {R.money(T['EAC_cpi_spi'])}; ETC {R.money(T['ETC'])}; "
+                f"TCPI {T['TCPI']:.2f}." if T["TCPI"] else "")
+
+
 # ------------------------------------------------------------------ assumptions & sources
 SOURCES = [
     ("Global data center cost outlooks, 2026 (commercial real-estate advisors)", "Average shell & core about "
@@ -362,6 +532,7 @@ SOURCES = [
     ("2025 transformer supply-chain study and 2026 procurement surveys", "Large power transformers about 128 weeks; "
      "MV switchgear 52-104 weeks; large diesel gensets 62-110 weeks"),
     ("Public GPU rental trackers, Oct 2026", "H100 about $2.4-3.6/GPU-hr; B200 $3.7-8.6; GB200/GB300 $6-18"),
+    ("Public GPU contract-price tracker, Dec 2026", "GB300 3-year contracts about $4.62-7.15/GPU-hr"),
     ("ASHRAE TC 9.9 thermal and liquid cooling guidance", "Recommended inlet 18-27 C for all air classes with "
      "dew-point limits; liquid classes W17-W45 and W+"),
     ("US codes and standards (NFPA, ICC, ASHRAE, TIA, BICSI, IEEE, UL, OSHA, EPA)",
@@ -379,7 +550,8 @@ def tab_assumptions(res):
             ("Contingency", f"{float(i['contingency']):.0%}" if res["mode"] == "greenfield" else "10%", "Planning stage; assumption"),
             ("Escalation", f"{float(i.get('escalation') or 0):.0%}/yr to construction mid-point", "Cost index 2025-26 about 5.5%"),
             ("Power price", f"${x['power_cost']:.3f}/kWh", "Regional default; US government energy statistics"),
-            ("GPU rental", f"${x['gpu_price']:.2f}/GPU-hr at {i['utilization']:.0%} utilization", "Contract-rate assumption within public ranges"),
+            ("GPU rental", f"${x['gpu_price']:.2f}/GPU-hr at {i['utilization']:.0%} utilization",
+             "Mid-market 3-year contract rate; public GB300 contract range $4.62-7.15/GPU-hr (Dec 2026)"),
             ("Rental price change", f"{float(i.get('price_change') or 0):+.0%}/yr", "Assumption"),
             ("Land", f"${R._land(i):,.0f}/acre", "Indicative powered-land price; assumption"),
             ("Discount rate", "8%", "Assumption"),
@@ -400,6 +572,10 @@ def tab_assumptions(res):
     _mk("**Public sources**")
     for a, b in SOURCES:
         _mk(f"- **{a}**: {b}")
+    if SN.SHOW_NAMED_SOURCES:
+        _mk("**Citations** (publisher, title, date)")
+        for pub, title, when, use, url in SN.NAMED_SOURCES:
+            _mk(f"- {pub}, *{title}* ({when}): {use}. {url}")
     _cp("Every number, range and source link: docs/VERIFICATION.md in the repository.")
 
 

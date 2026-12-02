@@ -1,0 +1,29 @@
+"""
+RackReady AI - named public sources with dates (feature-flagged).
+
+Standing product rule: the app names no companies or people, except verified suppliers in the procurement
+section. A review recommended naming the benchmark publishers with dates in the Assumptions & sources tab.
+These two conflict, so the named list is kept here behind SHOW_NAMED_SOURCES and is OFF by default.
+Turning it on shows the list only in the Assumptions & sources tab (never in the narrative, PDFs or exports).
+"""
+from __future__ import annotations
+
+SHOW_NAMED_SOURCES = False   # owner decision pending: True shows the list in the Assumptions & sources tab
+
+# (publisher, title, date, what the app uses it for, link)
+NAMED_SOURCES = [
+    ("Cushman & Wakefield", "2026 Data Center Development Cost Guide", "Sep 3, 2026",
+     "All-in greenfield cost about $17.6M/MW excluding IT; land about $584k/MW",
+     "https://www.cushmanwakefield.com/en/united-states/insights/data-center-development-cost-guide"),
+    ("JLL", "2026 Global Data Center Outlook", "Jan 5, 2026",
+     "Shell and core about $11.3M/MW (air-cooled); grid waits in primary markets",
+     "https://www.jll.com/en-us/insights/market-outlook/data-center-outlook"),
+    ("Turner & Townsend", "Data Centre Construction Cost Index 2025-26", "2025-26",
+     "About 5.5% annual construction inflation; 7-10% AI premium",
+     "https://reports.turnerandtownsend.com/data-centre-construction-cost-index-2026/ai-data-centres"),
+    ("Wood Mackenzie", "Mind the gap: T&D supply chain", "Oct 15, 2025",
+     "Large power transformers average about 128 weeks",
+     "https://www.woodmac.com/news/opinion/mind-the-gap-tackling-supply-chain-challenges-in-the-electric-td-sector/"),
+    ("Compute Market Price", "GPU contract prices", "Dec 2026",
+     "GB300 3-year contracts about $4.62-7.15 per GPU-hour", "https://computemarketprice.com/contracts/"),
+]

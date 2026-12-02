@@ -16,7 +16,7 @@ Expected: **741 racks**, D2C liquid (auto, above 45 kW/rack), PUE **1.20**, util
 generators, **129** x 1 MW UPS modules, **30,024 tons**, **67 CDUs**, liquid flow **2,252 L/s**, 260,000 sf on 26.2 acres.
 Total project cost **$2.33B** (**$23.3M/MW**, the sum of the 10 default cost lines; facility construction
 $19.8M/MW). With every line ticked (adds on-site/bridging power $284.0M, GPU hardware $2.96B, AI fabric $500.0M):
-**$6.08B** ($60.8M/MW). IT hardware with fabric **$3.46B**, payback **3.1 years**.
+**$6.08B** ($60.8M/MW). IT hardware with fabric **$3.46B**, payback **3.9 years**.
 Schedule: notice to proceed about month 10, build 24 months (auto), **ready for IT about 41–51 months from start**
 (typical 43; the large power transformers are the critical path; RFQ now). MV switchgear and generators must be ordered before notice to proceed.
 Fire: 542.5 gpm demand, 750 gpm pump, 32,550 gal; clean agent 2,047 lb. Future-ready paths (present cost): retrofit

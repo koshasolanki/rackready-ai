@@ -70,7 +70,7 @@ widened for Blackwell (below).
 | H200 | $3.25 | $2.09-5.40 (1-year about $3.40) | Verified | as above |
 | B200 | $4.50 | $3.69-8.60 (spot $4.38, median $6.25) | Verified | as above |
 | GB200 NVL72 | $6.00 | $6-16 (cloud 1-year about $10.6) | Verified | as above |
-| GB300 NVL72 | $7.00 | $6-17.8 (B300 median about $7.9) | Verified | as above |
+| GB300 NVL72 | $5.90 | $6-17.8 on trackers (B300 median about $7.9); 3-year contracts $4.62-7.15 (public contract-price tracker, Dec 2026); default set to the mid-market contract rate | Verified | as above |
 | Vera Rubin / Kyber / ASIC rack | $9.00 / $3.00 / $3.00 | no market yet | **Estimate** | |
 
 The original "$2-4/GPU-hr" sanity range only holds for Hopper (H100/H200). Blackwell rents for more, so the test
@@ -379,3 +379,14 @@ multinational with no category-specific US source; two makers whose sources cove
 | Preset totals after QA | 100 MW GB300: $2,328.2M ($23.28M/MW; $6,076.2M all lines) · 10 MW H200: $188.1M ($18.81M/MW; $561.6M) | `tests/test_round3.py` |
 | Future target wording | The horizon is the planning window; the target racks go in earlier, in year 3, 5 or 8 after ready for IT (5, 10, 15-year horizons; editable). Every output says e.g. "a 600 kW/rack target installed in year 5 after ready for IT" | `tests/test_round3.py::test_target_wording_every_horizon` |
 | Day-one density vs roadmap | The Future-ready roadmap starts with the selected platform's own day-one density (e.g. GB300 NVL72 about 135 kW/rack, H200 HGX about 42 kW/rack) and labels 40-60 kW as typical enterprise and earlier AI racks | `tests/test_round3.py::test_roadmap_day_one_density` |
+
+## Review fixes (Dec 2026): new methods and their assumptions
+
+| Item | Method | Assumption label | Tests |
+|---|---|---|---|
+| Phased delivery | Auto phases = ceil(IT MW / 250 MW); each phase scheduled at phase MW; phase k ready for IT = phase 1 + (k - 1) x stagger (default 6 months); escalation mid-point = NTP + phase build / 2 + (N - 1) x stagger / 2 | Phase size and stagger are planning assumptions | `tests/test_review_fixes.py` |
+| Monte Carlo risk | 5,000 iterations, fixed seed; base ready-for-IT triangular(low, typical, high); each active risk occurs with an assumed probability, delay triangular(low, low + (high - low)/3, high); pre-construction design/permit/site risks first use the float to the utility date; largest delay in full + 30% of the others; cost = ticked non-IT x triangular(0.90, 1.00, 1.20) + IT x triangular(0.90, 1.00, 1.10) + delay x (0.5% of facility per month + half-year escalation share) | Probabilities, overlap and cost spreads are generic planning assumptions, editable in the app | `tests/test_review_fixes.py` |
+| ROI sensitivity | One driver at a time: GPU rate ±20%, utilization ±10 pts, construction ±20%, IT hardware ±20%, power ±25%, rental price change ±6 pts | Ranges are assumptions | `tests/test_review_fixes.py` |
+| GB300 rental default | $5.90/GPU-hr, mid-market 3-year contract; public contract range $4.62-7.15 (Dec 2026) | Verified range; default is a choice inside it | `tests/test_rackready.py`, `tests/test_review_fixes.py` |
+| Earned value | PV spread evenly between planned start and finish per ticked cost line; standard SPI, CPI, EAC = BAC / CPI and AC + (BAC - EV) / (CPI x SPI) | Standard formulas | `tests/test_review_fixes.py` |
+| Schedule export | MS Project XML and XER; months x 30.4375 days from a user start date; links reproduce the app's months | Check the import in your scheduling tool | `tests/test_review_fixes.py` |

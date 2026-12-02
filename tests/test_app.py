@@ -13,7 +13,7 @@ import platforms as PL  # noqa: E402
 
 APP = os.path.join(ROOT, "app.py")
 TABS = ["Costs", "Future-ready", "Design calculations", "Schedule & risks", "Codes & procurement",
-        "Build & commission", "Operations & ROI", "Assumptions & sources"]
+        "Build & commission", "Operations & ROI", "Earned value", "Assumptions & sources"]
 
 
 APP_PRESETS = [n for n, p in E.PRESETS.items() if p.get("project_type") != E.FITOUT]

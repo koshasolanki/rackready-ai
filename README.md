@@ -18,20 +18,22 @@ level and a future-proof horizon. In seconds you get:
 | 💰 Costs | 13 end-to-end cost lines with **Include in total** tick boxes; every total everywhere is the sum of the ticked lines |
 | 🔮 Future-ready | Retrofit later vs provisions now vs full future build for 5, 10 or 15 years (230, 600, 1,000 kW/rack), and the provisions to build in |
 | 📐 Design calculations | Power, cooling, fire, water, stormwater, network, floor and land, step by step with formula, inputs and code basis |
-| 🗓️ Schedule & risks | Gantt in months from start, what sets the finish, when to order each long-lead item, auto-enabled risk register, how to avoid delays |
+| 🗓️ Schedule & risks | Gantt in months from start, phased delivery for large campuses (a ready-for-IT range per phase), what sets the finish, when to order each long-lead item, auto-enabled risk register, Monte Carlo P50 and P80 cost and ready-for-IT, how to avoid delays, MS Project XML and XER schedule export |
 | 📜 Codes & procurement | Latest US code editions, a confirm-locally checklist, US long-lead procurement and verified suppliers (alphabetical) |
 | 🏗️ Build & commission | L1-L5 commissioning, the liquid-loop hard stop, load banks, IST scenarios, handoffs, QA checklists |
-| 📈 Operations & ROI | Opex, revenue, NPV, payback and cumulative cash flow |
+| 📈 Operations & ROI | Opex, revenue, NPV, payback, cumulative cash flow and a sensitivity (tornado) chart |
+| 📊 Earned value | Baseline from the ticked cost lines and the schedule; enter or upload progress to get PV, EV, AC, SPI, CPI and EAC |
 | 📚 Assumptions & sources | Benchmark checks, main assumptions, stage gates, spec quick reference, platforms and sources |
 
-Plus a narrative from **NVIDIA Nemotron** on **Nebius Token Factory**, and exports: one-page PDF, checklist PDF,
-full Markdown report and CSV tables.
+Plus a narrative from **NVIDIA Nemotron** on **Nebius Token Factory** (without a key, a saved sample narrative for
+the default preset, clearly labelled, or the rule-based narrative), and exports: one-page PDF, checklist PDF,
+full Markdown report, CSV tables and an Excel file with every table.
 
 **Preset results** (default ticks; early budget estimate ±30–50%, 2026 US dollars):
 
 | Preset | Design | Total | Per MW IT | Every line ticked | Payback | Ready for IT | Verdict |
 |---|---|---|---|---|---|---|---|
-| 100 MW AI campus | GB300 NVL72, 741 racks, D2C, PUE 1.20 | $2.33B | $23.3M | $6.08B | 3.1 years | about 41–51 months from start | Build today + future-ready provisions |
+| 100 MW AI campus | GB300 NVL72, 741 racks, D2C, PUE 1.20 | $2.33B | $23.3M | $6.08B | 3.9 years | about 41–51 months from start | Build today + future-ready provisions |
 | 10 MW edge AI hall | H200 HGX, 239 racks, rear-door hybrid, PUE 1.35 | $188.1M | $18.8M | $561.6M | 6.7 years | about 26–38 months from start | Build today + future-ready provisions |
 
 ## Try it
@@ -83,14 +85,17 @@ Never commit `.streamlit/secrets.toml`; it is in `.gitignore`.
   split into 22 construction divisions, prices it. Redundancy is priced from the designed generator, UPS and
   transformer counts, then contingency, location, owner costs and escalation are applied. The divisions regroup
   exactly into the 13 cost lines.
-- **Greenfield** is one new build from scratch.
+- **Greenfield** is one new build from scratch. Campuses above 250 MW are delivered in equal phases (a 1 GW campus
+  is 4 x 250 MW) with staggered energization, 6 months apart by default.
 - **Liquid above 45 kW/rack.** Air tops out near 30 kW/rack and rear-door coolers near 45 kW; above that every design
   uses direct-to-chip liquid cooling automatically.
 - **Future-ready.** The hall is designed again at the target density; three paths are compared on present cost
   (escalated, discounted and weighted by the probability the target arrives).
-- **Schedule.** Build months scale with MW (greenfield 12 + 12 x sqrt(MW/100)); long
+- **Schedule.** Build months scale with phase MW (greenfield 12 + 12 x sqrt(MW/100)); long
   leads are reverse-scheduled from when each item is needed on site. Timing is in months from start, never calendar
-  dates.
+  dates (the schedule export asks for a start date only because scheduling tools need one).
+- **Risk.** Each active risk has an assumed probability and a delay range; a fixed-seed Monte Carlo gives P50 and
+  P80 cost and ready-for-IT months. Every step is shown in the app.
 
 ### NVIDIA Nemotron on Nebius Token Factory
 - **Why Nemotron.** The engine computes every number. Nemotron (default `nvidia/Nemotron-3.5-Super-VL`) on Nebius Token Factory turns those results into a plain-English brief on what to build now and the main risks. It is told never to change a number; the cards, tabs and exports come from the engine. If the call fails, a rule-based summary from the same numbers is shown.
@@ -128,8 +133,12 @@ rackready_ai/
 ├── codes.py          # codes and standards (latest editions) and the Confirm-locally checklist
 ├── procurement.py    # US procurement table and verified suppliers (the only file with company names)
 ├── guide.py          # delays and fixes, how to avoid delays, glossary, legal text
-├── engine.py         # costs, future-ready paths, OpEx/ROI, schedule, checks, presets
-├── report.py         # tables, Markdown report, one-page PDF and checklist PDF (fpdf2)
+├── engine.py         # costs, future-ready paths, OpEx/ROI, sensitivity, schedule, checks, presets
+├── risk_mc.py        # Monte Carlo cost and schedule risk (P50 / P80, fixed seed)
+├── evm.py            # earned value: baseline, PV, EV, AC, SPI, CPI, EAC
+├── schedule_export.py # MS Project XML and XER schedule export
+├── sources_named.py  # named citations, off by default (SHOW_NAMED_SOURCES)
+├── report.py         # tables, Markdown report, Excel export, one-page PDF and checklist PDF (fpdf2)
 ├── llm.py            # Nebius / Nemotron client, prompt, rule-based fallback
 ├── ui_views.py       # tab layouts;  ui_common.py  # shared helpers
 ├── docs/VERIFICATION.md  # numbers, ranges, public sources
@@ -142,6 +151,8 @@ rackready_ai/
 ## Verification
 
 - Every number, its range and its public source (or an "assumption" label): [docs/VERIFICATION.md](docs/VERIFICATION.md).
+- Continuous integration: `ci/tests.yml` runs the tests on every push and pull request once it is moved to
+  `.github/workflows/`.
 - Tests (`pip install pytest && python -m pytest -q tests`) check the physics (MVA >= MW/PF, tons = kW/3.517, Q = P/(rho cp dT),
   I = P/(sqrt3 V PF)), the public ranges, the D2C switch at 45 kW, a 600 kW case, hand-worked code examples
   (NFPA 13/20/2001, IPC, rational method, MV current, busway loading, order timing), the app for every preset and platform, and a
@@ -188,6 +199,7 @@ rackready_ai/
 - Codes, procurement and suppliers are US only. Other locations change only the cost, land and power price factors.
 - No site-specific utility or interconnection data; utility timing is one input (months to utility power).
 - Schedules are month ranges from start; real timing depends on the utility and the AHJ.
+- Risk probabilities and delay ranges are generic planning assumptions; replace them with your own.
 - The AI text can be wrong; every number comes from the engine.
 - A licensed engineer and the AHJ must review any design.
 
@@ -195,7 +207,7 @@ rackready_ai/
 - Site and utility inputs (load study results, interconnection timing).
 - Local cost data for more locations.
 - More GPU platforms as they are announced.
-- Excel workbook export and phased campus builds.
+- Risk probabilities calibrated from completed projects.
 - Nemotron answering what-if questions by calling the engine as a tool.
 
 ## Compliance

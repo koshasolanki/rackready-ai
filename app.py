@@ -18,7 +18,8 @@ import streamlit as st
 import importlib as _il
 import platforms as _pl, design as _ds, buildcx as _cx, engine as _engine, report as _rep, llm as _llm, ui_common as _uic, ui_views as _uiv
 import guide as _gd, codes as _cd, costlines as _cl, procurement as _pr
-for _m in (_pl, _ds, _gd, _cd, _cx, _cl, _engine, _pr, _rep, _llm, _uic, _uiv):
+import risk_mc as _mc, evm as _evm, schedule_export as _sx, sources_named as _sn
+for _m in (_pl, _ds, _gd, _cd, _cx, _cl, _engine, _mc, _evm, _sx, _sn, _pr, _rep, _llm, _uic, _uiv):
     _il.reload(_m)
 
 import buildcx as CX
@@ -28,8 +29,8 @@ import platforms as PL
 import report as R
 import ui_views as V
 from design import COOLING_TYPES, D2C, D2C_AUTO_KW, HYBRID
-from llm import (DEFAULT_BASE_URL, DEFAULT_MODEL, SUGGESTED_MODELS, LLMError,
-                 fallback_narrative, resolve_api_key, stream_narrative)
+from llm import (DEFAULT_BASE_URL, DEFAULT_MODEL, SAMPLE_LABEL, SUGGESTED_MODELS, LLMError,
+                 fallback_narrative, resolve_api_key, sample_matches, sample_narrative, stream_narrative)
 from ui_common import esc_md
 
 st.set_page_config(page_title="RackReady AI", page_icon="⚡", layout="wide")
@@ -88,8 +89,19 @@ def _load_preset(name: str):
     ss["w_cur_kw"] = float(i["current_kw"])
     ss["w_cur_cool"] = i["current_cooling"]
     ss["w_mtp"] = int(i["months_to_power"])
+    ss["w_wait"] = "Type the months below"
     ss["w_dm"] = int(i["design_months"])
     ss["w_cm"] = int(i["construction_months"] or 0)
+
+
+UTILITY_WAITS = {"Type the months below": None, "18 months (power already at or near the site)": 18,
+                 "36 months (typical new large load)": 36, "48 months (primary market, grid waits above 4 years)": 48}
+
+
+def _on_wait():
+    m = UTILITY_WAITS.get(st.session_state.get("w_wait"))
+    if m:
+        st.session_state["w_mtp"] = m
 
 
 def _on_preset():
@@ -204,6 +216,9 @@ with st.sidebar:
             land = float(st.number_input("Land $/acre (0 = location default)", 0.0, 50e6, 0.0, step=50_000.0,
                                          help="Powered-land price. Indicative defaults by location."))
             inputs["land_per_acre"] = land or None
+            st.selectbox("Utility wait", list(UTILITY_WAITS), key="w_wait", on_change=_on_wait,
+                         help="Quick settings for months to utility power. Primary markets: 2026 market reports show "
+                              "average grid-connection waits above 4 years.")
             inputs["months_to_power"] = int(st.number_input("Months to utility power", 6, 120, key="w_mtp",
                                                             help="Months from start until the utility can energize the site "
                                                                  "(use the utility's committed timing)."))
@@ -211,9 +226,17 @@ with st.sidebar:
             inputs["design_months"] = int(c1.number_input("Design months", 2, 36, key="w_dm",
                                                           help="Design and permits."))
             cm = int(c2.number_input("Build months (0 = auto)", 0, 60, key="w_cm",
-                                     help="Construction from notice to proceed to energization start. "
-                                          "0 = scales with MW: 12 + 12 x sqrt(MW/100), 12-40 months."))
+                                     help="Construction from notice to proceed to energization start, per phase. "
+                                          "0 = scales with phase MW: 12 + 12 x sqrt(MW/100), 12-40 months."))
             inputs["construction_months"] = cm or None
+            c1, c2 = st.columns(2)
+            ph = int(c1.number_input("Delivery phases (0 = auto)", 0, 20, 0, key="w_phases",
+                                     help="Build the campus in equal phases with staggered energization. "
+                                          "0 = one phase per 250 MW (a 1 GW campus is 4 x 250 MW)."))
+            inputs["phases"] = ph or None
+            inputs["phase_stagger_months"] = float(c2.number_input(
+                "Months between phases", 1, 36, 6, key="w_stagger",
+                help="Months between one phase's ready-for-IT and the next (utility steps, crews, deliveries)."))
         else:
             fb = int(st.number_input("Fit-out build months (0 = auto)", 0, 36, 0,
                                      help="0 = scales with MW: 8 + 6 x sqrt(MW/100), 8-24 months."))
@@ -337,12 +360,18 @@ def render_narrative():
         except Exception as e:  # never break the demo
             st.warning(f"AI narrative unavailable ({type(e).__name__}). Showing the built-in narrative instead.")
             text = None
+    if text is None and use_ai and not api_key and sample_matches(payload) and sample_narrative():
+        text, src = sample_narrative(), SAMPLE_LABEL
+        st.caption(src)
+        st.markdown(esc_md(text))
     if text is None:
         text = fallback_narrative(res)
         src = ("Rule-based narrative (add a Nebius key under 🤖 AI narrative settings for Nemotron)"
                if use_ai and not api_key else "Rule-based narrative")
         st.caption(src)
         st.markdown(esc_md(text))
+        if not api_key:
+            st.caption("Load the “100 MW AI campus” preset to read a saved sample AI narrative.")
     cache[key_hash] = (src, text)
 
 
@@ -362,7 +391,11 @@ zbuf = io.BytesIO()
 with zipfile.ZipFile(zbuf, "w", zipfile.ZIP_DEFLATED) as z:
     for name, df in R.all_tables(res).items():
         z.writestr(f"{name}.csv", df.to_csv(index=False))
-d1, d2, d3 = st.columns(3)
+try:
+    xlsx_bytes, xlsx_err = R.excel_bytes(res), None
+except Exception as e:  # pragma: no cover
+    xlsx_bytes, xlsx_err = b"", f"{type(e).__name__}: {e}"
+d1, d2, d3, d4 = st.columns(4)
 if pdf_bytes:
     d1.download_button("⬇ One-page PDF", pdf_bytes, file_name="rackready_summary.pdf", mime="application/pdf",
                        width="stretch", help="Summary, costs, future-ready paths and key design calculations.")
@@ -371,7 +404,13 @@ else:
 d2.download_button("⬇ Full report (Markdown)", report_md, file_name="rackready_report.md", mime="text/markdown",
                    width="stretch", help="Everything, including every design calculation step.")
 d3.download_button("⬇ Tables (CSV zip)", zbuf.getvalue(), file_name="rackready_tables.zip", mime="application/zip",
-                   width="stretch", help="All tables for Excel.")
+                   width="stretch", help="Every table as a CSV file.")
+if xlsx_bytes:
+    d4.download_button("⬇ Tables (Excel)", xlsx_bytes, file_name="rackready_tables.xlsx",
+                       mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch",
+                       help="Every table in one Excel file, one tab per table, with a contents tab.")
+else:
+    d4.error(f"Excel export failed ({xlsx_err}). Use the CSV zip.")
 
 # ----------------------------------------------------------------- tabs
 # Flow: what it costs -> what to build in now -> how it is designed -> when it is ready -> what to buy and
@@ -379,6 +418,7 @@ d3.download_button("⬇ Tables (CSV zip)", zbuf.getvalue(), file_name="rackready
 TABS = [("💰 Costs", V.tab_costs), ("🔮 Future-ready", V.tab_future), ("📐 Design calculations", V.tab_design),
         ("🗓️ Schedule & risks", V.tab_schedule), ("📜 Codes & procurement", V.tab_codes),
         ("🏗️ Build & commission", V.tab_build), ("📈 Operations & ROI", V.tab_ops),
+        ("📊 Earned value", V.tab_evm),
         ("📚 Assumptions & sources", V.tab_assumptions)]
 for tab, (_, view) in zip(st.tabs([t for t, _ in TABS]), TABS):
     with tab:
@@ -389,7 +429,9 @@ with st.expander("📘 How it works"):
     st.markdown("""
 - **Design first, then cost.** Standard engineering formulas size the power, cooling, fire, water, network and
   land; a per-MW cost basis for the platform prices the build (redundancy, location, contingency, escalation).
-- **Greenfield.** Greenfield is one new campus from scratch.
+- **Greenfield.** Greenfield is one new campus from scratch. Campuses above 250 MW are delivered in phases
+  (for example 4 x 250 MW for 1 GW) with staggered energization and a ready-for-IT range per phase.
+- **Risk.** A Monte Carlo run gives P50 and P80 cost and ready-for-IT months from the risk register.
 - **Liquid above 45 kW/rack.** Air tops out near 30 kW/rack and rear-door coolers near 45 kW; above that every
   design uses direct-to-chip liquid cooling.
 - **Future-ready.** For a 5, 10 or 15-year horizon it prices retrofit later vs provisions now vs full future

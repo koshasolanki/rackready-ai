@@ -7,7 +7,10 @@ Everything here is generic, planning-level and tied to public codes and practice
   * Reverse-scheduled order-by dates for long-lead equipment from public 2026 lead-time ranges.
   * Commissioning Levels 1-5, the liquid-loop hard stop, load-bank sizing and IST failure scenarios.
   * Construction-to-IT handoff table (10 feeds), a 30-step IT-readiness sequence and QA/field checklists.
-  * Structured risk register (no probabilities, impact in months) with proven ways to avoid common delays,
+  * Phased campus delivery: large campuses (above 250 MW by default) are built as N equal phases with
+    staggered energization and a ready-for-IT range per phase.
+  * Structured risk register (no probabilities, impact in months; the Monte Carlo in risk_mc.py adds assumed
+    planning probabilities) with proven ways to avoid common delays,
     stage gates 0-7, the estimate accuracy label, a specification quick-reference, operations readiness
     and a glossary.
 No cost values are used in this module.
@@ -70,6 +73,18 @@ def auto_build_months(it_mw: float, greenfield: bool) -> float:
     if greenfield:
         return min(max(12.0 + 12.0 * math.sqrt(max(it_mw, 0.1) / 100.0), 12.0), 40.0)
     return min(max(8.0 + 6.0 * math.sqrt(max(it_mw, 0.1) / 100.0), 8.0), 24.0)
+
+
+# --------------------------------------------------------------------------- phased campus delivery
+PHASE_MW = 250.0            # auto phase size: campuses above this are split into equal phases
+PHASE_STAGGER_MONTHS = 6.0  # default months between phase energizations (assumption; utility steps)
+
+
+def phase_count(it_mw: float, phases: int | None = None) -> int:
+    """Number of delivery phases: the user's value, or auto = ceil(IT MW / 250 MW), at least 1."""
+    if phases and int(phases) >= 1:
+        return int(phases)
+    return max(1, math.ceil(float(it_mw) / PHASE_MW - 1e-9))
 
 
 def _wk(m):
@@ -740,6 +755,12 @@ def tables(cx: dict) -> dict:
         "risks": [{"Category": r["category"], "Active": "Yes" if r["active"] else "No", "Why": r["why"],
                    "Trigger": r["trigger"], "Mitigation": r["mitigation"], "Owner": r["owner"], "Phase": r["phase"],
                    "Impact (months)": f"{r['impact_low']}-{r['impact_high']}"} for r in cx["risks"]],
+        "phases": [{"Phase": f"Phase {x['phase']}", "IT MW": round(x["mw"], 1),
+                    "Cumulative IT MW": round(x["cumulative_mw"], 1),
+                    "Ready for IT, low (months)": round(x["rfi_low"], 1),
+                    "Ready for IT, typical (months)": round(x["rfi"], 1),
+                    "Ready for IT, high (months)": round(x["rfi_high"], 1), "Ready for IT": x["text"]}
+                   for x in cx["schedule"]["phased"]["phases"]],
         "cx_levels": [{"Level": c["level"], "Name": c["name"], "Proves": c["proves"], "Entry": c["entry"],
                        "Exit": c["exit"], "Witnesses": c["witness"]} for c in CX_LEVELS],
         "ist_scenarios": [{"Scenario": a, "Pass criteria": b} for a, b in IST_SCENARIOS],
@@ -754,7 +775,10 @@ def tables(cx: dict) -> dict:
 
 def plan(*, it_mw, racks, kw, cooling_d2c, liquid, onsite_hv, greenfield, i, platform_status="shipping",
          horizon_active=False, needs_new_service=True, gen_mw=3.0) -> dict:
-    args = dict(it_mw=it_mw, greenfield=greenfield, design_months=i.get("design_months") if greenfield else None,
+    n = phase_count(it_mw, i.get("phases")) if greenfield else 1
+    stagger = float(i.get("phase_stagger_months") or PHASE_STAGGER_MONTHS) if n > 1 else 0.0
+    phase_mw = it_mw / n
+    args = dict(it_mw=phase_mw, greenfield=greenfield, design_months=i.get("design_months") if greenfield else None,
                 build_months=i.get("construction_months") if greenfield else i.get("fitout_build_months"),
                 months_to_power=i.get("months_to_power") if greenfield else None, onsite_hv=onsite_hv, d2c=cooling_d2c,
                 needs_new_service=needs_new_service, overtime_hours=int(i.get("overtime_hours") or 40),
@@ -766,6 +790,11 @@ def plan(*, it_mw, racks, kw, cooling_d2c, liquid, onsite_hv, greenfield, i, pla
     hi = schedule(**{**args, "weather": args["weather"] + 0.10, "lead_pick": "high"})["sc"]
     sch["sc_low"], sch["sc_high"] = min(lo, sch["sc"]), max(hi, sch["sc"])
     sch["range_text"] = range_text(sch["sc_low"], sch["sc_high"])
+    sch["phased"] = phase_plan(sch, n, phase_mw, stagger, auto=not i.get("phases"))
+    if n > 1:
+        _add_later_phases(sch)
+        # escalation mid-point: average of the phase mid-points
+        sch["mid_point_months"] = sch["ntp"] + sch["build_months"] / 2 + (n - 1) * stagger / 2
     lb = load_banks(it_mw=it_mw, liquid=liquid, d2c=cooling_d2c, gen_mw=gen_mw)
     risks = risk_register(greenfield=greenfield, kw=kw, d2c=cooling_d2c, it_mw=it_mw,
                           months_to_power=i.get("months_to_power") if greenfield else None, items=sch["items"],
@@ -774,6 +803,41 @@ def plan(*, it_mw, racks, kw, cooling_d2c, liquid, onsite_hv, greenfield, i, pla
     out = {"schedule": sch, "load_banks": lb, "risks": risks, "estimate_label": ESTIMATE_LABEL}
     out["tables"] = tables(out)
     return out
+
+
+def phase_plan(sch: dict, n: int, phase_mw: float, stagger: float, auto: bool = True) -> dict:
+    """Phase k (1..n) is ready for IT (k-1) x stagger months after phase 1; each phase keeps phase 1's range."""
+    rows = []
+    for k in range(1, n + 1):
+        off = (k - 1) * stagger
+        lo, mid, hi = sch["sc_low"] + off, sch["sc"] + off, sch["sc_high"] + off
+        rows.append({"phase": k, "mw": phase_mw, "cumulative_mw": phase_mw * k, "offset": off,
+                     "rfi_low": lo, "rfi": mid, "rfi_high": hi, "text": range_text(lo, hi)})
+    last = rows[-1]
+    return {"count": n, "phase_mw": phase_mw, "stagger": stagger, "phases": rows,
+            "campus_low": last["rfi_low"], "campus_high": last["rfi_high"],
+            "campus_range_text": last["text"],
+            "steps": [(f"Phases = ceil(campus IT MW / {PHASE_MW:,.0f} MW) = {n}" if auto else f"Phases = {n} (your input)"),
+                      f"Phase size = campus IT MW / {n} = {phase_mw:,.1f} MW",
+                      f"Each phase is scheduled at {phase_mw:,.1f} MW (build months scale with phase MW)",
+                      f"Phase k ready for IT = phase 1 + (k - 1) x {stagger:,.0f} months (staggered energization)"]}
+
+
+def _add_later_phases(sch: dict) -> None:
+    """Add phases 2..n to the Gantt as one bar each (NTP to ready for IT, shifted by the stagger)."""
+    P = sch["phased"]
+    sc_i = next(n for n, p in enumerate(sch["phases"]) if p["phase"].startswith("Substantial completion"))
+    extra = []
+    for x in P["phases"][1:]:
+        s0 = sch["ntp"] + x["offset"]
+        extra.append({"phase": f"Phase {x['phase']}: build, energize and commission ({x['mw']:,.0f} MW)",
+                      "track": "Later phases", "start": s0, "dur": sch["sc"] - sch["ntp"],
+                      "end": sch["sc"] + x["offset"], "kind": "task",
+                      "note": f"Starts {x['offset']:,.0f} months after phase 1; ready for IT {x['text']}"})
+    extra.append({"phase": f"Full campus ready for IT ({P['count']} phases)", "track": "Milestone",
+                  "start": P["phases"][-1]["rfi"], "dur": 0.0, "end": P["phases"][-1]["rfi"], "kind": "milestone",
+                  "note": f"Last phase ready for IT {P['campus_range_text']}"})
+    sch["phases"][sc_i + 1:sc_i + 1] = extra
 
 
 def range_text(lo: float, hi: float) -> str:

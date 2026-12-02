@@ -1,17 +1,18 @@
 """
 RackReady AI - deterministic cost engine.
 
-Two project types:
-  * Greenfield: ONE new build from scratch, sized by IT MW or racks for a GPU platform. Facility cost
-    = platform cost basis ($/MW IT, see platforms.py) x IT MW, split by CSI division, then adjusted
-    for resilience (counted from the design calculations), contingency, location, owner costs and
-    escalation; land, utility interconnection and IT hardware are added separately.
-  * Existing building fit-out: current (legacy) racks vs a future-ready fit-out for the GPU platform
-    in the same hall, plus "build current now, retrofit later". Trade unit rates in FITOUT_RATES.
+The app is greenfield only: ONE new build from scratch, sized by IT MW or racks for a GPU platform.
+Facility cost = platform cost basis ($/MW IT, see platforms.py) x IT MW, split by CSI division, then adjusted
+for resilience (counted from the design calculations), contingency, location, owner costs and escalation;
+land, utility interconnection and IT hardware are added separately. Campuses above 250 MW are delivered in
+phases (see buildcx.phase_plan); escalation uses the average phase mid-point.
 
-Both modes add a future-proof horizon: a target rack density from the public GPU roadmap, priced
-three ways: build for today and retrofit later / build today with pre-installed provisions /
-build the full future design on day one.
+A future-proof horizon sets a target rack density from the public GPU roadmap, priced three ways: build for
+today and retrofit later / build today with pre-installed provisions / build the full future design on day one.
+
+The older existing-building fit-out path (current racks vs a future-ready fit-out, trade unit rates in
+FITOUT_RATES) is feature-flagged off: FITOUT_ENABLED = False hides it from the app. The code stays only so the
+regression tests keep covering it; it can be deleted once those tests are retired.
 
 Rule for every design: above 45 kW/rack the cooling is direct-to-chip (D2C) liquid, set
 automatically. All figures are early budget estimates (±30-50%), not a bid.
@@ -35,7 +36,8 @@ ESTIMATE_NOTE = ("Early budget estimate (±30–50%), not a bid: built from per-
 HOURS = 8760
 
 FITOUT, GREENFIELD = "Existing building fit-out", "Greenfield (new build)"
-PROJECT_TYPES = [GREENFIELD, FITOUT]
+FITOUT_ENABLED = False   # feature flag: the app is greenfield only (see module docstring)
+PROJECT_TYPES = [GREENFIELD, FITOUT] if FITOUT_ENABLED else [GREENFIELD]
 
 RESILIENCE = {
     "N": "N (Tier I-style, no redundancy)",
@@ -139,6 +141,10 @@ DEFAULT_INPUTS = {
     # cost options
     "contingency": 0.08, "owner_pct": 0.03, "escalation": 0.05, "land_per_acre": None,
     "interconnect": None, "months_to_power": 36, "design_months": 9, "construction_months": None,
+    # phased delivery: phases None/0 = auto (one phase per 250 MW); months between phase energizations
+    "phases": None, "phase_stagger_months": 6.0,
+    # sensitivity multipliers (1.0 = as estimated); used by the tornado chart
+    "capex_factor": 1.0, "it_factor": 1.0,
     # schedule (None / 0 = auto from MW)
     "fitout_build_months": None, "overtime_hours": 40, "weather_factor": 0.05,
     "congestion_factor": 0.0,
@@ -339,7 +345,8 @@ def run_greenfield(i: dict) -> dict:
     capex = cl["total"]
     lines = {r["label"]: r["amount"] for r in cl["rows"] if r["included"]}
     it_total = _it_total(i, cl, it_hw, fabric)
-    eco = _economics(i, it_mw, dz, cl["non_it_total"], c["facility"], gpus, _gpu_price(i, p), it_total)
+    cf, itf = float(i.get("capex_factor") or 1.0), float(i.get("it_factor") or 1.0)
+    eco = _economics(i, it_mw, dz, cl["non_it_total"] * cf, c["facility"] * cf, gpus, _gpu_price(i, p), it_total * itf)
     fut = future_paths(i, p, it_mw, cooling, dz, mode="greenfield", day1_cost=c, eco=eco)
     d = {"platform": p, "kw": kw, "racks": racks, "it_mw": it_mw, "cooling": cooling, "cooling_auto": auto,
          "design": dz, "cost": c, "lines": lines, "escalation": esc, "capex": capex, "cost_lines": cl,
@@ -724,8 +731,10 @@ RANGES = {
 }
 GPU_MARKET = {   # Oct 2026 public trackers: (low, high) $/GPU-hr across spot, reserved and on-demand
     "H100 HGX": (1.30, 4.50), "H200 HGX": (2.09, 5.40), "B200 HGX": (3.69, 8.60), "GB200 NVL72": (6.00, 16.00),
-    "GB300 NVL72": (6.00, 17.80),
+    # GB300: 3-year contracts about $4.62-7.15 (public contract-price tracker, Dec 2026) up to on-demand $17.80
+    "GB300 NVL72": (4.62, 17.80),
 }
+GPU_CONTRACT_RANGE = {"GB300 NVL72": (4.62, 7.15)}   # 3-year contract range, public tracker, Dec 2026
 
 
 def benchmark_checks(res):
@@ -791,6 +800,38 @@ def recommendation(res):
     return {"headline": head, "detail": det}
 
 
+SENSITIVITY = [   # (driver, input key, low value fn, high value fn, low label, high label)
+    ("GPU rental rate", "gpu_price", lambda v: v * 0.8, lambda v: v * 1.2, "-20%", "+20%"),
+    ("Utilization", "utilization", lambda v: max(v - 0.10, 0.05), lambda v: min(v + 0.10, 1.0), "-10 pts", "+10 pts"),
+    ("Construction cost (non-IT)", "capex_factor", lambda v: v * 1.2, lambda v: v * 0.8, "+20%", "-20%"),
+    ("GPU and network hardware cost", "it_factor", lambda v: v * 1.2, lambda v: v * 0.8, "+20%", "-20%"),
+    ("Power price", "power_cost", lambda v: v * 1.25, lambda v: v * 0.75, "+25%", "-25%"),
+    ("GPU rental price change per year", "price_change", lambda v: v - 0.06, lambda v: v + 0.06, "-6 pts", "+6 pts"),
+]
+
+
+def sensitivity(res: dict) -> list[dict]:
+    """Tornado data: NPV and payback when one driver moves to its worse and better value, all else fixed.
+    Rows are sorted by NPV swing (largest first). Greenfield only."""
+    i = res["inputs"]
+    d = res["design"]
+    base = {"gpu_price": d["gpu_price"], "utilization": float(i["utilization"]), "power_cost": d["power_cost"],
+            "price_change": float(i.get("price_change") or 0), "capex_factor": float(i.get("capex_factor") or 1.0),
+            "it_factor": float(i.get("it_factor") or 1.0)}
+    rows = []
+    for name, key, f_lo, f_hi, l_lo, l_hi in SENSITIVITY:
+        out = {}
+        for side, fn, lab in (("worse", f_lo, l_lo), ("better", f_hi, l_hi)):
+            r = run_model({**i, key: fn(base[key])})["design"]
+            out[side] = (r["npv"], r["payback"], lab)
+        rows.append({"driver": name, "base_npv": d["npv"], "base_payback": d["payback"],
+                     "worse_npv": out["worse"][0], "worse_payback": out["worse"][1], "worse_label": out["worse"][2],
+                     "better_npv": out["better"][0], "better_payback": out["better"][1],
+                     "better_label": out["better"][2], "swing": abs(out["better"][0] - out["worse"][0])})
+    rows.sort(key=lambda x: -x["swing"])
+    return rows
+
+
 def run_model(inp: dict | None = None) -> dict:
     i = merged(inp)
     return run_greenfield(i) if is_greenfield(i) else run_fitout(i)
@@ -820,6 +861,12 @@ def summary_for_llm(res: dict) -> dict:
         "substantial_completion_month": round(S["sc"], 1), "critical_path": S["critical_path"],
         "ready_for_it": S["range_text"], "ready_for_it_months_low": round(S["sc_low"], 1),
         "ready_for_it_months_high": round(S["sc_high"], 1),
+        "delivery_phases": S["phased"]["count"],
+        "phase_it_mw": round(S["phased"]["phase_mw"], 1),
+        "months_between_phases": S["phased"]["stagger"],
+        "ready_for_it_by_phase": [{"phase": x["phase"], "cumulative_it_mw": round(x["cumulative_mw"], 1),
+                                   "ready_for_it": x["text"]} for x in S["phased"]["phases"]],
+        "full_campus_ready_for_it": S["phased"]["campus_range_text"],
         "order_by": [{"item": x["item"], "send_rfq_months_after_start": round(max(x["rfq"], 0.0), 1),
                       "place_po_months_after_start": round(max(x["po"], 0.0), 1),
                       "needed_months_after_start": round(x["need"], 1),

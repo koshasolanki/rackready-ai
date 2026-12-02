@@ -284,3 +284,38 @@ DISCLAIMER_TEXT = ("Early budget estimate (±30–50%), not a bid, and not engin
 def E_RES(i):
     import engine as E
     return E.RESILIENCE.get(i.get("resilience"), i.get("resilience"))
+
+
+# ------------------------------------------------------------------ saved sample narrative
+SAMPLE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "sample_nemotron_narrative.md")
+SAMPLE_LABEL = ("Sample narrative, saved earlier (not generated live): written by the AI model for this default "
+                "preset and lightly edited by hand. Every number matches the model for these inputs. Add an API key "
+                "under 🤖 AI narrative settings for a live narrative.")
+
+
+def sample_narrative() -> str:
+    """Body of the saved sample (headings and text), without the file title and the provenance note."""
+    try:
+        with open(SAMPLE_PATH, encoding="utf-8") as f:
+            text = f.read()
+    except OSError:
+        return ""
+    lines = text.splitlines()
+    start = next((n for n, ln in enumerate(lines) if ln.startswith("## ")), len(lines))
+    return "\n".join(lines[start:]).strip()
+
+
+def _fingerprint(payload: dict) -> tuple:
+    fr = payload.get("future_ready") or {}
+    return (payload.get("project_type"), payload.get("platform"), payload.get("racks"), payload.get("it_mw"),
+            payload.get("location"), payload.get("resilience"), payload.get("cooling"),
+            round(payload.get("total_capex_usd", 0), -6),
+            tuple((c["line"], c["included"]) for c in payload.get("cost_lines", [])),
+            (payload.get("schedule") or {}).get("ready_for_it"), fr.get("best"), fr.get("target_kw_per_rack"))
+
+
+def sample_matches(payload: dict) -> bool:
+    """True when the inputs give the same headline results as the default preset the sample was written for."""
+    import engine as E
+    ref = E.summary_for_llm(E.run_model(E.PRESETS[E.DEFAULT_PRESET]))
+    return _fingerprint(payload) == _fingerprint(ref)

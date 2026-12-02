@@ -1,10 +1,13 @@
 """
-RackReady AI - tables and exports (Markdown, CSV, one-page PDF) built from the engine result.
+RackReady AI - tables and exports (Markdown, CSV, Excel, one-page PDF) built from the engine result.
 Used by the Streamlit UI and by the downloads so the app and the files always agree.
 """
 from __future__ import annotations
 
 from datetime import date
+
+import io
+import re
 
 import pandas as pd
 
@@ -96,7 +99,9 @@ def headline(res) -> dict:
               "cooling": x["cooling"], "rfs": S["sc"], "rfs_low": S["sc_low"], "rfs_high": S["sc_high"],
               "rfs_text": S["range_text"], "label_total": "Total project cost (ticked lines)",
               "label_per_mw": "Cost per MW IT (ticked lines)",
-              "excluded": [r["label"] for r in cl["rows"] if not r["included"] and r["amount"] > 0]}
+              "excluded": [r["label"] for r in cl["rows"] if not r["included"] and r["amount"] > 0],
+              "phases": S["phased"]["count"], "phase_mw": S["phased"]["phase_mw"],
+              "campus_rfs_text": S["phased"]["campus_range_text"]}
     common["platform"] = res["design"]["platform"]["label"] if res["mode"] == "greenfield" else res["platform"]["label"]
     return common
 
@@ -291,6 +296,35 @@ def platform_table() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def phase_table(res) -> pd.DataFrame:
+    return cx_tables(res)["phases"]
+
+
+def sensitivity_table(res) -> pd.DataFrame:
+    rows = []
+    for x in E.sensitivity(res):
+        rows.append({"Driver": x["driver"], "Worse case": x["worse_label"], "NPV worse ($M)": x["worse_npv"] / M,
+                     "Payback worse": yrs(x["worse_payback"]), "Better case": x["better_label"],
+                     "NPV better ($M)": x["better_npv"] / M, "Payback better": yrs(x["better_payback"]),
+                     "NPV swing ($M)": x["swing"] / M})
+    return pd.DataFrame(rows)
+
+
+def monte_carlo_tables(res, rows=None) -> dict[str, pd.DataFrame]:
+    import risk_mc as MC
+    m = MC.simulate(res, rows)
+    summ = pd.DataFrame([
+        {"Result": "Total project cost (ticked lines), $M", "Estimate": m["base_cost"] / M, "P50": m["cost_p50"] / M,
+         "P80": m["cost_p80"] / M},
+        {"Result": "Ready for IT, months from start", "Estimate": m["base_rfi"], "P50": m["rfi_p50"],
+         "P80": m["rfi_p80"]},
+        {"Result": "Risk delay, months", "Estimate": 0.0, "P50": m["delay_p50"], "P80": m["delay_p80"]}])
+    risks = pd.DataFrame(MC.risk_rows(res) if rows is None else rows)
+    contrib = pd.DataFrame(m["contributions"])
+    steps = pd.DataFrame({"Step": range(1, len(m["steps"]) + 1), "How it is worked out": m["steps"]})
+    return {"risk_p50_p80": summ, "risk_inputs": risks, "risk_expected_delay": contrib, "risk_method": steps}
+
+
 def all_tables(res) -> dict[str, pd.DataFrame]:
     t = {"summary_costs": cost_table(res), "design_calculations": design_table(main_design(res)),
          "benchmark_checks": checks_table(res), "schedule": schedule_table(
@@ -304,6 +338,8 @@ def all_tables(res) -> dict[str, pd.DataFrame]:
         t["divisions"] = division_table(res)
         t["opex"] = opex_table(res["design"])
         t["cash_flow"] = cash_table(res["design"], res["inputs"]["years"])
+        t["roi_sensitivity"] = sensitivity_table(res)
+        t.update(monte_carlo_tables(res))
     else:
         t["fitout_current_vs_future"] = fitout_compare_table(res)
         t["design_calculations_current"] = design_table(res["current"]["design"])
@@ -316,6 +352,44 @@ def all_tables(res) -> dict[str, pd.DataFrame]:
         t["future_design_compare"] = compare_table(res)
         t["future_design_calculations"] = design_table(horizon(res)["design_T"])
     return t
+
+
+# ------------------------------------------------------------------ Excel export
+def _sheet_name(name: str, used: set) -> str:
+    up = {"us": "US", "roi": "ROI", "it": "IT", "ist": "IST", "cx": "Commissioning", "p50": "P50", "p80": "P80"}
+    words = [up.get(w, w) if (w != "it" or n == 0) else w
+             for n, w in enumerate(re.sub(r"[\[\]:*?/\\]", " ", name.replace("_", " ")).split())]
+    text = " ".join(words)
+    base = (text[:1].upper() + text[1:])[:31] or "Table"
+    out, n = base, 2
+    while out.lower() in used:
+        suffix = f" {n}"
+        out, n = base[:31 - len(suffix)] + suffix, n + 1
+    used.add(out.lower())
+    return out
+
+
+def excel_bytes(res, extra: dict[str, pd.DataFrame] | None = None) -> bytes:
+    """Every table in one .xlsx file: a contents sheet, then one sheet per table (same data as the CSV zip)."""
+    tables = {**all_tables(res), **(extra or {})}
+    buf = io.BytesIO()
+    used: set = {"contents"}
+    names = {k: _sheet_name(k, used) for k in tables}
+    i, h = res["inputs"], headline(res)
+    contents = pd.DataFrame(
+        [{"Sheet": "Contents", "What it holds": f"{i['project_name']} · {h['platform']} · {h['it_mw']:,.1f} MW IT · "
+                                                f"{E.DISCLAIMER}"}] +
+        [{"Sheet": names[k], "What it holds": k.replace("_", " ")} for k in tables])
+    with pd.ExcelWriter(buf, engine="openpyxl") as xw:
+        contents.to_excel(xw, sheet_name="Contents", index=False)
+        for k, df in tables.items():
+            df.to_excel(xw, sheet_name=names[k], index=False)
+        for ws in xw.book.worksheets:
+            for col in ws.columns:
+                width = max((len(str(c.value)) if c.value is not None else 0) for c in col[:200])
+                ws.column_dimensions[col[0].column_letter].width = min(max(10, width + 2), 60)
+            ws.freeze_panes = "A2"
+    return buf.getvalue()
 
 
 # ------------------------------------------------------------------ markdown report
@@ -384,6 +458,8 @@ def markdown_report(res, narrative: str = "", narrative_src: str = "") -> str:
             f"Revenue year 1: {money(x['revenue'])} at ${x['gpu_price']:.2f}/GPU-hr and {i['utilization']:.0%} "
             f"utilization; rental price change {float(i.get('price_change') or 0):+.0%}/yr, reset at hardware refresh "
             "(assumption)."]
+    if res["mode"] == "greenfield":
+        out += ["### ROI sensitivity (one driver at a time)", _md(sensitivity_table(res))]
     sch = res["design"]["schedule"] if res["mode"] == "greenfield" else res["schedule"]
     S = res["cx"]["schedule"]
     out += ["## Schedule & risks",
@@ -393,10 +469,19 @@ def markdown_report(res, narrative: str = "", narrative_src: str = "") -> str:
             f"{S['energization']:.0f}. Work week {S['overtime_hours']} h, weather +{S['weather']:.0%}, congestion "
             f"+{S['congestion']:.0%}. Range: shortest published lead times without weather allowance, to the longest "
             "lead times with 10% more weather and productivity allowance.",
+            *([f"### Phased delivery ({S['phased']['count']} phases of {S['phased']['phase_mw']:,.0f} MW, "
+               f"{S['phased']['stagger']:,.0f} months apart)",
+               "\n".join(f"- {x}" for x in S["phased"]["steps"]),
+               phase_table(res).to_markdown(index=False),
+               f"Full campus ready for IT {S['phased']['campus_range_text']}."] if S["phased"]["count"] > 1 else []),
             "### What sets the finish", _md(schedule_table(sch), num_cols=("Months",)),
             "### When to order (reverse schedule with buffer)", order_by_table(res).to_markdown(index=False),
             "### Phases", gantt_table(res).to_markdown(index=False),
             "### Risk register (active)", risk_table(res, True).to_markdown(index=False),
+            *([] if res["mode"] != "greenfield" else
+              ["### Cost and schedule risk (Monte Carlo, P50 and P80)",
+               _md(monte_carlo_tables(res)["risk_p50_p80"], num_cols=("Estimate", "P50", "P80")),
+               "\n".join(f"- {x}" for x in monte_carlo_tables(res)["risk_method"]["How it is worked out"])]),
             "### How to avoid delays", "\n".join(f"- {x}" for x in G.HOW_TO_AVOID),
             "### Common causes of delay and proven fixes", delays_table().to_markdown(index=False),
             "### Long-lead equipment (2026)", _md(long_lead_table()), CX.TURBINE_NOTE]
