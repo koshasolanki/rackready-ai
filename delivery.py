@@ -11,7 +11,9 @@ import platforms as PL
 # ------------------------------------------------------------------ delivery method
 STICK = "Stick-built (built on site)"
 PODS = "Factory-integrated pods (modular)"
-DELIVERY_METHODS = [STICK, PODS]
+from dsx_pod import DSX  # noqa: E402
+
+DELIVERY_METHODS = [STICK, PODS, DSX]
 POD_DAYS_DEFAULT = 14.0
 POD_DAYS_NOTE = ("Default 14 days = NVIDIA's \"as little as 14 days\" from delivery to running on a prepared site "
                  "(vendor best case). Change it to your vendor's committed figure.")

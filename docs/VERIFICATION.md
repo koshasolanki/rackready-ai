@@ -420,3 +420,22 @@ Primary pages reopened Dec 1, 2026. Corrections made:
 | Utility wait default | 36 months | 54 months for Northern Virginia ("54 months at best") | Oct 30, 2026 industry note |
 | Escalation default | 5%/yr | 6%/yr, low end of the 6-10% next-year outlook (North America +13% in 2026) | 2026 cost index |
 | Generator lead | 62-110 weeks | 50-110 weeks (1.5-4.5 MW) | 2026 contractor-published slot data |
+
+## Round 4 (Dec 2026): NVIDIA DSX POD delivery option
+
+Off unless the delivery method is "NVIDIA DSX POD". With it off, every preset gives the same totals, schedule,
+risks and exports as before (`tests/test_dsx_pod.py` pins the 100 MW and 10 MW totals).
+
+| Method | Formula / rule | Tag and basis | Tests |
+|---|---|---|---|
+| Sizing | PODs = entered count, or ceil(IT MW / MW per POD) (or ceil(racks / racks per POD)); MW per POD = racks per POD x rack kW unless overridden; racks = PODs x racks per POD | Sourced: 7 Vera Rubin NVL72 racks (504 GPUs) per POD, NVIDIA keynote, Oct 2026; 227 kW TDP, NVIDIA reference architecture | `tests/test_dsx_pod.py` |
+| Building shell | - (Div 03-14 excl. 13) x white sf / gross sf | Estimate: the container replaces the white space only; grey space is still built | idem |
+| POD pads | PODs x (L + 0.6 m)(W + 0.6 m) x 0.305 m x 1.308 cy/m3 x $1,266/cy, Div 03 | Estimate: ISO 40 ft footprint assumed (not published); $/cy = midpoint of ConcreteToolkit 2026 equipment-pad guide ($2,200-3,800 for 2.37 cy); RSMeans-based state unit cost about $405/cy (older edition) | idem |
+| Freight | PODs x miles x $/mile (default 1,400 mi x $10), Div 01 | Estimate: oversize heavy haul $5-15/mile (Logi Transports, 2026); distance assumed | idem |
+| Crane | PODs x $8,800 (8 h x $1,100/h, 500 t all-terrain with crew), Div 01 | Estimate: Crane Map rate survey, Nov 2026; one POD set per day assumed | idem |
+| Heat rejection | Dry: $0 change (RackReady's liquid-cooled 23 HVAC rate already prices dry/adiabatic coolers; shown: $160/kW x 1.15 x heat). Tower: (tower $/kW - dry $/kW) x heat/IT x IT kW; tower WUE = (3,600 / h_fg) x (1 + 1/(CoC - 1)) x heat/IT | Sourced: Kelvion order >$800M for 5 GW (Oct 7, 2026) = $160/kW; +15% install is the DC Market Insights method (Estimate); towers about $300/ton installed (NREL/ACEEE 2026 cooling study) | idem |
+| 800 VDC conversion | Net $/MW IT x IT MW, Div 26. Rectifier power center: $900k delivered - $600k UPS = +$300k/MW. SST: $1.25M + $200k rack storage - $600k UPS - $550k LV = +$300k/MW. Your $/MW replaces it. AC feed: no adder (Confirm) | Estimate from: LP Information (Oct 5, 2026) $600-1,200/kW delivered; SemiAnalysis (May 26, 2026) SST $1.0-1.5M/MW, displaces about $0.55M/MW LV and $0.20M/MW rectifier; Hyper Tech (Oct 30, 2026) rack storage about $200/kW (weakest figure). Conflict: Goldman Sachs via Exencial (Oct 21, 2026) SST $100-350k/MW | idem |
+| IT line | Racks x platform rack price + PODs x integration (Input); or PODs x your all-in price; or your $/MW x MW | Sourced range: Morgan Stanley about $7.8M per Vera Rubin NVL72 rack (reported May 21-22, 2026); Bernstein about $9.1M (Jun 2026); RackReady's $8.5M sits inside. Integration: no public price (Input; blank = Incomplete) | idem |
+| POD clock | Site ready = max(energization, NTP + conversion lead / 4.345); arrival = NTP + POD lead / 4.345 (Input); start = max(site ready, arrival); first token = start + days / 30.44; last POD = start + (ceil(PODs / per day) - 1 + days) / 30.44 | Claim: NVIDIA "as little as 14 days" delivery to running on a prepared site | idem |
+| Ten site checks | 1 site-ready gate; 2 soil bearing q = 28,000 kg x g / pad area + pad self-weight vs allowable (Input); 3 support points (Confirm); 4 cooler yard = heat MW x 17.5 m2/MW vs available (Input); 5 design dry-bulb + approach <= 45 C (Inputs); 6 crane and route >= 28 t (Inputs); 7 800 VDC conversion rating (Confirm); 8 arrival vs site ready (Warn if early); 9 conversion space (Confirm); 10 600 kW next generation per pad (Reserve) | Sourced: 28,000 kg (NVIDIA, via CNBC, Oct 21, 2026); 45 C coolant (NVIDIA). Estimate: 57 kW/m2 plot density (Stefani dry-cooler data) | idem |
+| Risks | POD supply (first deliveries early 2027), site-ready interfaces, PODs idle on site (only when they arrive early) | Planning assumptions; default probability 0.25 | idem |
