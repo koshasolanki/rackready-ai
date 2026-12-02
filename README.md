@@ -42,7 +42,7 @@ Vera Rubin numbers use the median of two published 3-year pre-order prices ($7.2
 2026) and a $7.85M rack plus $1.2M networking (analyst estimates as reported). For comparison GB300 NVL72 at the
 published $5.10 median pays back in 6.1 years. Anything without a verified figure (Kyber, ASIC racks, the Vera Rubin
 token view, default DSX POD pricing) shows "In development" and is left out of totals and headlines. Sources last
-checked 2 December 2026; see [docs/VERIFICATION.md](docs/VERIFICATION.md) section 0.
+checked 2 December 2026; see [docs/VERIFICATION.md](docs/VERIFICATION.md) section 0. The DSX POD information still needed is listed in [docs/DSX_POD_DATA_REQUEST.md](docs/DSX_POD_DATA_REQUEST.md).
 
 ## Try it
 

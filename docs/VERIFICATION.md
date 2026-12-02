@@ -69,6 +69,8 @@ fleets serve many models at lower batch efficiency, so the token view is an uppe
 | DSX POD first computing date with default inputs | no published lead time until you enter one |
 | Fire detection and suppression inside the DSX POD | not stated by NVIDIA; kept in the site cost |
 
+What to ask NVIDIA and the POD makers to close these: [DSX_POD_DATA_REQUEST.md](DSX_POD_DATA_REQUEST.md).
+
 ### Cross-checks that disagree (open)
 
 | Item | RackReady | Other source | Note |
