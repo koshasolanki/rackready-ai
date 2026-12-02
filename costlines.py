@@ -20,9 +20,9 @@ from design import AIR, D2C, HYBRID
 LINES = [
     ("facility", "Facility: shell, power, cooling, fire", True,
      "Public data center cost outlooks ($/MW IT) split by construction division"),
-    ("land", "Land and site work", True, "Indicative powered-land price (assumption) + site divisions 31-33"),
+    ("land", "Land and site work", True, "Powered-land price per acre (real-estate advisor land reports 2025; US verified) + site divisions 31-33"),
     ("interconnect", "Utility interconnect and substation", True,
-     "Planning allowance per MW of utility service (assumption) + on-site substation share"),
+     "On-site substation share of the facility cost basis; utility network upgrades Under research (not counted)"),
     ("onsite", "On-site or bridging power", False,
      "US government energy cost study: gas turbine / engine capital cost per kW"),
     ("gpu", "GPU and server hardware", False, "Public system pricing per rack (estimate)"),
@@ -31,15 +31,15 @@ LINES = [
     ("fiber", "Fiber and structured cabling (backbone, laterals, rack-to-rack)", True,
      "Communications division 27 of the cost basis; trade unit rates per rack and per GPU"),
     ("racks", "Racks, rack PDUs, CDUs and manifolds", True,
-     "CDU unit price and manifold/rack trade rates (assumption, within public ranges)"),
+     "CDU unit price and manifold/rack trade rates, checked against public ranges"),
     ("security", "Security and controls", True, "Divisions 25 (controls) and 28 (security) of the cost basis"),
     ("design", "Design, permits and fees", True,
-     "Design fee carve (assumption, below published A/E fee guides) + owner costs"),
+     "Design fees moved out of the facility basis (not added on top), below published fee guides; owner costs only if you enter them"),
     ("commissioning", "Commissioning", True,
      "Trade-press guidance about 1.5% of construction (0.75-2%); ask bidders for priced scope"),
     ("contingency", "Owner contingency and escalation", True, "Planning contingency + cost-index escalation"),
     ("spares", "Spares and first-fill", True,
-     "1% of electrical + mechanical (assumption) + diesel first fill at the US government weekly diesel price"),
+     "Diesel first fill at the US government weekly diesel price; critical spares Under research (no published rate)"),
 ]
 KEYS = [k for k, *_ in LINES]
 LABEL = {k: lbl for k, lbl, *_ in LINES}
@@ -51,7 +51,7 @@ RATES = {
     "cx_pct": 0.015,                 # commissioning, share of construction
     "design_pct": 0.025,             # design fee carved from general conditions (assumption)
     "substation_share_26": 0.15,     # on-site HV substation share of electrical when service is on-site HV
-    "spares_pct": 0.01,              # critical spares, share of electrical + mechanical
+    "spares_pct": 0.0,               # critical spares: no published rate, Under research (was 1%, unsourced)
     "diesel_per_gal": 5.47,          # was 6.00. US on-highway diesel $5.474/gal, week of 30 Nov 2026 (https://www.eia.gov/petroleum/gasdiesel/); bulk lower
     "onsite_per_kw": 2_000.0,        # gas turbine / engine plant, $/kW installed (public cost study range)
     "onsite_margin": 1.10,           # plant sized at 1.1 x facility peak

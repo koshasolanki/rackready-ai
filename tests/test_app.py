@@ -56,7 +56,7 @@ def _ok(at):
 def test_presets(preset):
     at = _run(w_preset=preset)
     _ok(at)
-    assert any("Verdict" in s.value for s in at.success)
+    assert any(m.label == "Earned back in a 3-year contract" for m in at.main.metric)
 
 
 @pytest.mark.parametrize("ptype", [E.GREENFIELD])
@@ -138,7 +138,7 @@ def test_first_screen_terms_and_no_nagging():
     assert not [i.value for i in at.info if "NEBIUS_API_KEY" in i.value]
     assert len(at.warning) <= 2  # one compact warnings block + the build hard stop
     assert "Your day-one design: Vera Rubin NVL72 about 227 kW/rack." in captions and "40-60 kW today" not in captions
-    assert any("a 600 kW/rack target installed in year 5 after ready for IT" in x.value for x in at.success)
+    assert any("Under research" in x.value and "600 kW" in x.value for x in at.info)
 
 
 def test_no_fitout_option_or_preset_in_sidebar():

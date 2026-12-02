@@ -61,8 +61,8 @@ def test_npv_today_below_npv_at_ready_for_it():
     assert d["npv_today"] < d["npv"]
     assert d["rfi_months"] == pytest.approx(E.run_model({})["cx"]["schedule"]["sc"])
     assert "from ready for IT" in d["npv_basis"] and "pre-tax" in d["npv_basis"]
-    p = E.summary_for_llm(E.run_model({}))
-    assert p["npv_usd_discounted_to_today"] == round(d["npv_today"])
+    p = E.summary_for_llm(E.run_model({}))           # value over 10 years is under research: not sent to the writer
+    assert "npv_usd" not in p and "Under research" in p["payback_and_npv"]
 
 
 def test_npv_today_equals_npv_when_ready_at_month_zero():

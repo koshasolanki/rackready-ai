@@ -265,7 +265,7 @@ def test_pdf_one_page(pre):
 def test_llm_payload_has_design_calcs():
     p = E.summary_for_llm(gf())
     assert "design_calculations" in p and p["design_calculations"]["service_mva"] > 0
-    assert p["future_ready"]["best"]
+    assert "Under research" in p["future_ready"]["paths_cost"] and p["future_ready"]["provisions"]
     p2 = E.summary_for_llm(fit())
     assert "retrofit_comparison" in p2 and p2["future_ready"]["design_calculations"]
 

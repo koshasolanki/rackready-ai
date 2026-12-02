@@ -64,12 +64,13 @@ Rules:
   retrofit of it. Name section 3 "## Design & future-ready recommendation".
 - For an existing building fit-out, compare the current racks with the future-ready fit-out and the
   retrofit-later option. Name section 3 "## Upgrade path recommendation".
-- When future_ready / future_proof_horizon is present, explain the three paths (retrofit later,
-  provisions now, full future build) and why the engine's lowest present cost wins; list the key provisions.
+- When future_ready / future_proof_horizon is present, name the three paths (retrofit later, provisions now,
+  full future build), say their costs are under research (no published price for the target racks), never
+  pick a winner, and list the key provisions.
   The horizon is the planning window; target_year counts years after ready for IT (say "a 600 kW/rack target
   installed in year 5 after ready for IT", never "by year 10").
-- NPV and payback count from ready for IT, pre-tax and unlevered; when you quote NPV also give
-  npv_usd_discounted_to_today and say which is which (see npv_and_payback_basis).
+- Never give a payback period, NPV or future-path cost: they are under research. Quote the three_year_contract
+  figures instead and name the scenario.
 - Use design_calculations to state the key engineering quantities (MVA, generators, UPS, tons, CDUs, flow,
   floor loading, PUE, water).
 - Mention any benchmark check outside its range and every warning, and the top active risks from
@@ -238,10 +239,14 @@ def fallback_narrative(res: dict) -> str:
     rec = res["recommendation"]
     gf = res["mode"] == "greenfield"
     x = res["design"] if gf else res["future"]
-    pay = f"about {h['payback']:.1f} years" if h["payback"] is not None else "not reached in the analysis period"
     dev = R.in_development(res)
-    if dev["returns"]:
-        pay = R.IN_DEV.lower() + " (no verified figure)"
+    c = h.get("contract") or {}
+    if dev["returns"] or not c.get("recovered_3yr"):
+        pay = f"Earned back in a 3-year contract: {dev['label'].lower()} (no verified figure)."
+    else:
+        pay = (f"With every GPU under a 3-year contract at the published ${c['rate']:.2f} per GPU-hour, the contract earns "
+               f"back {c['recovered_3yr']:.0%} of the full cost; earning it all back in 3 years needs about "
+               f"${c['rate_3yr']:.2f}. Payback and value over 10 years are under research.")
     out = ["## Executive summary"]
     if gf and dev["cost"]:
         out.append(f"{i['project_name']}: one new build in {i['region']}, {h['racks']:,} {h['platform']} racks at "
@@ -262,16 +267,13 @@ def fallback_narrative(res: dict) -> str:
                    f"{R.money(up['path_b_total'])} including {up['downtime_months']} months of downtime.")
     if h["excluded"]:
         out.append("Not in the total: " + ", ".join(h["excluded"]) + ".")
-    out.append(f"Ready for IT {h['rfs_text']}. Payback including IT: {pay}." +
-               (f" {x['npv_basis']}" if gf and x.get("npv_basis") else ""))
-    out.append(f"**Verdict: {rec['headline']}.** {rec['detail']}")
+    out.append(f"Ready for IT {h['rfs_text']}. {pay}")
 
     out.append("## Assumptions commentary")
     out.append(f"Key design: {R.key_design_line(res)}. Facility peak {v['fac_peak_kw'] / 1000:,.1f} MW (IT, UPS "
                f"losses, design-day cooling, house load); PUE {v['pue']:.2f} is an annual energy ratio. Resilience "
-               f"{E_RES(i)}. Power ${x['power_cost']:.3f}/kWh; GPU rental ${x['gpu_price']:.2f}/GPU-hr at "
-               f"{i['utilization']:.0%} utilization, changing {float(i.get('price_change') or 0):+.0%}/yr "
-               "between hardware refreshes (assumption).")
+               f"{E_RES(i)}. Power ${x['power_cost']:.3f}/kWh; GPU rental ${x['gpu_price']:.2f}/GPU-hr "
+               "(published 3-year price); operating costs from published per-megawatt figures.")
     bad = [c for c in res["checks"] if not c["ok"]]
     out.append("All benchmark checks are within their public ranges." if not bad else
                "Outside benchmark range: " + "; ".join(f"{c['check']} = {c['value']:,.2f}" for c in bad) + ".")
@@ -279,14 +281,12 @@ def fallback_narrative(res: dict) -> str:
     out.append("## Design & future-ready recommendation" if gf else "## Upgrade path recommendation")
     if not gf:
         up = res["upgrade"]
-        out.append(f"Fit out future-ready now: NPV {R.money(up['npv_a'])}. Keep today's racks and retrofit later: NPV "
-                   f"{R.money(up['npv_b'])}. Recommended: **{up['recommended']}**.")
+        out.append("Fit out now vs keep today's racks and retrofit later: under research (the fit-out unit rates have "
+                   "no published source yet).")
     if f.get("active"):
-        out.append(f"Horizon {f['horizon']}: {E.target_phrase(f)}. Present cost: " +
-                   "; ".join(f"{p['path'].lower()} {R.money(p['pv_total'])}" for p in f["paths"]) +
-                   f". Lowest: **{f['best']}**.")
-        if "provisions" in f["best"]:
-            out.append("Provisions to build in now: " + "; ".join(p["provision"] for p in f["provisions"]) + ".")
+        out.append(f"Horizon {f['horizon']}: {E.target_phrase(f)}. The cost of each path is under research (no "
+                   "published price for the target racks).")
+        out.append("Provisions to build in now: " + "; ".join(p["provision"] for p in f["provisions"]) + ".")
     elif f.get("reason"):
         out.append(f["reason"])
 
@@ -349,7 +349,7 @@ def _fingerprint(payload: dict) -> tuple:
             payload.get("location"), payload.get("resilience"), payload.get("cooling"),
             round(payload.get("total_capex_usd", 0), -6),
             tuple((c["line"], c["included"]) for c in payload.get("cost_lines", [])),
-            (payload.get("schedule") or {}).get("ready_for_it"), fr.get("best"), fr.get("target_kw_per_rack"),
+            (payload.get("schedule") or {}).get("ready_for_it"), fr.get("target_kw_per_rack"),
             (payload.get("power_architecture") or {}).get("choice"), (payload.get("delivery_method") or {}).get("method"))
 
 

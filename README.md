@@ -8,7 +8,7 @@ Built by a data center construction cost professional to solve a problem they fa
 
 **Live app:** https://rackready-ai.streamlit.app · Built for the **Nebius x NVIDIA Global AI Hackathon** (2026)
 
-![RackReady AI first screen: total cost, cost per MW, payback, ready-for-IT months and the verdict](docs/hero.png)
+![RackReady AI first screen: total cost, cost per MW, ready-to-run month and the share earned back in a 3-year contract](docs/hero.png)
 
 ## What it does
 
@@ -18,12 +18,12 @@ level and a future-proof horizon. In seconds you get:
 | Tab | What you get |
 |---|---|
 | 💰 Costs | 13 end-to-end cost lines with **Include in total** tick boxes; every total everywhere is the sum of the ticked lines |
-| 🔮 Future-ready | Retrofit later vs provisions now vs full future build for 5, 10 or 15 years (230, 600, 1,000 kW/rack), the provisions to build in, and a core-and-shell pass/fail check (floor load, slab, clear height, reserved CDU space, spare transformer capacity) against Vera Rubin NVL72 and Kyber NVL144 racks |
+| 🔮 Future-ready | For 5, 10 or 15 years (230, 600, 1,000 kW/rack): the provisions to build in (path costs Under research: no published price for those racks), and a core-and-shell pass/fail check (floor load, slab, clear height, reserved CDU space, spare transformer capacity) against Vera Rubin NVL72 and Kyber NVL144 racks |
 | 📐 Design calculations | Power architecture choice (AC, rack-level 800 VDC or hall-level 800 VDC) with rack currents; power, cooling, fire, water, stormwater, network, floor and land, step by step with formula, inputs and code basis |
-| 🗓️ Schedule & risks | Gantt in months from start, phased delivery for large campuses (a ready-for-IT range per phase), what sets the finish, stick-built vs factory-integrated pods (prepared-site clock, pod delivery-to-first-token clock and a site-readiness check), when to order each long-lead item (large transformers planned at 162 weeks), auto-enabled risk register, Monte Carlo P50 and P80 cost and ready-for-IT, how to avoid delays, MS Project XML and XER schedule export |
+| 🗓️ Schedule & risks | Gantt in months from start, phased delivery for large campuses (a ready-for-IT range per phase), what sets the finish, stick-built vs factory-integrated pods (prepared-site clock, pod delivery-to-first-token clock and a site-readiness check), when to order each long-lead item (large transformers planned at 162 weeks), auto-enabled risk register, a risk simulation (likely and cautious cost and date) once you enter your own probabilities, how to avoid delays, MS Project XML and XER schedule export |
 | 📜 Codes & procurement | Latest US code editions, a confirm-locally checklist, US long-lead procurement and verified suppliers (alphabetical) |
 | 🏗️ Build & commission | L1-L5 commissioning, the liquid-loop hard stop, load banks, IST scenarios, handoffs, QA checklists |
-| 📈 Operations & ROI | Opex, revenue, NPV and payback counted from ready for IT (pre-tax, unlevered) plus NPV valued from today, cumulative cash flow and a sensitivity (tornado) chart |
+| 📈 Operations & ROI | Published operating costs, rental and token revenue, the share of the full cost earned back in a 3-year contract, the price needed to earn it all back, and what moves it most. Payback and value over 10 years are Under research |
 | 📊 Earned value | Baseline from the ticked cost lines and the schedule; enter or upload progress to get PV, EV, AC, SPI, CPI and EAC |
 | 📚 Assumptions & sources | Benchmark checks, main assumptions, stage gates, spec quick reference, platforms and sources |
 
@@ -33,14 +33,16 @@ full Markdown report, CSV tables and an Excel file with every table.
 
 **Preset results** (default ticks; early budget estimate ±30–50%, 2026 US dollars):
 
-| Preset | Design | Total | Per MW IT | Every line ticked | Payback | Ready for IT | Verdict |
-|---|---|---|---|---|---|---|---|
-| 100 MW AI campus | Vera Rubin NVL72, 441 racks, direct-to-chip liquid | $2.49B | $24.9M | $6.77B | 7.9 years after it starts running at $7.35/GPU-hr (value from ready −$721M); pays back in 5 years only at $9.85/GPU-hr | about 59–62 months from start (54-month N. Virginia utility wait) | Build today + future-ready provisions |
-| 10 MW edge AI hall | Vera Rubin NVL72, 45 racks, direct-to-chip liquid | $248.1M | $24.8M | $682.6M | 7.8 years at $7.35/GPU-hr (value from ready −$65.5M) | about 39–40 months from start | Full future build on day one |
+| Preset | Design | Total | Per MW IT | Every line ticked | Earned back in a 3-year contract | Ready for IT |
+|---|---|---|---|---|---|---|
+| 100 MW AI campus | Vera Rubin NVL72, 441 racks, direct-to-chip liquid | $2.40B | $24.0M | $6.68B | 75% of the full cost at $7.35/GPU-hr; all of it at about $9.58 | about 59–62 months from start (54-month N. Virginia utility wait) |
+| 10 MW edge AI hall | Vera Rubin NVL72, 45 racks, direct-to-chip liquid | $238.8M | $23.9M | $673.3M | 77% at $7.35/GPU-hr; all of it at about $9.42 | about 39–40 months from start |
 
 Vera Rubin numbers use the median of two published 3-year pre-order prices ($7.25 and $7.45 per GPU-hour, read 2 Dec
 2026) and a $7.85M rack plus $1.2M networking (analyst estimates as reported). For comparison GB300 NVL72 at the
-published $5.10 median pays back in 6.1 years. Cost per MW is reconciled step by step with Bernstein ($19.2M per MW of rack load) and the 2026 Data Center Development Cost Guide ($17.6M) in docs/VERIFICATION.md section 0. Anything without a verified figure (Kyber, ASIC racks, the Vera Rubin
+published $5.10 median earns back 97% in a 3-year contract. Operating costs are Epoch AI's published per-MW figures and
+overhead is CoreWeave's 15.5% of revenue. Payback and value over 10 years, future-ready path costs, owner costs and the
+risk simulation's placeholder probabilities are shown as "Under research". Cost per MW is reconciled step by step with Bernstein ($19.2M per MW of rack load) and the 2026 Data Center Development Cost Guide ($17.6M) in docs/VERIFICATION.md section 0. Anything without a verified figure (Kyber, ASIC racks, the Vera Rubin
 token view, default DSX POD pricing) shows "In development" and is left out of totals and headlines. Sources last
 checked 2 December 2026; see [docs/VERIFICATION.md](docs/VERIFICATION.md) section 0. The DSX POD information still needed is listed in [docs/DSX_POD_DATA_REQUEST.md](docs/DSX_POD_DATA_REQUEST.md).
 

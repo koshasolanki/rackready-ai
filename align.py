@@ -137,10 +137,9 @@ def derive(basics: dict, preset: dict | None = None) -> dict:
             _row("Delivery", "POD integration price", "Assumed equal to the site work the POD replaces",
                  ASSUMPTION, "No public price. Default: factory integration costs the same as the site scope the POD "
                              "replaces (shell, row power, manifolds, cabling), so nothing is counted "
-                             "twice; enter the POD maker's quote in the overrides."),
+                             "twice. No public pricing yet."),
             _row("Delivery", "POD lead time", "Assumed to arrive when the site is ready", ASSUMPTION,
-                 "No public lead time. Default: ordered to arrive at site-ready, so it does not set the date; enter "
-                 "the POD maker's committed lead time in the overrides."),
+                 "No public lead time. Default: ordered to arrive at site-ready, so it does not set the date."),
             _row("Delivery", "Freight, crane, pads", f"{DX.FREIGHT_MILES:,.0f} mi at ${DX.FREIGHT_PER_MILE:.0f}/mi; "
                  f"crane ${DX.CRANE_PER_POD:,.0f}/POD; pad ${DX.PAD_PER_CY:,.0f}/cy", ESTIMATE,
                  "Heavy-haul $5-15/mile (carrier guide, 2026); 500 t crane day (rate survey, Nov 2026); equipment-pad "
@@ -209,7 +208,7 @@ def derive(basics: dict, preset: dict | None = None) -> dict:
 
     # ---------------------------------------------------------------- financial
     vals.update({"gpu_price": None, "utilization": 0.80, "price_change": -0.08, "years": 10, "overhead_pct": 0.15,
-                 "contingency": E.CONTINGENCY_DEFAULT, "owner_pct": 0.03, "escalation": 0.06, "power_cost": None,
+                 "contingency": E.CONTINGENCY_DEFAULT, "owner_pct": 0.0, "escalation": 0.06, "power_cost": None,
                  "land_per_acre": None, "include_it": True})
     est = "ESTIMATE" in (p.get("rate_note") or "")
     rows.append(_row("Money", "GPU rental rate", f"${p['gpu_hr']:.2f}/GPU-hr", ESTIMATE if est or plat == PL.CUSTOM else SOURCED,

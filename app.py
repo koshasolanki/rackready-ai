@@ -110,7 +110,7 @@ DERIVED = {
 }
 FLOATS = {"w_voltage", "w_tcs", "w_fuel", "w_batt", "w_future_kw", "w_stagger", "w_gp", "w_pc", "w_land",
           "w_dsx_days", "w_dsx_int", "w_dsx_pp", "w_dsx_pmw", "w_dsx_lead", "w_pod_size", "w_pod_days", "w_pod_capex",
-          "w_owner", "w_esc", "w_pchg"}
+          "w_owner", "w_esc", "w_pchg", "w_oh"}
 
 
 def _to_widget(key, v):
@@ -271,8 +271,10 @@ with st.sidebar:
                                              " Tier wording is indicative, not a certification.")
     inputs["delivery_method"] = st.selectbox(
         "Delivery method", DV.DELIVERY_METHODS, key="w_delivery", on_change=_on_basic,
-        help="Stick-built: built on site. Pods: prefabricated modules. NVIDIA DSX POD: seven Vera Rubin racks per "
-             "factory-built container; picking it sets the platform, 800 VDC power, cooling and POD count for you.")
+        format_func=lambda m: f"{m.split(' (')[0]} (in development, no public pricing yet)" if m == DX.DSX else m,
+        help="Stick-built (default): built on site. Pods: prefabricated modules. NVIDIA DSX POD: seven Vera Rubin racks "
+             "per factory-built container; in development because there is no public pricing yet, so its cost and "
+             "payback show In development.")
     note = st.session_state.get("_auto_note") or []
     if note:
         st.info("**Auto-set because you changed a basic:**\n" + "\n".join(f"- {esc_md(x)}" for x in note))
@@ -330,24 +332,25 @@ with st.sidebar:
                                         key="w_pod_capex", help="Vendor price. Left at 0 the pod cost is excluded."))
             inputs["pod_capex"] = pc_ or None
         if inputs["delivery_method"] == DX.DSX:
-            st.markdown("**DSX POD**")
-            inputs["dsx_assume_defaults"] = st.toggle(
-                "Use labelled defaults for POD price and lead time", key="w_dsx_defaults",
-                help="No public figures exist. On: factory integration costs the same as the site work each POD "
-                     "replaces, and PODs arrive when the site is ready (both tagged Assumption). Off: enter quotes.")
-            c1, c2 = st.columns(2)
-            v_ = float(c1.number_input("Integration per POD ($, 0 = default)", 0.0, 1e10, step=1e5, key="w_dsx_int",
-                                       help="Container, in-POD power and piping, factory test."))
-            inputs["dsx_integration_per_pod"] = v_ or None
-            v_ = float(c2.number_input("POD lead time (weeks, 0 = default)", 0.0, 400.0, step=2.0, key="w_dsx_lead",
-                                       help="From order at notice to proceed."))
-            inputs["dsx_lead_weeks"] = v_ or None
-            c1, c2 = st.columns(2)
-            v_ = float(c1.number_input("All-in price per POD ($, optional)", 0.0, 1e11, step=1e6, key="w_dsx_pp",
-                                       help="Replaces racks + integration."))
-            inputs["dsx_price_per_pod"] = v_ or None
-            v_ = float(c2.number_input("All-in price per MW ($, optional)", 0.0, 1e10, step=1e5, key="w_dsx_pmw"))
-            inputs["dsx_price_per_mw"] = v_ or None
+            st.markdown("**DSX POD (in development, no public pricing yet)**")
+            inputs["dsx_assume_defaults"] = True
+            have_q = st.checkbox("I have a DSX POD quote (optional)", key="w_dsx_have_quote", value=False)
+            inputs.update({"dsx_integration_per_pod": None, "dsx_lead_weeks": None, "dsx_price_per_pod": None,
+                           "dsx_price_per_mw": None})
+            if have_q:
+                c1, c2 = st.columns(2)
+                v_ = float(c1.number_input("Integration per POD ($, 0 = default)", 0.0, 1e10, step=1e5, key="w_dsx_int",
+                                           help="Container, in-POD power and piping, factory test."))
+                inputs["dsx_integration_per_pod"] = v_ or None
+                v_ = float(c2.number_input("POD lead time (weeks, 0 = default)", 0.0, 400.0, step=2.0, key="w_dsx_lead",
+                                           help="From order at notice to proceed."))
+                inputs["dsx_lead_weeks"] = v_ or None
+                c1, c2 = st.columns(2)
+                v_ = float(c1.number_input("All-in price per POD ($, optional)", 0.0, 1e11, step=1e6, key="w_dsx_pp",
+                                           help="Replaces racks + integration."))
+                inputs["dsx_price_per_pod"] = v_ or None
+                v_ = float(c2.number_input("All-in price per MW ($, optional)", 0.0, 1e10, step=1e5, key="w_dsx_pmw"))
+                inputs["dsx_price_per_mw"] = v_ or None
             c1, c2 = st.columns(2)
             inputs["dsx_pods"] = int(c1.number_input("Number of PODs (0 = from size)", 0, 100000, step=1,
                                                      key="w_dsx_n", help="0 rounds the size up to whole PODs."))
@@ -437,15 +440,19 @@ with st.sidebar:
                                                                     step=1.0, key="w_pchg", format="%.0f%%"))
         inputs["years"] = int(st.slider("Analysis period (years)", 3, 20, key="w_years"))
         inputs["include_it"] = st.checkbox("Include GPU / IT hardware in ROI", key="w_inc_it")
-        inputs["overhead_pct"] = _from_widget("w_oh", st.slider("Cloud operations overhead (% of revenue)", 0, 40,
-                                                                  key="w_oh", format="%d%%"))
+        inputs["overhead_pct"] = _from_widget("w_oh", st.slider("Cloud operations overhead (% of revenue)", 0.0, 40.0,
+                                                                  step=0.5, key="w_oh", format="%.1f%%",
+                                                                  help="Default 15.5%: sales, marketing and "
+                                                                       "administration as a share of revenue at a "
+                                                                       "public GPU cloud (CoreWeave, 2025 results)."))
         inputs["contingency"] = _from_widget("w_cont", st.slider(
             "Contingency", 0, 25, key="w_cont", format="%d%%",
             help="Default 15%: the cost-engineering profession's risk guide gives 20%, 15% and 10% as simple example "
                  "contingencies for early, feasibility and budget-stage estimates."))
         inputs["owner_pct"] = _from_widget("w_owner", st.slider("Owner costs", 0.0, 10.0, step=0.5, key="w_owner",
                                                                   format="%.1f%%",
-                                                                  help="Permits, owner's team, builder's risk insurance."))
+                                                                  help="No published rate, so it is Under research and not counted by default (0%). "
+                                                                       "Enter your own figure to add it."))
         land = float(st.number_input("Land $/acre (0 = location default)", 0.0, 50e6, step=50_000.0, key="w_land"))
         inputs["land_per_acre"] = land or None
         inputs["escalation"] = _from_widget("w_esc", st.slider("Escalation per year", 0.0, 12.0, step=0.5, key="w_esc",
@@ -612,11 +619,12 @@ with st.expander("📘 How it works"):
   land; a per-MW cost basis for the platform prices the build (redundancy, location, contingency, escalation).
 - **Greenfield.** Greenfield is one new campus from scratch. Campuses above 250 MW are delivered in phases
   (for example 4 x 250 MW for 1 GW) with staggered energization and a ready-for-IT range per phase.
-- **Risk.** A Monte Carlo run gives P50 and P80 cost and ready-for-IT months from the risk register.
+- **Risk.** A simulation of the risk register gives likely and cautious cost and ready dates once you enter your
+  own probabilities (the starting probabilities have no published source, so results are under research).
 - **Liquid above 45 kW/rack.** Air tops out near 30 kW/rack and rear-door coolers near 45 kW; above that every
   design uses direct-to-chip liquid cooling.
-- **Future-ready.** For a 5, 10 or 15-year horizon it prices retrofit later vs provisions now vs full future
-  build and picks the lowest present cost.
+- **Future-ready.** For a 5, 10 or 15-year horizon it lists the provisions to build in now for the announced
+  next racks. The cost of each path is under research (no published price for those racks yet).
 - **One total.** The total is the sum of the ticked cost lines, everywhere: cards, tabs, PDFs, exports, narrative.
 - **AI.** Every number comes from the deterministic model; NVIDIA Nemotron on Nebius Token Factory writes the
   narrative, with a rule-based fallback when no key is set.

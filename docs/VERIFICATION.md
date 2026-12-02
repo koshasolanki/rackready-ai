@@ -87,17 +87,31 @@ Scopes, read 2 Dec 2026:
 | Step | Bernstein | 2026 Development Cost Guide |
 |---|---|---|
 | Published figure, converted to $ per MW of rack load | 19.23 | 17.60 |
-| Same scope, 2026 dollars: difference (this app's building, power, cooling, land, utility connection, location factor) | +0.61 (+3%) | |
+| Same scope, 2026 dollars: difference (this app's building, power, cooling, land, on-site substation, location factor) | +0.49 (+3%) | |
 | Liquid-cooled AI premium, about 10% (2025-26 cost index) | | +1.76 |
-| Remainder not broken out by the guide (15% contingency here; backup power and liquid cooling sized for 227 kW racks) | | +3.10 |
+| Remainder not broken out by the guide (15% contingency here; backup power and liquid cooling sized for 227 kW racks) | | +2.25 |
 | Contingency raised to 15% (the base holds 4%) | +1.87 | (in the remainder) |
-| Owner costs, 3% | +0.63 | (in the remainder) |
-| Spares and first fill | +0.12 | (in the remainder) |
-| **Same scope, 2026 dollars** | 22.46 | 22.46 (inside the guide's range) |
-| Cost growth to the middle of construction (6% a year; the 54-month utility wait pushes construction out) | +2.49 | +2.49 |
-| **This app** | **24.94** | **24.94** |
+| Diesel first fill | +0.02 | (in the remainder) |
+| **Same scope, 2026 dollars** | 21.61 | 21.61 (inside the guide's range) |
+| Cost growth to the middle of construction (6% a year; the 54-month utility wait pushes construction out) | +2.42 | +2.42 |
+| **This app** | **24.02** | **24.02** |
 
-**What was wrong:** the Vera Rubin facility rate ($21.63M) was interpolated on a density ladder, and no source supports the step up from GB300. It is now the sourced basis ($19.16M). 100 MW total cost to build went from $2.81B to $2.49B, and cost per MW from $28.1M to $24.9M. **What is legitimate:** 15% contingency (AACE, low end for this accuracy class), 3% owner costs, and cost growth while the site waits 54 months for power. The bridge is computed in the app (`report.benchmark_bridge`), and tests check that it adds up exactly.
+**What was wrong:** the Vera Rubin facility rate ($21.63M) was interpolated on a density ladder, and no source supports the step up from GB300. It is now the sourced basis ($19.16M). Owner costs (3%), a utility network upgrade allowance and critical spares had no published rate; they are now Under research and not counted (you can enter owner costs yourself). 100 MW total cost to build went from $2.81B to $2.40B, and cost per MW from $28.1M to $24.0M. **What is legitimate:** 15% contingency (AACE, low end for this accuracy class) and cost growth while the site waits 54 months for power. The bridge is computed in the app (`report.benchmark_bridge`), and tests check that it adds up exactly.
+
+### Sourcing pass of 2 December 2026: every shown number has a source, the rest is Under research
+
+| Item | Before | Now | Source |
+|---|---|---|---|
+| Operating cost | percentages of capex and revenue (assumptions) | per MW of IT a year: maintenance $120k, staff $40k, property and payroll taxes $143k, water $6k | [Epoch AI, AI data center cost breakdown](https://epoch.ai/data-insights/ai-datacenter-cost-breakdown) (14 May 2026) |
+| Cloud operations overhead | 10% (assumption) | 15.5% of revenue = (sales and marketing $144M + general and administrative $651M) / revenue $5,131M | [CoreWeave fiscal 2025 results](https://investors.coreweave.com/news/news-details/2026/CoreWeave-Reports-Strong-Fourth-Quarter-and-Fiscal-Year-2025-Results/default.aspx) (26 Feb 2026) |
+| Headline return | payback over 10 years (8.3 years for Vera Rubin) | share of the full cost (facility + GPUs + network) earned back in one 3-year contract, every GPU contracted at the published 3-year price: Vera Rubin 75%; about $9.58 per GPU-hour earns it all back in 3 years | published 3-year prices (section 4) + the costs above |
+| Payback and value over 10 years | shown | **Under research**: depend on rental prices after the contract, the next refresh price and a discount rate, none published | |
+| Future-ready path costs (build now vs retrofit later) | shown, "best path" picked | **Under research**: 600 kW racks have no published price | provisions list kept (announced rack specifications) |
+| Risk simulation (likely / cautious) | shown from placeholder probabilities | **Under research** until you enter your own probabilities; delay ranges keep their public evidence (section 11) | |
+| Owner costs, utility network upgrades, critical spares, insurance | 3%, allowance, 1%, 0.5% | **Under research**, not counted | |
+| Existing-hall fit-out and non-US regions | shown | **Under research** (fit-out unit rates and non-US land and power prices have no published source) | |
+
+Other platforms on the same 3-year contract basis (100 MW, published medians): H100 71%, H200 64%, B200 74%, GB200 107%, GB300 97%, Vera Rubin 75%. Kyber and ASIC racks stay In development.
 
 ### Double-count audit (tests/test_reconciliation.py)
 
@@ -105,7 +119,7 @@ Scopes, read 2 Dec 2026:
 |---|---|
 | Cost lines add to the total, each line once | Pass |
 | Facility carve (site, fiber, security, commissioning, design, racks, substation, contingency, core) adds back to the facility cost exactly | Pass |
-| Contingency 15% once; escalation on facility + owner once; owner 3% once | Pass |
+| Contingency 15% once; escalation on facility + owner once; owner costs only if entered, once | Pass |
 | IT hardware and network counted once in the return, ticked or not | Pass |
 | Vera Rubin network: was counted partly twice ($8.5M rack price included part of the network and the fabric line added $1.36M per rack); now $7.85M + $1.2M | **Fixed** |
 | Energy cost = facility energy = IT energy x power usage effectiveness | Pass |

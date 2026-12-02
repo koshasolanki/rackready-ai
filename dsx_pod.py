@@ -81,9 +81,9 @@ FACTS = [
     ("Rack price (GPUs and rack, without the scale-out network)", "$7.85M", "Sourced",
      "Two investment-bank estimates: $7.8M (May 2026) and $9.1M including $1.2M of networking (Jun 2026)"),
     ("POD factory integration, container, in-POD power and piping", "No public price", "Assumption",
-     "Default: the same cost as the site scope the POD replaces; enter the POD maker's quote to firm it up"),
+     "Default: the same cost as the site scope the POD replaces (no public pricing yet)"),
     ("POD all-in price (racks + integration)", "Optional", "Input", "Replaces racks + integration when entered"),
-    ("POD lead time", "No public figure", "Input", "Required for the POD clock; blank = not checked"),
+    ("POD lead time", "No public figure", "Input", "No public lead time yet; the POD clock is in development"),
     ("800 VDC rectifier power center, net", f"${DC_NET[CONV_RPC]/1e3:,.0f}k/MW IT", "Estimate",
      "$900k/MW delivered (midpoint of $600-1,200/kW, market report Oct 2026) minus RackReady's $600k/MW UPS"),
     ("800 VDC solid-state transformer, net", f"${DC_NET[CONV_SST]/1e3:,.0f}k/MW IT", "Estimate",
@@ -234,7 +234,7 @@ def cost_changes(i: dict, p: dict, it_mw: float, design: dict, div: dict) -> tup
     elif assume_defaults(i):
         add("POD factory integration: the scope above, built in the factory", "13", moved_total, "Assumption",
             f"{n:,} PODs x ${moved_total / max(n, 1):,.0f}: no public POD price, so the factory is assumed to cost "
-            "the same as the site work it replaces (enter the POD maker's quote)")
+            "the same as the site work it replaces (no public pricing yet)")
     # 2. POD pads
     cy = (POD_L_M + 2 * PAD_OVERHANG_M) * (POD_W_M + 2 * PAD_OVERHANG_M) * PAD_THICK_M * CY_PER_M3
     rate = _f(i, "dsx_pad_per_cy", PAD_PER_CY)
@@ -293,7 +293,7 @@ def it_hardware(i: dict, p: dict, sz: dict, shell_credit_per_pod: float | None =
         return {"total": racks, "racks": racks, "integration": n * a, "assumed": True,
                 "basis": (f"{n * sz['racks_per_pod']:,} racks x ${p['it_per_rack']:,.0f}; POD factory integration "
                           f"{n:,} x ${a:,.0f} sits in the facility cost (Assumption: the same cost as the site work it "
-                          "replaces; enter the POD maker's quote)"),
+                          "replaces; no public pricing yet)"),
                 "complete": True, "tag": "Estimate + Assumption"}
     return {"total": racks, "racks": racks, "integration": n * integ if integ else None,
             "basis": (f"{n * sz['racks_per_pod']:,} racks x ${p['it_per_rack']:,.0f}"
@@ -323,9 +323,9 @@ def schedule(i: dict, S: dict, sz: dict) -> dict:
               + (f"; 800 VDC conversion lead {conv:,.0f} wk from NTP = month {ntp + conv / WEEKS_PER_MONTH:.1f}"
                  if conv else "") + f" -> month {site:.1f}"),
              ("POD arrival", (f"Assumption: ordered to arrive when the site is ready, month {arrive:.1f} "
-                              f"({lead:,.0f} wk after NTP); enter the POD maker's lead time" if assumed else
+                              f"({lead:,.0f} wk after NTP); no public lead time yet" if assumed else
                               f"ordered at NTP (month {ntp:.1f}) + {lead:,.0f} wk = month {arrive:.1f}") if arrive is not None
-              else "POD lead time not entered: arrival assumed not to bind (Incomplete)"),
+              else "No public POD lead time yet: arrival assumed not to bind"),
              ("Install clock", f"{days:.0f} days delivery to running per POD (NVIDIA claim, prepared site)"),
              ("Setting rate", f"{sz['pods']:,} PODs at {per_day:g}/day = {set_days:,} crane days"),
              ("First token", f"month {first:.1f}"), ("Last POD running", f"month {last:.1f}"),
@@ -337,7 +337,7 @@ def schedule(i: dict, S: dict, sz: dict) -> dict:
         {"phase": "DSX POD factory build and delivery", "track": "DSX POD", "start": ntp,
          "dur": (arrive - ntp) if arrive is not None else 0.0, "end": arrive if arrive is not None else ntp,
          "kind": "task", "note": ("Assumption: arrives when the site is ready (no public lead time)" if assumed else
-                                  "POD maker's lead time (your input)" if lead else "Lead time not entered")},
+                                  "POD maker's lead time (your input)" if lead else "No public lead time yet")},
         {"phase": "DSX POD setting and hook-up (14-day install per POD, NVIDIA claim)", "track": "DSX POD",
          "start": start, "dur": last - start, "end": last, "kind": "task",
          "note": "Starts only when power, 800 VDC conversion, water loop and cooler yard are ready"},
@@ -458,17 +458,15 @@ def summary(i, p, sz, it, sch, cost_rows, ck) -> dict:
     notes = []
     if not it["complete"]:
         status = "Incomplete"
-        notes.append("POD factory integration price not entered: the IT line holds the racks only. Enter the POD "
-                     "maker's quote (or an all-in POD price). No public price exists.")
+        notes.append("No public POD integration price yet: the IT line holds the racks only.")
     if it.get("assumed"):
-        notes.append("POD integration price is an assumption (priced the same as the site work the POD replaces): "
-                     "enter the POD maker's quote to firm it up.")
+        notes.append("POD integration price is an assumption (priced the same as the site work the POD replaces); "
+                     "no public pricing yet.")
     if sch.get("lead_assumed"):
-        notes.append("POD lead time is an assumption (arrives when the site is ready): enter the POD maker's "
-                     "committed lead time.")
+        notes.append("POD lead time is an assumption (arrives when the site is ready); no public lead time yet.")
     elif not sch["lead_given"]:
         status = "Incomplete"
-        notes.append("POD lead time not entered: the POD clock assumes arrival does not bind.")
+        notes.append("No public POD lead time yet: the POD clock assumes arrival does not bind.")
     if any(r["Result"] == "Fail" for r in ck):
         status = "Fail"
     if p["kw"] != PL.PLATFORMS[DEFAULT_PLATFORM]["kw"]:

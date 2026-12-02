@@ -60,7 +60,7 @@ def test_full_output_like_other_platforms():
     assert any(x["category"].startswith("POD") for x in r["cx"]["risks"])
     t = R.all_tables(r)
     for k in ("dsx_pod_summary", "dsx_pod_cost_buildup", "dsx_pod_clock", "dsx_pod_site_checks",
-              "dsx_pod_facts_vs_estimates", "divisions", "opex", "cash_flow", "gantt"):
+              "dsx_pod_facts_vs_estimates", "divisions", "opex", "returns_3yr_contract", "gantt"):
         assert k in t and len(t[k]) > 0, k
     md = R.markdown_report(r)
     assert "## NVIDIA DSX POD" in md and "Facts vs estimates" in md
@@ -89,7 +89,7 @@ def test_tower_vs_dry():
     dry, tow = _run(), _run(dsx_heat=DX.HEAT_TOWER)
     assert tow["design"]["design"]["v"]["wue"] > 1.0 > dry["design"]["design"]["v"]["wue"]
     assert tow["design"]["cost"]["facility"] < dry["design"]["cost"]["facility"]
-    assert tow["design"]["opex_items"]["Water & sewer"] > dry["design"]["opex_items"]["Water & sewer"]
+    # operating cost is now the published per-MW model (Epoch AI), which does not split water by cooling type
 
 
 def test_sst_and_override_and_ac_feed():
@@ -173,7 +173,8 @@ def test_no_company_names_in_dsx_outputs(kw):
 # Dec 2, 2026: default contingency 15% (was 8%: 2367916484.34 / 215066978.66)
 # Dec 2, 2026: Vera Rubin NVL72 default in every preset (GB300/H200 were 2504234546.38 / 227536173.91)
 # Dec 2: Vera Rubin facility rate on the sourced basis ($19.16M/MW; was 2806822469.4 and 279766935.66)
-PINNED = {"100 MW AI campus": 2494487494.8, "10 MW edge AI hall": 248117217.69}
+# Dec 2 sourcing pass: owner costs, utility upgrade allowance, critical spares Under research (were 2494487494.8 / 248117217.69)
+PINNED = {"100 MW AI campus": 2402419276.75, "10 MW edge AI hall": 238775449.16}
 
 
 @pytest.mark.parametrize("name", list(PINNED))
@@ -191,6 +192,7 @@ def test_app_dsx_mode_renders():
     assert not at.exception, [e.message for e in at.exception]
     assert at.sidebar.selectbox(key="w_platform").value == DX.DEFAULT_PLATFORM
     at.sidebar.selectbox(key="w_dsx_heat").set_value(DX.HEAT_TOWER).run()
+    at.checkbox(key="w_dsx_have_quote").check().run()
     at.number_input(key="w_dsx_int").set_value(2_000_000.0).run()
     assert not at.exception, [e.message for e in at.exception]
     body = " ".join(m.value for m in at.markdown)

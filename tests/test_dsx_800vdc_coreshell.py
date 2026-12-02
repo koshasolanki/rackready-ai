@@ -169,6 +169,6 @@ def test_sample_narrative_future_paths_match_model():
     txt = open(os.path.join(ROOT, "docs", "sample_nemotron_narrative.md"), encoding="utf-8").read()
     f = E.run_model()["future"]                         # default preset: Vera Rubin NVL72 (Dec 2, 2026)
     words = lambda m: m.replace("B", " billion").replace("M", " million")      # noqa: E731
-    for x in f["paths"]:
-        assert words(R.money(x["pv_total"])) in txt, x["path"]
-    assert "516 pounds per square foot versus 580" in txt and round(f["provisions_cost"] / 1e6) == 561   # Dec 2: Vera Rubin facility rate on the sourced basis
+    for x in f["paths"]:            # path costs are under research: none may appear in the sample
+        assert words(R.money(x["pv_total"])) not in txt, x["path"]
+    assert "516 pounds per square foot versus 580" in txt and "under research" in txt

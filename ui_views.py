@@ -113,9 +113,8 @@ def summary(res):
                .replace(" from start", ""))
     else:
         rfi = (f"month {h['rfs']:.0f}", h["rfs_text"].replace("about ", "").replace(" from start", ""))
-    d = res.get("design") or {}
     dev = R.in_development(res)
-    ID = R.IN_DEV
+    ID = dev["label"]
     items = [("Total cost to build", ID if dev["cost"] else R.money(h["total"]),
               "no verified figure yet" if dev["cost"] else
               ("GPUs and servers not included" if off else "every cost line included")),
@@ -126,29 +125,32 @@ def summary(res):
                       f"built on site: {rfi[0]}"))
     else:
         items.append(("Ready to run, phase 1" if h["phases"] > 1 else "Ready to run", rfi[0], f"{rfi[1]} from start"))
-    pb = h["payback"]
-    if dev["returns"]:
-        items.append(("Pays back in", ID, "no verified figure yet"))
+    c = h.get("contract") or {}
+    if dev["returns"] or not c.get("recovered_3yr"):
+        items.append(("Earned back in a 3-year contract", ID, "no verified figure yet"))
     else:
-        items.append(("Pays back in", R.yrs(pb) if pb is not None else "not within the period",
-                      "after it starts running" + (f" · value today {R.money(d['npv_today'])}"
-                                                   if d.get("npv_today") is not None else "")))
+        items.append(("Earned back in a 3-year contract", f"{c['recovered_3yr']:.0%} of the cost",
+                      f"at ${c['rate']:.2f} per GPU-hour, every GPU contracted"))
     mrow(items)
     if dev["items"]:
         _cp("In development, not counted in these numbers until a verified figure exists: "
-            + "; ".join(a[0].lower() + a[1:] for a, _b in dev["items"]) + ". Reasons are in the report.")
-    _sc(f"**Verdict: {rec['headline'][0].lower() + rec['headline'][1:]}.** {rec['detail']}"
-        + (" The future rack size is a planning target from announced specifications, not a shipping product."
-           if "kW/rack target" in rec["detail"] else ""))
+            + "; ".join(a[0].lower() + a[1:] for a, _b in dev["items"]) + ".")
+    if not dev["returns"] and c.get("rate_3yr"):
+        _sc(f"**To earn back the full cost within a 3-year contract, the rental price needs to be about "
+            f"${c['rate_3yr']:.2f} per GPU-hour; the published 3-year price today is ${c['rate']:.2f}.**")
     with fold("Why these numbers"):
-        returns_drivers({**res["design"], "it_mw": h["it_mw"]}, res["inputs"])
+        _mk(f"Day-one design: {R.key_design_line(res)}.")
+        returns_drivers(res)
         crit(b["text"])
         if x and x["status"] != "Pass":
             dsx_status(x)
         benchmark_view(res)
-        _cp(f"Utility power on at month {b['power_month']:.0f}. Payback and value count GPU hardware and rental revenue; "
-            f"value today discounts everything back to the start date. 2026 US dollars. "
-            f"Key design: {R.key_design_line(res)}.")
+        _mk("**Under research** (not shown and not counted until a published source exists)")
+        for a_, b_ in dev["research"]:
+            _mk(f"- {a_}: {b_}.")
+        _cp(f"Utility power on at month {b['power_month']:.0f}. 2026 US dollars. Earned back = 3 years of rental "
+            f"revenue less energy, published operating costs and overhead, divided by the full cost including GPUs, "
+            f"for {E.CONTRACT_SCENARIO}.")
     _cp(E.DISCLAIMER)
 
 
@@ -162,11 +164,11 @@ def benchmark_view(res):
         rows = [{"Step": a, "$M per MW": f"{v / M:+,.2f}" if i not in (0,) and not a.startswith("Same scope")
                  else f"{v / M:,.2f}"} for i, (a, v) in enumerate(b[key])]
         rows.append({"Step": "This project", "$M per MW": f"{b['total'] / M:,.2f}"})
-        st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
     lo, hi = b["cw_range"]
     _cp(f"On the same scope this project is {b['same_scope_pct']:+.0%} against the investment-bank figure. In 2026 "
         f"dollars it is {R.money(b['ours_2026'])} per megawatt, inside the guide's {R.money(lo)}-{R.money(hi)} range. "
-        "The rest of the gap to the investment-bank figure is contingency, owner costs and cost growth while the site "
+        "The rest of the gap to the investment-bank figure is contingency and cost growth while the site "
         "waits for power. Sources: "
         + "; ".join(f"{a} ({u})" for a, u in b["sources"]) + ".")
 
@@ -296,14 +298,10 @@ def tab_future(res):
     rows = res["design"]["core_shell"] if gf else []
     now_fail = [r for r in rows if r["Result"] == "Fail"]
     if f.get("active"):
-        t = R.future_table(res)
-        hit = t[t["Best"] == "✓"]
-        best = hit.iloc[0] if len(hit) else t.iloc[0]
-        head(f"Best path to {f['target_kw']:,.0f} kW/rack: {f['best']}",
-             f"Horizon {f['horizon']} · probability {f['probability']:.0%} (assumption)")
+        head(f"Getting ready for {f['target_kw']:,.0f} kW racks", f"Horizon {f['horizon']}")
         mrow([("Day-one rack", R.day_one_density(res).split(" about ")[-1].split(";")[0][:24], "today"),
-              ("Target rack", f"{f['target_kw']:,.0f} kW", f"about {f['target_racks']:,.0f} racks"),
-              ("Best path, present cost", R.money(best["Present cost $M (probability-weighted)"] * M), str(best["Path"])),
+              ("Target rack", f"{f['target_kw']:,.0f} kW", "announced specification"),
+              ("Cost of each path", R.UNDER_RESEARCH, "no published price for 600 kW racks"),
               ("Core and shell", f"{len(now_fail)} fail" if gf else "n/a", "must be right now")])
     else:
         head("Future-proofing is off for this case", f["reason"])
@@ -318,35 +316,19 @@ def tab_future(res):
              label="Must be right now", kind="ok")
     _cp(f"Your day-one design: {R.day_one_density(res)}. " + R.ROADMAP_TEXT)
     if f.get("active"):
-        fig = go.Figure(go.Bar(x=t["Path"], y=t["Present cost $M (probability-weighted)"],
-                               marker_color=[GREEN if b else GREY for b in t["Best"]],
-                               text=[f"${v:,.0f}M" for v in t["Present cost $M (probability-weighted)"]],
-                               textposition="auto"))
-        st.plotly_chart(dark(fig, 300, title="Present cost of getting to the target ($M)"), width="stretch")
+        _in("**Under research:** the cost of building now vs retrofitting later. It depends on announced 600 kW "
+            "racks with no published price and on a discount rate, so no path cost or 'best path' is shown. The "
+            "provisions below are design guidance from the announced rack specifications.")
     if gf:
         with fold("🏗️ Core and shell: is the building ready for the next racks?", expanded=not f.get("active")):
             core_shell_section(res)
     if not f.get("active"):
         return
-    with fold("Paths compared (table)"):
-        _mk(f"{f['horizon_text']} **{E.target_sentence(f)}**, same {f['target_mw']:,.1f} MW IT"
-            + (f" (+{f['spare_pct']:.0%} spare utility capacity)" if f["spare_pct"] else "") +
-            f", about {f['target_racks']:,.0f} racks, {f['target_cooling']}.")
-        _df(t)
     with fold("Day one vs future target: what changes"):
         _df(R.compare_table(res), num_cols=("Day one", "Future target"))
     with fold(f"Provisions to build in now ({len(f['provisions'])})"):
         _df(pd.DataFrame([{"Provision": p["provision"], "What": p["what"], "When": p["when"], "Why": p["why"]}
                           for p in f["provisions"]]))
-    with fold("Upgrade cost by item and pre-install share"):
-        _df(R.future_rows_table(res), pct_cols=("Pre-install share",))
-    with fold("Method and assumptions"):
-        _cp(f"Facility-only comparison (IT hardware and revenue after the switch are the same on every path). "
-            f"Later works escalated at {float(res['inputs'].get('escalation') or 0):.0%}/yr and discounted at 8%; "
-            f"weighted by a {f['probability']:.0%} probability that the target is deployed at this site. Retrofit "
-            "= 1.35x premium + 6% demolition + 4 months lost margin; provisions = pre-installed share now, the rest "
-            "at 1.10x with 1 month lost margin; full build carries 2%/yr upkeep on idle capacity. All are assumptions "
-            "you can change in Advanced.")
 
 
 def core_shell_section(res):
@@ -428,76 +410,71 @@ def tab_design(res):
 
 
 # ------------------------------------------------------------------ operations
-def returns_drivers(x, i):
-    """Payback with and without IT hardware, and the rental rate that has to be true (same basis for every platform)."""
-    L, b = x.get("lease"), x.get("breakeven") or {}
-    if not L:
+def _pct(v):
+    return R.UNDER_RESEARCH if v is None else f"{v:.0%}"
+
+
+def _yrs_simple(v):
+    return "does not earn it back" if v is None else f"{v:,.1f} years"
+
+
+def returns_drivers(res):
+    """How the money is made, from sourced inputs only: the 3-year contract scenario, side by side."""
+    dev = R.in_development(res)
+    x = res["design"] if res["mode"] == "greenfield" else res["future"]
+    c = x.get("contract") or {}
+    if dev["returns"] or not c:
+        _in(f"Returns: {dev['label']} for this case.")
         return
     rows = []
     if x.get("basis") == "gpu":
-        rows.append(("Owning the GPUs and renting them out", R.yrs(x["payback"]),
-                     f"{x['gpus']:,} GPUs x ${x['gpu_price']:.2f} per GPU-hour x {i['utilization']:.0%} sold; "
-                     "hardware refreshed in year 5 at 70% of its price"))
-    rows.append(("Facility only, leased to a GPU tenant", R.yrs(L["payback"]),
-                 f"${L['rate']:,.2f} per kilowatt per month x {x.get('it_mw', 0):,.0f} MW; "
-                 f"tenant pays the electricity ({L['source']})"))
-    _df(pd.DataFrame(rows, columns=["How the money is made", "Payback", "Basis"]))
-    if b.get("rate_life_payback") or b.get("rate_3yr_payback"):
-        need = []
-        if b.get("rate_life_payback"):
-            need.append(f"**${b['rate_life_payback']:.2f}** per GPU-hour to pay back within the "
-                        f"{b['life_years']}-year hardware life")
-        if b.get("rate_3yr_payback"):
-            need.append(f"**${b['rate_3yr_payback']:.2f}** to pay back in 3 years")
-        _mk(f"**What has to be true:** a rental rate of {' and '.join(need)}, against "
-            f"${x['gpu_price']:.2f} today (everything else as entered).")
+        rows.append(("Renting GPUs at the published 3-year price", f"${c['rate']:.2f} per GPU-hour", R.money(c["net"]),
+                     _pct(c["recovered_3yr"]), _yrs_simple(c["years_to_recover"])))
+        tc = (x.get("token") or {}).get("contract")
+        if tc:
+            rows.append(("Selling tokens (benchmark ceiling)", f"${tc['rate']:.2f} per GPU-hour", R.money(tc["net"]),
+                         _pct(tc["recovered_3yr"]), _yrs_simple(tc["years_to_recover"])))
+        elif x.get("token"):
+            rows.append(("Selling tokens", R.IN_DEV, R.IN_DEV, R.IN_DEV, R.IN_DEV))
+    L = x.get("lease") or {}
+    if L:
+        rows.append(("Facility only, leased to a GPU tenant", f"${L['rate']:,.2f} per kW per month",
+                     R.money(c["lease_net"]), "(facility cost only)", _yrs_simple(c["lease_years_to_recover"])))
+    _df(pd.DataFrame(rows, columns=["How the money is made", "Price", "Net per year", "Earned back in 3 years",
+                                    "Years to earn back the cost (simple)"]))
+    if x.get("basis") == "gpu" and c.get("rate_3yr"):
+        _mk(f"**What has to be true:** about **${c['rate_3yr']:.2f}** per GPU-hour to earn back the full cost within a "
+            f"3-year contract, or **${c['rate_5yr']:.2f}** if one price held for the 5-year hardware life, against "
+            f"${c['rate']:.2f} published today.")
+    _cp(f"Scenario: {E.CONTRACT_SCENARIO}. Net per year = revenue less energy (IT load x power usage effectiveness x "
+        f"8,760 hours x power price), published operating costs per megawatt ({E.EPOCH_URL}, 14 May 2026) and "
+        f"{E.OVERHEAD_PCT:.1%} overhead ({E.OVERHEAD_URL}). Simple years = cost / net per year, no discounting. "
+        f"Lease: {L.get('source', '')}; the tenant pays the electricity.")
 
 
-def _chg(v, base):
-    if v is None:
-        return "does not pay back in the period"
-    if base is None:
-        return f"{v:,.1f} years from today"
-    dlt = v - base
-    return "no change" if abs(dlt) < 0.05 else f"{dlt:+.1f} years"
-
-
-def payback_drivers_view(res):
-    rows = E.payback_drivers(res)
+def contract_drivers_view(res):
+    rows = E.contract_drivers(res)
     if not rows:
         return
-    _mk("**What moves the return most** (change in years to pay back, one driver at a time)")
-    _df(pd.DataFrame([(r["driver"], f"{r['worse_label']}: {_chg(r['worse'], r['base'])}",
-                       f"{r['better_label']}: {_chg(r['better'], r['base'])}", r["range"]) for r in rows],
-                     columns=["Driver", "Worse", "Better", "Range used"]))
+    _mk("**What moves the return most** (share of the full cost earned back in a 3-year contract, published ranges only)")
+    _df(pd.DataFrame([(r["driver"], f"{r['worse_label']}: {_pct(r['worse'])}", f"{r['better_label']}: {_pct(r['better'])}",
+                       r["range"]) for r in rows], columns=["Driver", "Higher cost / lower price", "Lower cost / higher price",
+                                                             "Range used"]))
 
 
 def token_view(res):
-    """GPU rental and token serving side by side for the selected platform, then every platform."""
+    """Token economics for every platform: tokens per second, per megawatt, revenue per GPU-hour (sourced)."""
     d = res["design"]
     t = d.get("token")
     if not t:
         return
-    i = res["inputs"]
-    rent = (R.money(d["revenue"]), R.yrs(d["payback"]), R.money(d["npv"]))
-    if t["status"] == TK.IN_DEVELOPMENT:
-        tok = (TK.IN_DEVELOPMENT,) * 3
-    else:
-        tok = (R.money(t["revenue"]), R.yrs(t["payback"]), R.money(t["npv"]))
-    _df(pd.DataFrame([("Revenue, year 1", rent[0], tok[0]), ("Payback", rent[1], tok[1]),
-                      ("Net present value", rent[2], tok[2])],
-                     columns=["", f"Renting GPUs (${d['gpu_price']:.2f} per GPU-hour)",
-                              "Selling tokens (DeepSeek R1)"]))
     if t["status"] == TK.IN_DEVELOPMENT:
         _cp(f"Token view in development for this platform: {t['why']}")
-    else:
-        _cp(f"{t['method']}; {d['gpus']:,} GPUs x {i['utilization']:.0%} sold. Same costs, refresh and overhead as "
-            "the rental view.")
     with fold("Token economics: method, sources and every platform"):
-        _mk("**Why the two views differ.** The token view assumes every GPU-hour sold serves one popular open model "
-            "at the benchmark's measured speed and today's list price. That is a ceiling: real demand, model mix, "
-            "longer prompts and falling token prices sit between it and the rental price, which is what the "
-            "market pays today for a GPU-hour with that risk passed to the renter.")
+        _mk("**Why tokens and rental differ.** The token view assumes every GPU serves one popular open model at the "
+            "benchmark's measured speed and today's median list price. That is a ceiling: real demand, model mix, "
+            "longer prompts and falling token prices sit between it and the rental price, which is what the market "
+            "pays today for a GPU-hour with that risk passed to the renter.")
         rows = []
         for k, p in PL.PLATFORMS.items():
             g = TK.per_gpu(k)
@@ -505,107 +482,50 @@ def token_view(res):
                 rows.append((p["label"], f"{g['tps']:,}", f"{g['tps'] * p['gpus'] / (p['kw'] / 1000) / 1e6:,.2f} million",
                              f"${g['usd_per_gpu_hr']:.2f}", f"${p['gpu_hr']:.2f}", g["dates"]))
             else:
-                rows.append((p["label"], TK.IN_DEVELOPMENT, TK.IN_DEVELOPMENT, TK.IN_DEVELOPMENT, f"${p['gpu_hr']:.2f}",
+                rows.append((p["label"], TK.IN_DEVELOPMENT, TK.IN_DEVELOPMENT, TK.IN_DEVELOPMENT,
+                             f"${p['gpu_hr']:.2f}" if p.get("status") == "shipping" else TK.IN_DEVELOPMENT,
                              TK.WHY_NOT.get(k, "")))
         _df(pd.DataFrame(rows, columns=["Platform", "Tokens per second per GPU", "Tokens per second per megawatt of IT",
                                         "Token revenue per GPU-hour", "Rental price per GPU-hour", "Run dates / note"]))
         _cp(f"Throughput: SemiAnalysis InferenceX, {TK.WORKLOAD} ({TK.IX}<platform>, read 2 Dec 2026). "
-            f"Price: {TK.PRICE_NOTE} ({TK.PRICE_URL}).")
+            f"Price: {TK.PRICE_NOTE} ({TK.PRICE_URL}). Token revenue per GPU-hour = tokens per second x 3,600 x "
+            "price per million / 1,000,000.")
 
 
 def tab_ops(res):
     i = res["inputs"]
-    if res["mode"] == "greenfield":
-        cases = {"Design": res["design"]}
-    else:
-        cases = {"Future-ready": res["future"], "Current": res["current"]}
-    x = next(iter(cases.values()))
+    x = res["design"] if res["mode"] == "greenfield" else res["future"]
     dev = R.in_development(res)
     if dev["returns"]:
-        _in("Returns are in development for this case: "
-            + "; ".join(f"{a} ({b})" for a, b in dev["items"]) + ". No payback or value is shown until a verified "
-            "figure exists.")
+        _in(f"Returns are {dev['label'].lower()} for this case: "
+            + "; ".join(f"{a} ({b})" for a, b in dev["items"] + [r for r in dev["research"][:1]]) + ".")
         return
-    head(f"Payback {R.yrs(x['payback'])} · NPV {R.money(x['npv'])}",
-         f"{x['gpus']:,} GPUs at ${x['gpu_price']:.2f}/GPU-hr and {i['utilization']:.0%} utilization")
-    mrow([("Revenue, year 1", R.money(x["revenue"]), "GPU rental" if x.get("basis") != "lease" else "facility lease"),
-          ("Operating cost, year 1", R.money(x["opex"]), "energy, staff, upkeep"),
-          ("Net, year 1", R.money(x["revenue"] - x["opex"]), "before IT refresh"),
-          ("NPV", R.money(x["npv"]), f"payback {R.yrs(x['payback'])}")])
-    if x.get("npv_basis"):
-        _cp(x["npv_basis"])
-    returns_drivers({**x, "it_mw": x.get("it_mw", res["design"].get("it_mw", 0))}, i)
+    c = x.get("contract") or {}
+    head(f"Earned back in a 3-year contract: {_pct(c.get('recovered_3yr'))} of the full cost",
+         f"{x['gpus']:,} GPUs at ${c.get('rate', 0):.2f} per GPU-hour, every GPU contracted")
+    mrow([("Revenue per year", R.money(c["revenue"]), "fully contracted"),
+          ("Energy per year", R.money(c["energy"]), "full power, published price"),
+          ("Other operating costs", R.money(c["fixed"] + c["overhead"]), "published rates"),
+          ("Net per year", R.money(c["net"]), "before any hardware refresh")])
+    returns_drivers(res)
     if res["mode"] == "greenfield":
         token_view(res)
-        payback_drivers_view(res)
-    if res["mode"] == "greenfield":
-        rows = E.sensitivity(res)
-        if rows:
-            r0 = rows[0]
-            crit(f"{r0['driver']} moves the return most: NPV {R.money(r0['worse_npv'])} to "
-                 f"{R.money(r0['better_npv'])}.", label="Biggest driver")
-    fig = go.Figure()
-    for (name, x_), colr in zip(cases.items(), (GREEN, GREY)):
-        fig.add_trace(go.Scatter(y=pd.Series(x_["cash_flows"]).cumsum() / M, name=name, line_color=colr))
-    fig.update_xaxes(title="Year")
-    st.plotly_chart(dark(fig, 300, title="Cumulative cash flow incl. IT hardware ($M)"), width="stretch")
-    with fold("Operating cost by item"):
-        cols = st.columns(len(cases))
-        for col, (name, x_) in zip(cols, cases.items()):
-            with col:
-                _mk(f"**{name}**")
-                _df(R.opex_table(x_))
-                rev_txt = (f"{x_['gpus']:,} GPUs x ${x_['gpu_price']:.2f}/GPU-hr x {i['utilization']:.0%} x 8,760 h"
-                           if x_.get("basis") != "lease" else
-                           f"lease at ${x_['lease']['rate']:,.2f} per kilowatt per month x 12")
-                _mk(f"Revenue year 1 **{R.money(x_['revenue'])}** = {rev_txt} · Net year 1 **{R.money(x_['revenue'] - x_['opex'])}** · "
-                    f"NPV **{R.money(x_['npv'])}** · payback **{R.yrs(x_['payback'])}**")
-                if x_.get("npv_basis"):
-                    _cp(x_["npv_basis"])
-    if res["mode"] == "greenfield":
-        with fold("What moves the return most (sensitivity)"):
-            tornado(res)
+        contract_drivers_view(res)
+    with fold("Operating cost by item (published rates)"):
+        rows = [("Energy: IT load x power usage effectiveness x 8,760 h x power price", R.money(c["energy"]))]
+        rows += [(f"{k} (${per:,.0f} per MW of IT a year)", R.money(per * x["it_mw"])) for k, per in E.OPEX_PER_MW.items()]
+        rows.append((f"Cloud operations overhead ({E.OVERHEAD_PCT:.1%} of revenue)", R.money(c["overhead"])))
+        rows.append(("Insurance", R.UNDER_RESEARCH))
+        _df(pd.DataFrame(rows, columns=["Item", "Per year"]))
+        _cp(f"Sources: {E.EPOCH_URL} (14 May 2026); {E.OVERHEAD_URL} (26 Feb 2026). Insurance is not in the published "
+            "model, so it is under research and not counted.")
+    _in("**Under research:** payback and value over 10 years. They depend on rental prices after the 3-year "
+        "contract, the price of the next hardware refresh and a discount rate, none of which is published.")
     with fold("Operations readiness: handover, change control, incident levels, metrics"):
         for k, items in CX.OPS_READINESS.items():
             _mk(f"**{k}**")
             for x_ in items:
                 _mk(f"- {x_}")
-    with fold("Method and assumptions"):
-        _cp(f"Investment at year 0 = facility + IT hardware. The rental rate is a 3-year reserved price: it is held "
-            f"for each 3-year contract and re-priced at {float(i.get('price_change') or 0):+.0%} a year at renewal. "
-            "IT refresh every 5 years at 70% of the original cost, 8% discount rate (assumptions). Payback counts "
-            "from ready-for-service, not from the start of design.")
-
-
-def tornado(res):
-    rows = E.sensitivity(res)
-    d = res["design"]
-    base = d["npv"] / M
-    _mk(f"**What moves the return most** (NPV; one driver at a time, everything else as entered). "
-        f"Base NPV {R.money(d['npv'])}, payback {R.yrs(d['payback'])}.")
-    rows = list(reversed(rows))   # largest swing at the top
-    fig = go.Figure()
-    fig.add_trace(go.Bar(y=[r["driver"] for r in rows], x=[r["worse_npv"] / M - base for r in rows], base=base,
-                         orientation="h", name="Worse case", marker_color="#E5484D",
-                         text=[r["worse_label"] for r in rows], textposition="auto"))
-    fig.add_trace(go.Bar(y=[r["driver"] for r in rows], x=[r["better_npv"] / M - base for r in rows], base=base,
-                         orientation="h", name="Better case", marker_color=GREEN,
-                         text=[r["better_label"] for r in rows], textposition="auto"))
-    fig.add_vline(x=base, line_dash="dot", line_color="#DDDDDD")
-    fig.update_xaxes(title=plain("NPV ($M)"))
-    fig = dark(fig, 360, title="ROI sensitivity (tornado): NPV range per driver ($M)", barmode="overlay")
-    fig.update_layout(legend=dict(orientation="h", yanchor="top", y=-0.2, x=0), margin=dict(l=10, r=10, t=40, b=10))
-    st.plotly_chart(fig, width="stretch")
-    with st.expander("Sensitivity table and steps"):
-        _df(R.sensitivity_table(res))
-        _cp("Steps: (1) run the model as entered (base NPV); (2) move one driver to its worse value and rerun; "
-            "(3) move it to its better value and rerun; (4) sort drivers by the NPV swing between (2) and (3). "
-            "Construction and hardware cost changes move the year-0 investment and the costs that scale with it.")
-    gp = d["gpu_price"]
-    rng = E.GPU_CONTRACT_RANGE.get(d["platform"]["name"])
-    if rng:
-        _cp(f"GPU rental rate in use ${gp:.2f}/GPU-hr. Public 3-year contract range for this platform: "
-            f"${rng[0]:.2f}-{rng[1]:.2f}/GPU-hr (Oct 2026); change it in the sidebar under Advanced.")
 
 
 # ------------------------------------------------------------------ schedule & risks
@@ -655,6 +575,13 @@ def risk_section(res):
     rows = edited.to_dict("records") if isinstance(edited, pd.DataFrame) else base_rows
     st.download_button("Download the risk table (CSV)", pd.DataFrame(rows).to_csv(index=False).encode(),
                        "risk_probabilities.csv", "text/csv", key="mc_csv")
+    own = any(abs(float(a.get("Probability") or 0) - float(b.get("Probability") or 0)) > 1e-9
+              for a, b in zip(rows, base_rows))
+    if not own:
+        _in("**Under research:** the starting probabilities in this table are planning placeholders with no published "
+            "source, so no simulated cost or date is shown. The delay ranges come from the public evidence listed in "
+            "the docs. With your own risk-workshop probabilities in the table, the run shows its results here.")
+        return
     m = MC.simulate(res, rows)
     c = st.columns(4)
     metric(c[0], "Cost, likely", R.money(m["cost_p50"]), f"main estimate {R.money(m['base_cost'])}")
@@ -700,18 +627,10 @@ def _dsx(res):
 def dsx_status(x):
     if x["status"] == "Fail":
         st.error(esc_md("DSX POD: a site check FAILS. See the ten site checks in Design calculations."))
-    elif x["status"] == "Incomplete":
-        need = []
-        if not x["it"]["complete"]:
-            need.append("POD integration price (or an all-in POD price)")
-        if not x["schedule"]["lead_given"]:
-            need.append("POD lead time")
-        _in("DSX POD: almost there. Add " + " and ".join(need) + " under Change the picks in the sidebar, or turn "
-            "the labelled defaults back on. No public figure exists for these.")
-    elif x["it"].get("assumed") or x["schedule"].get("lead_assumed"):
-        _in("DSX POD: the POD integration price and lead time use labelled defaults (no public figures): "
-            "factory integration priced the same as the site work the POD replaces, PODs arriving when the site is ready. "
-            "Enter the POD maker's quote under Change the picks to firm them up.")
+    elif (x["status"] == "Incomplete" or x["it"].get("assumed") or x["schedule"].get("lead_assumed")):
+        _in("DSX POD is in development: there is no public pricing or lead time yet, so its total cost, payback and "
+            "first-computing date show In development. The site scope it replaces is worked out from NVIDIA's "
+            "published POD contents.")
 
 
 def dsx_design_section(res):

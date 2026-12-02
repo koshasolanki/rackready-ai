@@ -54,6 +54,10 @@ def test_every_output_uses_the_checked_total(pre):
     res = E.run_model({**E.PRESETS[pre], "include": inc})
     total = _cl(res)["total"]
     assert E.summary_for_llm(res)["total_capex_usd"] == round(total)
+    if R.in_development(res)["cost"]:      # fit-out unit rates: under research, no total shown
+        md = R.markdown_report(res)
+        assert R.money(total) not in md and R.UNDER_RESEARCH in md
+        return
     md = R.markdown_report(res)
     assert R.money(total) in md
     assert R.money(total) in llm.fallback_narrative(res)
@@ -97,7 +101,7 @@ def test_lines_present_and_positive():
     for pre in PRESETS:
         cl = _cl(E.run_model(E.PRESETS[pre]))
         amt = {r["key"]: r["amount"] for r in cl["rows"]}
-        for k in ("facility", "interconnect", "onsite", "gpu", "fabric", "fiber", "racks", "security", "design",
+        for k in ("facility", "onsite", "gpu", "fabric", "fiber", "racks", "security", "design",
                   "commissioning", "contingency", "spares"):
             assert amt[k] > 0, (pre, k)
 
@@ -149,9 +153,11 @@ def test_preset_totals_pinned():
     # 2504.2/6252.2, 227.5/601.0, 360.7/1372.3). Dec 2 fact check: rack $7.85M + $1.2M network (was $8.5M + fabric
     # per MW, which counted part of the network twice) lowers the all-lines totals; facility totals unchanged.
     # Dec 2 benchmark reconciliation: Vera Rubin facility rate $21.63M -> $19.16M per MW (sourced basis): 2806.8 -> 2494.5.
-    want = {"100 MW AI campus": (2494.5, 6769.0),
-            "10 MW edge AI hall": (248.1, 682.6),   # + 13% size factor below 20 MW
-            "Existing-hall fit-out (200 racks, 15 kW -> Vera Rubin)": (590.2, 2529.2)}
+    # Dec 2 sourcing pass: owner costs (3%), utility upgrade allowance and critical spares have no published rate,
+    # so they are Under research and not counted: 2494.5 -> 2402.4.
+    want = {"100 MW AI campus": (2402.4, 6676.9),
+            "10 MW edge AI hall": (238.8, 673.3),   # + 13% size factor below 20 MW
+            "Existing-hall fit-out (200 racks, 15 kW -> Vera Rubin)": (586.5, 2525.5)}
     for name, (total, total_all) in want.items():
         h = R.headline(E.run_model(E.PRESETS[name]))
         assert round(h["total"] / 1e6, 1) == total and round(h["total_all"] / 1e6, 1) == total_all, name
@@ -169,7 +175,7 @@ def test_target_wording_every_horizon():
             phrase = f"a {kw:,} kW/rack target installed in year {yr} after ready for IT"
             outputs = [r["recommendation"]["detail"], R.markdown_report(r), llm.fallback_narrative(r)]
             if ptype == E.GREENFIELD:
-                assert r["recommendation"]["detail"].startswith(f"Lowest present cost over the {hz[:-6]}-year horizon")
+                assert "under research" in r["recommendation"]["detail"] and "present cost" not in r["recommendation"]["detail"]
             for text in outputs:
                 assert phrase in text.replace("A " + phrase[2:], phrase), (ptype, hz)
                 assert not re.search(r"kW/rack by year", text)
