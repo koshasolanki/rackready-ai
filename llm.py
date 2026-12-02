@@ -31,13 +31,13 @@ Domain you apply:
   85-95%, never 100%). Immersion is a niche option and is not modelled.
 - NVIDIA roadmap: GB200/GB300 NVL72 about 120-140 kW/rack (shipping); Vera Rubin NVL72 (earlier called
   NVL144) up to about 227 kW (shipping since 2H 2026); the Kyber NVL144 rack with Vera Rubin Ultra about 600 kW with
-  800 VDC power (announced, 2H 2027); Vera Rubin Ultra NVL576 is eight racks, not one;
+  800 VDC power (announced for 2027; a Jul 2026 analyst report says 2028); Vera Rubin Ultra NVL576 is eight racks, not one;
   1 MW-class racks are speculative. Say "announced" or "estimate" when you use roadmap values.
 - Power: utility service in MVA (power factor), main transformers, unit substations, switchgear, UPS with
   short battery ride-through, standby generators (N, N+1, N+2, 2N) and fuel storage, row busway sized by
   I = P / (sqrt3 x V x PF). PUE is an annual energy ratio, not a peak multiplier.
 - Long-lead equipment drives the schedule (2026): large power transformers about 100-160 weeks (average
-  about 128 in 2025, waitlists about 162 by late 2026; the model plans on 162), MV switchgear 52-104 weeks, large diesel generators 62-110 weeks, UPS 30-60, chillers 40-70,
+  about 128 in 2025, waitlists about 162 by late 2026; the model plans on 162), MV switchgear 52-104 weeks, large diesel generators 50-110 weeks, UPS 30-60, chillers 40-70,
   CDUs 30-50. Utility interconnection often takes years. Use the schedule JSON: the ready-for-IT range in
   months from start (say "about X-Y months from start"; never give calendar dates), the critical path and
   when to order each item ("order it N months before you need it", RFQ by month N after start).

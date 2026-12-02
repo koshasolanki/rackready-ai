@@ -70,5 +70,5 @@ def test_new_text_is_plain():
 def test_preset_labels_are_plain():
     import engine as E
     shown = [n for n, p in E.PRESETS.items() if p.get("project_type") != E.FITOUT]
-    assert shown == ["100 MW AI campus", "10 MW edge AI hall"]
+    assert shown == ["100 MW AI campus", "10 MW edge AI hall", "1 GW AI campus (phased)"]
     assert E.DEFAULT_PRESET == "100 MW AI campus"

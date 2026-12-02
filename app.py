@@ -42,7 +42,16 @@ st.markdown("""
 <style>
 .block-container {padding-top: 1.4rem; padding-bottom: 2rem; max-width: 1400px;}
 div[data-testid="stMetric"] {background: #161B22; border: 1px solid #262C36; border-radius: 10px; padding: 10px 14px;}
-div[data-testid="stMetricValue"] {font-size: 1.45rem;}
+div[data-testid="stMetricValue"] {font-size: 1.9rem; font-weight: 700;}
+div[data-testid="stMetricLabel"] p {font-size: 0.85rem; color: #9AA4B2;}
+.rr-h {font-size: 1.35rem; font-weight: 700; color: #F0F3F6; margin: 0.2rem 0 0.1rem 0;}
+.rr-hs {color: #9AA4B2; font-size: 0.92rem; margin-bottom: 0.6rem;}
+.rr-crit {border-left: 4px solid #E5484D; background: #1d1416; padding: 10px 14px; border-radius: 6px;
+  margin: 0.6rem 0 0.8rem 0; font-size: 1.0rem; color: #E6E8EB;}
+.rr-crit b {color: #FF8A8E; text-transform: uppercase; font-size: 0.78rem; letter-spacing: 0.04em;}
+.rr-ok {border-left-color: #76B900; background: #141a10;} .rr-ok b {color: #9BD43A;}
+.rr-info {border-left-color: #5B8DEF; background: #121722;} .rr-info b {color: #8FB2F5;}
+div[data-testid="stExpander"] summary p {font-weight: 600;}
 .rr-sub {color: #9AA4B2; margin-top: -0.6rem; font-size: 1.0rem;}
 .rr-dev {display:inline-block; background:#2a2312; color:#E3B341; border:1px solid #5a4614;
   border-radius: 999px; padding: 2px 10px; font-size: 0.8rem; margin: -0.4rem 0 0.9rem 0;}
@@ -149,7 +158,8 @@ def cooling_widget(container, label, kw, key, help_):
 inputs: dict = {}
 with st.sidebar:
     st.markdown("### ⚡ RackReady AI")
-    st.caption("Results update as you type.")
+    st.caption("Results update as you type. Basics first; everything else is folded below.")
+    st.markdown("**Basics**")
     st.selectbox("Start from a preset", [n for n, p in E.PRESETS.items() if p.get("project_type") != E.FITOUT],
                  key="w_preset", on_change=_on_preset,
                  help="Loads a typical project. You can then change any input.")
@@ -211,49 +221,51 @@ with st.sidebar:
             inputs[k] = st.checkbox(lab, False, key=f"w_{k}")
 
     if inputs["delivery_method"] == DX.DSX:
-        st.caption("DSX POD: whole containers of 7 racks set on a prepared site. Tags: Sourced, Estimate, "
-                   "Claim, Input (see Assumptions & sources).")
-        c1, c2 = st.columns(2)
-        inputs["dsx_pods"] = int(c1.number_input("Number of PODs (0 = from size)", 0, 100000, 0, step=1,
-                                                 key="w_dsx_n", help="0 rounds the IT MW or racks up to whole PODs."))
-        inputs["dsx_racks_per_pod"] = int(c2.number_input("Racks per POD", 1, 64, DX.RACKS_PER_POD, step=1,
-                                                          key="w_dsx_rpp", help="Sourced: 7 (NVIDIA, Oct 2026)."))
-        mwp = float(st.number_input("MW per POD (optional override; 0 = racks x rack kW)", 0.0, 50.0, 0.0,
-                                    step=0.1, key="w_dsx_mwp"))
-        inputs["dsx_mw_per_pod"] = mwp or None
-        inputs["dsx_feed"] = st.selectbox("Power to the POD", DX.FEEDS, key="w_dsx_feed")
-        if inputs["dsx_feed"] == DX.FEED_DC:
-            inputs["dsx_conversion"] = st.selectbox("800 VDC conversion", DX.CONVERSIONS, key="w_dsx_conv",
-                                                    help="Net cost vs the AC basis is an Estimate; override it "
-                                                         "with your own $/MW under Advanced (800 VDC extra cost).")
-            dcr = float(st.number_input("800 VDC net cost override ($/MW IT; 0 = estimate)", 0.0, 1e8, 0.0,
-                                        step=1e4, key="w_dsx_dcr",
-                                        help="Estimate: rectifier center +$300k/MW, solid-state transformer "
-                                             "+$300k/MW net of the UPS and LV gear they replace."))
-            inputs["dc_cost_per_mw"] = dcr or None
-            clw = float(st.number_input("800 VDC conversion lead time (weeks, optional)", 0.0, 400.0, 0.0,
-                                        step=4.0, key="w_dsx_clw"))
-            inputs["dsx_conv_lead_weeks"] = clw or None
-        inputs["dsx_heat"] = st.selectbox("Heat rejection", DX.HEATS, key="w_dsx_heat",
-                                          help="Dry coolers: closed loop, little water. Towers: cheaper, but "
-                                               "evaporate water.")
-        st.caption("POD price (Input: no public price for integration)")
-        c1, c2 = st.columns(2)
-        v_ = float(c1.number_input("Integration per POD ($)", 0.0, 1e10, 0.0, step=1e5, key="w_dsx_int",
-                                   help="Container, in-POD power and piping, factory test. Required; 0 = excluded."))
-        inputs["dsx_integration_per_pod"] = v_ or None
-        v_ = float(c2.number_input("All-in price per POD ($)", 0.0, 1e11, 0.0, step=1e6, key="w_dsx_pp",
-                                   help="Optional: replaces racks + integration."))
-        inputs["dsx_price_per_pod"] = v_ or None
-        v_ = float(st.number_input("All-in POD price per MW ($, optional)", 0.0, 1e10, 0.0, step=1e5, key="w_dsx_pmw"))
-        inputs["dsx_price_per_mw"] = v_ or None
-        v_ = float(st.number_input("POD lead time from order (weeks)", 0.0, 400.0, 0.0, step=2.0, key="w_dsx_lead",
-                                   help="Required for the POD clock. Ordered at notice to proceed."))
-        inputs["dsx_lead_weeks"] = v_ or None
-        inputs["pod_days"] = float(st.number_input("Delivery to running per POD (days)", 1.0, 365.0,
-                                                   DX.INSTALL_DAYS, step=1.0, key="w_dsx_days",
-                                                   help="Claim: NVIDIA 'as little as 14 days' on a prepared site."))
-        with st.expander("DSX POD logistics and site checks", expanded=False):
+        with st.expander("🧊 DSX POD inputs (2 required: POD price, lead time)", expanded=False):
+            st.caption("DSX POD: whole containers of 7 racks set on a prepared site. Tags: Sourced, Estimate, "
+                       "Claim, Input (see Assumptions & sources).")
+            st.markdown("**Required** (no public figure exists, so nothing is assumed)")
+            c1, c2 = st.columns(2)
+            v_ = float(c1.number_input("Integration per POD ($)", 0.0, 1e10, 0.0, step=1e5, key="w_dsx_int",
+                                       help="Container, in-POD power and piping, factory test. Required; 0 = excluded."))
+            inputs["dsx_integration_per_pod"] = v_ or None
+            v_ = float(c2.number_input("All-in price per POD ($)", 0.0, 1e11, 0.0, step=1e6, key="w_dsx_pp",
+                                       help="Optional: replaces racks + integration."))
+            inputs["dsx_price_per_pod"] = v_ or None
+            v_ = float(st.number_input("All-in POD price per MW ($, optional)", 0.0, 1e10, 0.0, step=1e5, key="w_dsx_pmw"))
+            inputs["dsx_price_per_mw"] = v_ or None
+            v_ = float(st.number_input("POD lead time from order (weeks)", 0.0, 400.0, 0.0, step=2.0, key="w_dsx_lead",
+                                       help="Required for the POD clock. Ordered at notice to proceed."))
+            inputs["dsx_lead_weeks"] = v_ or None
+            st.markdown("**Size and options**")
+            c1, c2 = st.columns(2)
+            inputs["dsx_pods"] = int(c1.number_input("Number of PODs (0 = from size)", 0, 100000, 0, step=1,
+                                                     key="w_dsx_n", help="0 rounds the IT MW or racks up to whole PODs."))
+            inputs["dsx_racks_per_pod"] = int(c2.number_input("Racks per POD", 1, 64, DX.RACKS_PER_POD, step=1,
+                                                              key="w_dsx_rpp", help="Sourced: 7 (NVIDIA, Oct 2026)."))
+            mwp = float(st.number_input("MW per POD (optional override; 0 = racks x rack kW)", 0.0, 50.0, 0.0,
+                                        step=0.1, key="w_dsx_mwp"))
+            inputs["dsx_mw_per_pod"] = mwp or None
+            inputs["dsx_feed"] = st.selectbox("Power to the POD", DX.FEEDS, key="w_dsx_feed")
+            if inputs["dsx_feed"] == DX.FEED_DC:
+                inputs["dsx_conversion"] = st.selectbox("800 VDC conversion", DX.CONVERSIONS, key="w_dsx_conv",
+                                                        help="Net cost vs the AC basis is an Estimate; override it "
+                                                             "with your own $/MW under Advanced (800 VDC extra cost).")
+                dcr = float(st.number_input("800 VDC net cost override ($/MW IT; 0 = estimate)", 0.0, 1e8, 0.0,
+                                            step=1e4, key="w_dsx_dcr",
+                                            help="Estimate: rectifier center +$300k/MW, solid-state transformer "
+                                                 "+$300k/MW net of the UPS and LV gear they replace."))
+                inputs["dc_cost_per_mw"] = dcr or None
+                clw = float(st.number_input("800 VDC conversion lead time (weeks, optional)", 0.0, 400.0, 0.0,
+                                            step=4.0, key="w_dsx_clw"))
+                inputs["dsx_conv_lead_weeks"] = clw or None
+            inputs["dsx_heat"] = st.selectbox("Heat rejection", DX.HEATS, key="w_dsx_heat",
+                                              help="Dry coolers: closed loop, little water. Towers: cheaper, but "
+                                                   "evaporate water.")
+            inputs["pod_days"] = float(st.number_input("Delivery to running per POD (days)", 1.0, 365.0,
+                                                       DX.INSTALL_DAYS, step=1.0, key="w_dsx_days",
+                                                       help="Claim: NVIDIA 'as little as 14 days' on a prepared site."))
+            st.markdown("**Logistics** (Estimates; change to your quotes)")
             c1, c2 = st.columns(2)
             inputs["dsx_freight_miles"] = float(c1.number_input("Freight distance (miles)", 0.0, 10000.0,
                                                                 DX.FREIGHT_MILES, step=50.0, key="w_dsx_mi"))
@@ -275,11 +287,41 @@ with st.sidebar:
                                ("dsx_route_t", "Route load limit (t)", 5000.0)):
                 v_ = float(st.number_input(lab, 0.0, hi, 0.0, key="w_" + k))
                 inputs[k] = v_ or None
-        st.caption("Site ready before PODs ship (tick only when confirmed):")
-        for k, lab in DV.READINESS:
-            inputs[k] = st.checkbox(lab, False, key=f"w_dsx_{k}")
+            st.caption("Site ready before PODs ship (tick only when confirmed):")
+            for k, lab in DV.READINESS:
+                inputs[k] = st.checkbox(lab, False, key=f"w_dsx_{k}")
 
-    with st.expander("Advanced", expanded=False):
+    with st.expander("💵 Financial: revenue, contingency, escalation", expanded=False):
+        st.markdown("**Revenue and operations**")
+        gp = float(st.number_input("GPU rental $/GPU-hr (0 = platform default)", 0.0, 60.0, 0.0, step=0.25,
+                                   help="Contract rate for the new GPUs. Defaults sit inside public market ranges."))
+        inputs["gpu_price"] = gp or None
+        inputs["utilization"] = st.slider("Utilization", 0.3, 1.0, D["utilization"], 0.05,
+                                          help="Share of hours the GPUs are sold.")
+        pc = float(st.number_input("Power price $/kWh (0 = location default)", 0.0, 0.5, 0.0, step=0.005,
+                                   format="%.3f", help="All-in electricity price."))
+        inputs["power_cost"] = pc or None
+        inputs["price_change"] = st.slider("GPU rental price change per year", -0.25, 0.05, D["price_change"], 0.01,
+                                           help="Rental prices usually fall as newer GPUs ship (assumption).")
+        inputs["years"] = int(st.slider("Analysis period (years)", 3, 20, D["years"],
+                                        help="Years of operation in NPV and payback."))
+        inputs["include_it"] = st.checkbox("Include GPU / IT hardware in ROI", True,
+                                           help="Adds GPU racks and the AI network to the investment.")
+        inputs["overhead_pct"] = st.slider("Cloud operations overhead (% of revenue)", 0.0, 0.4, D["overhead_pct"], 0.01,
+                                           help="Software, sales, network transit and support (assumption).")
+        st.markdown("**Cost**")
+        if gf:
+            inputs["contingency"] = st.slider("Contingency", 0.0, 0.25, D["contingency"], 0.01,
+                                              help="Design and pricing contingency at planning stage.")
+            inputs["owner_pct"] = st.slider("Owner costs", 0.0, 0.10, D["owner_pct"], 0.005,
+                                            help="Permits, owner's team, builder's risk insurance.")
+            land = float(st.number_input("Land $/acre (0 = location default)", 0.0, 50e6, 0.0, step=50_000.0,
+                                         help="Powered-land price. Indicative defaults by location."))
+            inputs["land_per_acre"] = land or None
+        inputs["escalation"] = st.slider("Escalation per year", 0.0, 0.12, D["escalation"], 0.005,
+                                         help="Construction cost inflation to the mid-point of construction.")
+
+    with st.expander("⚙️ Advanced: engineering, schedule, horizon", expanded=False):
         inputs["project_name"] = st.text_input("Project name", key="w_name", help="Shown on reports.")
         st.markdown("**Cooling**")
         if gf:
@@ -298,32 +340,8 @@ with st.sidebar:
                                                          help="GPUs in each of today's racks."))
             inputs["current_gpu_price"] = float(c2.number_input("Current $/GPU-hr", 0.0, 20.0, D["current_gpu_price"],
                                                                 step=0.25, help="Rental rate for today's GPUs."))
-        st.markdown("**Revenue and operations**")
-        gp = float(st.number_input("GPU rental $/GPU-hr (0 = platform default)", 0.0, 60.0, 0.0, step=0.25,
-                                   help="Contract rate for the new GPUs. Defaults sit inside public market ranges."))
-        inputs["gpu_price"] = gp or None
-        inputs["utilization"] = st.slider("Utilization", 0.3, 1.0, D["utilization"], 0.05,
-                                          help="Share of hours the GPUs are sold.")
-        pc = float(st.number_input("Power price $/kWh (0 = location default)", 0.0, 0.5, 0.0, step=0.005,
-                                   format="%.3f", help="All-in electricity price."))
-        inputs["power_cost"] = pc or None
-        inputs["price_change"] = st.slider("GPU rental price change per year", -0.25, 0.05, D["price_change"], 0.01,
-                                           help="Rental prices usually fall as newer GPUs ship (assumption).")
-        inputs["years"] = int(st.slider("Analysis period (years)", 3, 20, D["years"],
-                                        help="Years of operation in NPV and payback."))
-        inputs["include_it"] = st.checkbox("Include GPU / IT hardware in ROI", True,
-                                           help="Adds GPU racks and the AI network to the investment.")
-        inputs["overhead_pct"] = st.slider("Cloud operations overhead (% of revenue)", 0.0, 0.4, D["overhead_pct"], 0.01,
-                                           help="Software, sales, network transit and support (assumption).")
-        st.markdown("**Cost and schedule**")
+        st.markdown("**Schedule**")
         if gf:
-            inputs["contingency"] = st.slider("Contingency", 0.0, 0.25, D["contingency"], 0.01,
-                                              help="Design and pricing contingency at planning stage.")
-            inputs["owner_pct"] = st.slider("Owner costs", 0.0, 0.10, D["owner_pct"], 0.005,
-                                            help="Permits, owner's team, builder's risk insurance.")
-            land = float(st.number_input("Land $/acre (0 = location default)", 0.0, 50e6, 0.0, step=50_000.0,
-                                         help="Powered-land price. Indicative defaults by location."))
-            inputs["land_per_acre"] = land or None
             st.selectbox("Utility wait", list(UTILITY_WAITS), key="w_wait", on_change=_on_wait,
                          help="Quick settings for months to utility power. Primary markets: 2026 market reports show "
                               "average grid-connection waits above 4 years.")
@@ -368,8 +386,6 @@ with st.sidebar:
         inputs["congestion_factor"] = float(st.slider("Congestion / stacking of trades", 0.0, 0.30, 0.0, 0.01,
                                                       help="Extra time on interior MEP, energization and "
                                                            "commissioning when trades share space."))
-        inputs["escalation"] = st.slider("Escalation per year", 0.0, 0.12, D["escalation"], 0.005,
-                                         help="Construction cost inflation to the mid-point of construction.")
         st.markdown("**Engineering**")
         c1, c2 = st.columns(2)
         inputs["fuel_hours"] = float(c1.number_input("Fuel storage (hours)", 4.0, 168.0, D["fuel_hours"], step=4.0,
@@ -432,9 +448,10 @@ with st.sidebar:
 V.init_include_state()
 inputs["include"] = V.include_from_state()
 st.markdown("# ⚡ RackReady AI")
-st.markdown('<div class="rr-dev">Under development: an early planning prototype. Results are indicative only.</div>'
-            '<div class="rr-sub">Design, price and schedule an AI data center in seconds, '
-            'from today\'s 135 kW GB300 racks to tomorrow\'s 600 kW.</div>', unsafe_allow_html=True)
+st.markdown('<div class="rr-sub"><b>What this is:</b> a planning model that works backward from the rack to the '
+            'cost, the power date and the critical path, from today\'s 135 kW GB300 racks to tomorrow\'s 600 kW.</div>'
+            '<div class="rr-dev">Still in progress: an early prototype. Results are indicative, not a quote.</div>',
+            unsafe_allow_html=True)
 st.markdown(f'<div class="rr-start">{G.START_HERE.replace("**Start here:**", "<b>Start here:</b>")}</div>',
             unsafe_allow_html=True)
 try:
@@ -447,14 +464,16 @@ except Exception as e:  # clear error, never a stack trace
     st.stop()
 
 h = R.headline(res)
-badges = [("🏗️ Greenfield new build" if gf else "🏢 Existing building fit-out"), h["platform"],
-          f"{h['kw']:,.0f} kW/rack", f"{h['racks']:,} racks", f"{h['it_mw']:,.1f} MW IT", h["cooling"],
-          inputs["region"], E.RESILIENCE[inputs["resilience"]].split(" (")[0],
-          f"Horizon: {inputs['horizon']}"]
+badges = [h["platform"], f"{h['kw']:,.0f} kW/rack", f"{h['racks']:,} racks", f"{h['it_mw']:,.1f} MW IT",
+          inputs["region"], E.RESILIENCE[inputs["resilience"]].split(" (")[0], f"Horizon: {inputs['horizon']}"]
+if inputs.get("delivery_method") != DV.STICK:
+    badges.append(inputs["delivery_method"].split(" (")[0])
 st.markdown("".join(f'<span class="rr-badge">{b}</span>' for b in badges), unsafe_allow_html=True)
 V.summary(res)
 if res["warnings"]:
-    st.warning(esc_md("\n".join(f"- {w}" for w in res["warnings"])))
+    with st.expander(f"⚠️ {len(res['warnings'])} note{'s' if len(res['warnings']) != 1 else ''} on this case",
+                     expanded=False):
+        st.warning(esc_md("\n".join(f"- {w}" for w in res["warnings"])))
 
 # ----------------------------------------------------------------- narrative (cached per input)
 key_fp = hashlib.sha1((api_key or "").encode()).hexdigest()[:8]
@@ -525,22 +544,23 @@ try:
     xlsx_bytes, xlsx_err = R.excel_bytes(res), None
 except Exception as e:  # pragma: no cover
     xlsx_bytes, xlsx_err = b"", f"{type(e).__name__}: {e}"
-d1, d2, d3, d4 = st.columns(4)
-if pdf_bytes:
-    d1.download_button("⬇ One-page PDF", pdf_bytes, file_name="rackready_summary.pdf", mime="application/pdf",
-                       width="stretch", help="Summary, costs, future-ready paths and key design calculations.")
-else:
-    d1.error(f"PDF export failed ({pdf_err}). Use the Markdown report.")
-d2.download_button("⬇ Full report (Markdown)", report_md, file_name="rackready_report.md", mime="text/markdown",
-                   width="stretch", help="Everything, including every design calculation step.")
-d3.download_button("⬇ Tables (CSV zip)", zbuf.getvalue(), file_name="rackready_tables.zip", mime="application/zip",
-                   width="stretch", help="Every table as a CSV file.")
-if xlsx_bytes:
-    d4.download_button("⬇ Tables (Excel)", xlsx_bytes, file_name="rackready_tables.xlsx",
-                       mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch",
-                       help="Every table in one Excel file, one tab per table, with a contents tab.")
-else:
-    d4.error(f"Excel export failed ({xlsx_err}). Use the CSV zip.")
+with st.expander("⬇ Download: one-page PDF, full report, tables (CSV, Excel)", expanded=False):
+    d1, d2, d3, d4 = st.columns(4)
+    if pdf_bytes:
+        d1.download_button("⬇ One-page PDF", pdf_bytes, file_name="rackready_summary.pdf", mime="application/pdf",
+                           width="stretch", help="Summary, costs, future-ready paths and key design calculations.")
+    else:
+        d1.error(f"PDF export failed ({pdf_err}). Use the Markdown report.")
+    d2.download_button("⬇ Full report (Markdown)", report_md, file_name="rackready_report.md", mime="text/markdown",
+                       width="stretch", help="Everything, including every design calculation step.")
+    d3.download_button("⬇ Tables (CSV zip)", zbuf.getvalue(), file_name="rackready_tables.zip", mime="application/zip",
+                       width="stretch", help="Every table as a CSV file.")
+    if xlsx_bytes:
+        d4.download_button("⬇ Tables (Excel)", xlsx_bytes, file_name="rackready_tables.xlsx",
+                           mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch",
+                           help="Every table in one Excel file, one tab per table, with a contents tab.")
+    else:
+        d4.error(f"Excel export failed ({xlsx_err}). Use the CSV zip.")
 
 # ----------------------------------------------------------------- tabs
 # Flow: what it costs -> what to build in now -> how it is designed -> when it is ready -> what to buy and

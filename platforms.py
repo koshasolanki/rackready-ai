@@ -155,7 +155,8 @@ P = {
         timing_note="Announced for 2H 2027; an analyst report (6 Jul 2026) says 2028, while NVIDIA says its roadmap is intact. "
                     "Plan for either date.",
         spec_note="NVIDIA: the Kyber rack holds 144 Vera Rubin Ultra GPU packages (576 dies; GPUs counted here "
-                  "as dies). Vera Rubin Ultra NVL576 now means eight MGX racks, not one Kyber rack. About 600 kW per "
+                  "as dies, with a per-die rental rate). An analyst report "
+                  "(Jul 2026) says Kyber slips to 2028; NVIDIA says its roadmap is intact. Vera Rubin Ultra NVL576 now means eight MGX racks, not one Kyber rack. About 600 kW per "
                   "rack and 800 VDC power with a sidecar (GTC 2025 figure; estimate). Rack width, weight, price and "
                   "rental rate are estimates."),
     "ASIC rack (estimated)": dict(
