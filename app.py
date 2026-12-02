@@ -101,6 +101,13 @@ UTILITY_WAITS = {"Type the months below": None, "18 months (power already at or 
                  "54 months (Northern Virginia, best case in late 2026)": 54}
 
 
+def _on_region():
+    """Location changed: months to utility power follows the region's sourced default (E.GRID_WAIT)."""
+    ss = st.session_state
+    ss["w_mtp"] = int(E.region_wait(ss.get("w_region"))[0])
+    ss["w_wait"] = "Type the months below"
+
+
 def _on_wait():
     m = UTILITY_WAITS.get(st.session_state.get("w_wait"))
     if m:
@@ -167,8 +174,9 @@ with st.sidebar:
         kw_now = inputs["custom_kw"]
     else:
         kw_now = PL.PLATFORMS[inputs["platform"]]["kw"]
-    inputs["region"] = st.selectbox("Location", E.REGION_NAMES, key="w_region",
-                                    help="Sets the construction cost factor, land price and power price defaults.")
+    inputs["region"] = st.selectbox("Location", E.REGION_NAMES, key="w_region", on_change=_on_region,
+                                    help="Sets the construction cost factor, land price, power price and months to "
+                                         "utility power defaults.")
     inputs["resilience"] = st.selectbox("Redundancy (tier)", list(E.RESILIENCE), key="w_res",
                                         format_func=lambda k: E.RESILIENCE[k],
                                         help="Generators, UPS and power paths. " + CX.GLOSSARY["N, N+1, 2N"] +
@@ -321,6 +329,14 @@ with st.sidebar:
             inputs["months_to_power"] = int(st.number_input("Months to utility power", 6, 120, key="w_mtp",
                                                             help="Months from start until the utility can energize the site "
                                                                  "(use the utility's committed timing)."))
+            _gw, _gk, _gb = E.region_wait(inputs["region"])
+            st.caption(("Published figure for this location: " if _gk == "published" else
+                        "Modelled estimate (not a utility date): " if _gk == "estimate" else
+                        "No sourced figure for this location, placeholder kept: ") + f"{_gw} months. {_gb}")
+            inputs["scale_adjust"] = st.checkbox("Cost adjustment for sites under 20 MW", True, key="w_scale",
+                                                 help="Sites of 5-19.9 MW cost about 13% more per MW than 20 MW and "
+                                                      "above (industry survey of 2017-19 projects). Below 5 MW the same "
+                                                      "ratio is used: no public figure found.")
             c1, c2 = st.columns(2)
             inputs["design_months"] = int(c1.number_input("Design months", 2, 36, key="w_dm",
                                                           help="Design and permits."))

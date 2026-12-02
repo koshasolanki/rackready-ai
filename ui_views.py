@@ -321,7 +321,7 @@ def tornado(res):
     rng = E.GPU_CONTRACT_RANGE.get(d["platform"]["name"])
     if rng:
         _cp(f"GPU rental rate in use ${gp:.2f}/GPU-hr. Public 3-year contract range for this platform: "
-            f"${rng[0]:.2f}-{rng[1]:.2f}/GPU-hr (Dec 2026); change it in the sidebar under Advanced.")
+            f"${rng[0]:.2f}-{rng[1]:.2f}/GPU-hr (Oct 2026); change it in the sidebar under Advanced.")
 
 
 # ------------------------------------------------------------------ schedule & risks
@@ -653,9 +653,13 @@ SOURCES = [
     ("US government energy statistics, 2026", "US industrial electricity about 9 cents/kWh"),
     ("2025 transformer supply-chain study and 2026 procurement surveys", "Large power transformers: 128 weeks average (Q2 2025), waitlists about 162 weeks (Oct 2026, planning midpoint); "
      "MV switchgear 52-104 weeks; large diesel gensets 62-110 weeks"),
-    ("Public GPU rental trackers, Dec 1, 2026", "H100 about $2.3 spot to $4.0 on-demand per GPU-hr; B200 $5.3-8.6; "
-     "GB200 $6.2-16; GB300 on-demand $15-18"),
-    ("Public GPU contract-price tracker, Dec 2026", "GB300 3-year contracts about $4.62-7.15/GPU-hr"),
+    ("Public GPU rental trackers, Nov 30, 2026", "Per GPU-hr, spot to on-demand: H100 $1.54-11.06; H200 $2.29-10.60; "
+     "B200 $4.09-14.24; GB300 on-demand $15-18. Model defaults use the lowest 3-year commitment price"),
+    ("Public GPU contract-price tracker, rows dated Oct 2026", "GB300 3-year contracts about $4.62-7.15/GPU-hr; "
+     "GB200 large-cloud 3-year $11.90, neocloud on-demand $10.50"),
+    ("US government diesel price survey, week of Nov 30, 2026", "US on-highway diesel about $5.47/gal"),
+    ("Power-sector research, Oct 30, 2026", "Virginia grid wait 54 months at best, Ohio 84; heavy-frame gas turbine "
+     "waitlist 278 weeks; transformer waitlist 162 weeks; circuit breakers 137 weeks"),
     ("ASHRAE TC 9.9 thermal and liquid cooling guidance", "Recommended inlet 18-27 C for all air classes with "
      "dew-point limits; liquid classes W17-W45 and W+"),
     ("US codes and standards (NFPA, ICC, ASHRAE, TIA, BICSI, IEEE, UL, OSHA, EPA)",
@@ -674,7 +678,7 @@ def tab_assumptions(res):
             ("Escalation", f"{float(i.get('escalation') or 0):.0%}/yr to construction mid-point", "Assumption; 2026 cost index: North America up 13% this year, 6-10% expected next year"),
             ("Power price", f"${x['power_cost']:.3f}/kWh", "Regional default; US government energy statistics"),
             ("GPU rental", f"${x['gpu_price']:.2f}/GPU-hr at {i['utilization']:.0%} utilization",
-             "Mid-market 3-year contract rate; public GB300 contract range $4.62-7.15/GPU-hr (Dec 2026)"),
+             "Mid-market 3-year contract rate; public GB300 contract range $4.62-7.15/GPU-hr (rows dated Oct 2026)"),
             ("Rental price change", f"{float(i.get('price_change') or 0):+.0%}/yr", "Assumption"),
             ("Land", f"${R._land(i):,.0f}/acre", "Indicative powered-land price; assumption"),
             ("Discount rate", "8%", "Assumption"),
@@ -686,6 +690,14 @@ def tab_assumptions(res):
             ("Pod delivery to first token", f"{float(i.get('pod_days') or DV.POD_DAYS_DEFAULT):.0f} days",
              DV.POD_DAYS_NOTE + " No pod size or price assumed.")]
     _df(pd.DataFrame(rows, columns=["Item", "Value", "Basis"]))
+    rec = res.get("reconciliation")
+    if rec:
+        _mk("**Reconciliation with the published 2026 average** ($17.6M/MW all-in, excluding chips/GPUs)")
+        _df(pd.DataFrame([{**r, "$/MW": (f"${r['$/MW'] / 1e6:,.1f}M" if r["$/MW"] is not None else "")} for r in rec]))
+    if res["mode"] == "greenfield":
+        _gw, _gk, _gb = E.region_wait(i["region"])
+        _cp(f"Months to utility power in use: {float(i['months_to_power']):.0f}. Default for this location: {_gw} months "
+            f"({'published' if _gk == 'published' else 'modelled estimate' if _gk == 'estimate' else 'no sourced figure, placeholder'}). {_gb}.")
     _mk("**NVIDIA DSX POD: facts vs estimates** (Sourced = public figure; Estimate = derived, method shown; "
         "Claim = vendor statement; Input = no public basis, you enter it)")
     _df(pd.DataFrame(DX.facts_table()))

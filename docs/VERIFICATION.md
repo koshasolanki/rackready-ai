@@ -62,15 +62,15 @@ widened for Blackwell (below).
 | Insurance / property tax | 0.3% / 0.5% of facility cost | site-specific | Assumption | |
 | Cloud operations overhead | 15% of revenue | 10-20% | Assumption | |
 
-## 4. GPU rental prices (October 2026)
+## 4. GPU rental prices (re-read 30 Nov - 1 Dec 2026)
 
 | Platform | Default $/GPU-hr | Public range (spot to on-demand) | Status | Source |
 |---|---|---|---|---|
-| H100 | $2.50 | $1.30-4.50 (on-demand about $3.56, spot $2.43, transacted index $2.81) | Verified | public GPU price trackers, Oct 2026 |
-| H200 | $3.25 | $2.09-5.40 (1-year about $3.40) | Verified | as above |
-| B200 | $4.50 | $3.69-8.60 (spot $4.38, median $6.25) | Verified | as above |
-| GB200 NVL72 | $6.00 | $6-16 (cloud 1-year about $10.6) | Verified | as above |
-| GB300 NVL72 | $5.90 | on-demand $15.01-18.00 (Nov 30, 2026); 3-year list prices $4.62-7.15 (Oct 2026 list prices (public contract-price tracker, Dec 2026); default set to the mid-market contract rate | Verified | as above |
+| H100 | $2.97 (was $2.50) | $1.54-11.06 (lowest spot to highest on-demand, 14 providers; 3-year commitment low $2.97) | Verified | https://gpu.gl/market/ (30 Nov 2026) |
+| H200 | $4.65 (was $3.25) | $2.29-10.60 (was $2.09-5.40); default = 3-year commitment low, same method as the GB300 default | Verified | https://gpu.gl/market/ (30 Nov 2026) |
+| B200 | $7.09 (was $4.50) | $4.09-14.24 (was $3.69-8.60); default = 3-year commitment low | Verified | https://gpu.gl/market/ (30 Nov 2026) |
+| GB200 NVL72 | $11.90 (was $6.00) | $10.50-17.31 (was $6-16): neocloud on-demand to large-cloud 1-year; default = large-cloud 3-year list | Verified | https://computemarketprice.com/contracts/ (rows dated 30 Oct 2026); the price brief lists one on-demand price, $16.00 |
+| GB300 NVL72 | $5.90 | on-demand $15.01-18.00 (30 Nov 2026); 3-year list prices $4.62-7.15 (rows dated Oct 2026, re-read 1 Dec 2026); default set to the mid-market contract rate | Verified | https://gpu.gl/market/ ; https://computemarketprice.com/contracts/ |
 | Vera Rubin / Kyber / ASIC rack | $9.00 / $3.00 / $3.00 | no market yet | **Estimate** | |
 
 The original "$2-4/GPU-hr" sanity range only holds for Hopper (H100/H200). Blackwell rents for more, so the test
@@ -92,8 +92,8 @@ Lead time = released for manufacture (approved submittals) to delivery, incl. fa
 | UPS | 44 | 30-60 | Verified | 2026 surveys (500-1,500 kVA 30-48; modular 40-60) |
 | Chillers / CDUs / busway | 55 / 40 / 26 | 40-70 / 30-50 / 16-40 | Verified range | 2026 surveys; busway depends on rating |
 | Fire pumps and pre-action valves; carrier fiber laterals | 28; 52 | 20-36; 26-78 | Assumption | confirm with suppliers and carriers |
-| Gas turbines (bridging / on-site) | aeroderivative about 40 months; heavy-duty mostly sold out to about 2030 | | Verified | 2026 market reporting |
-| Months to utility power (greenfield default, N. Virginia) | 54 months | 18 to 84 | Verified | Oct 30, 2026 industry note: Virginia 54 months at best, Ohio 84; 2026 outlook: primary-market waits above 4 years |
+| Gas turbines (bridging / on-site) | aeroderivative about 40 months; heavy-frame waitlist 278 weeks (about early 2032); HV circuit breakers 137 weeks | | Verified (commentary) | https://www.woodmac.com/blogs/the-edge/speed-to-power-solutions-us-data-centres-challenges/ (30 Oct 2026, re-read 1 Dec 2026) |
+| Months to utility power (default by location) | N. Virginia 54; Dallas / Texas 36; Phoenix 42; other locations 54 (placeholder) | 18 to 84 | Virginia verified; Texas published range 2-4 years (mid-point, secondary page for the ASHRAE framework; primary not opened); Phoenix a modelled estimate that its publisher says is not a utility date; the rest have no sourced figure and are flagged in the app | Virginia 54 months at best, Ohio 84 (Oct 30, 2026, https://www.woodmac.com/blogs/the-edge/speed-to-power-solutions-us-data-centres-challenges/); Texas https://datacentersiteselectioncriteria.com/data-center-power-availability-by-market/ (Nov 2026); Phoenix https://dchub.cloud/ai-answers/time-to-power-phoenix (12 Nov 2026); Dublin: the grid operator calls greater Dublin fully constrained (https://www.eirgrid.ie/sites/default/files/publications/Data-Centre-Constrained-Area-Overview-May-2026.pdf, May 2026) |
 
 **Procurement chain per item (reverse schedule):** specification and RFQ 6 wk + bids 6 + award/PO 3 + submittal
 preparation 5 + review 8 + quoted lead + staging 1.5, plus a 15% buffer on submittals and lead (planning practice:
@@ -235,7 +235,7 @@ rule-based narrative, the one-page PDF, the Markdown report and the CSV exports.
 | 10 | Design, permits and fees | ticked | 2.5% design carve + owner costs | Assumption (below published A/E fee guides) |
 | 11 | Commissioning | ticked | 1.5% of construction (0.75-2%) | Trade press: about 1.5% of construction cost for complex data centers |
 | 12 | Owner contingency and escalation | ticked | planning contingency + escalation to the construction mid-point | Assumption; cost index |
-| 13 | Spares and first fill | ticked | 1% of electrical + mechanical + diesel first fill at $6.00/gal | US EIA weekly retail diesel $6.179/gal (12 Oct 2026) |
+| 13 | Spares and first fill | ticked | 1% of electrical + mechanical + diesel first fill at $5.47/gal (was $6.00) | US EIA on-highway diesel $5.474/gal, week of 30 Nov 2026, https://www.eia.gov/petroleum/gasdiesel/ |
 
 **Greenfield carve.** Lines 1, 2 (site part), 3 (substation part), 7, 8, 9, 10 (design part), 11 and 12 (embedded
 contingency) are regrouped from the facility estimate, so they add back exactly to the facility cost (tested). Only
@@ -243,8 +243,8 @@ spares, the interconnect allowance, land and (for HGX-type platforms) racks and 
 
 | Preset | Default ticks | Per MW | Every line ticked | Per MW |
 |---|---|---|---|---|
-| 100 MW GB300 NVL72 greenfield | $2,368.1M | $23.68M | $6,116.2M | $61.16M |
-| 10 MW H200 HGX greenfield | $190.5M | $19.05M | $564.0M | $56.40M |
+| 100 MW GB300 NVL72 greenfield | $2,367.9M | $23.68M | $6,115.9M | $61.16M |
+| 10 MW H200 HGX greenfield | $215.1M | $21.51M | $588.6M | $58.86M |
 
 ## 10. Codes and standards: editions checked on the publishers' sites (October 2026)
 
@@ -265,7 +265,8 @@ spares, the interconnect allowance, land and (for HGX-type platforms) racks and 
 | NFPA 101 | 2027 | https://www.nfpa.org/codes-and-standards/nfpa-101-standard-development/101 |
 | NFPA 30 | 2027 | https://www.nfpa.org/codes-and-standards/nfpa-30-standard-development/30 |
 | NFPA 37 | 2024 | https://www.nfpa.org/codes-and-standards/nfpa-37-standard-development/37 |
-| IEEE 1584 | 2018 | https://standards.ieee.org/ieee/1584/5802/ |
+| NFPA 70B | 2026 (issued 19 Nov 2025) | https://www.nfpa.org/codes-and-standards/nfpa-70b-standard-development/70b |
+| IEEE 1584 | 2018 (AC only; revision in draft) | https://standards.ieee.org/ieee/1584/5802/ |
 | IEEE C57.12.00 | 2021 | https://standards.ieee.org/ieee/C57.12.00/6962/ |
 | NESC (IEEE C2) | 2023 | https://standards.ieee.org/ieee/C2/10814/ |
 | UL 9540 | 3rd edition (2023, revised 2025) | https://www.shopulstandards.com/ProductDetail.aspx?productId=UL9540_3_S_20230628 |
@@ -376,7 +377,7 @@ multinational with no category-specific US source; two makers whose sources cove
 | One verdict wording | "Verdict" on the first screen, PDF, Markdown and narrative; payback shown once; the narrative uses the price-change input instead of a fixed value | `tests/test_app.py`, `tests/test_dsx_800vdc_coreshell.py` |
 | Disclaimer | Once on the first screen, once in the footer, in the Terms of use and in every export; no repeated warnings | `tests/test_app.py::test_first_screen_terms_and_no_nagging` |
 | Terms of use | TERMS.md identical to the in-app text and covers every required point | `tests/test_terms.py` |
-| Preset totals after QA | 100 MW GB300: $2,368.1M ($23.68M/MW; $6,116.2M all lines) · 10 MW H200: $190.5M ($19.05M/MW; $564.0M) | `tests/test_round3.py` |
+| Preset totals after QA | 100 MW GB300: $2,367.9M ($23.68M/MW; $6,115.9M all lines) · 10 MW H200: $215.1M ($21.51M/MW; $588.6M; includes the 13% size factor below 20 MW) | `tests/test_round3.py` |
 | Future target wording | The horizon is the planning window; the target racks go in earlier, in year 3, 5 or 8 after ready for IT (5, 10, 15-year horizons; editable). Every output says e.g. "a 600 kW/rack target installed in year 5 after ready for IT" | `tests/test_round3.py::test_target_wording_every_horizon` |
 | Day-one density vs roadmap | The Future-ready roadmap starts with the selected platform's own day-one density (e.g. GB300 NVL72 about 135 kW/rack, H200 HGX about 42 kW/rack) and labels 40-60 kW as typical enterprise and earlier AI racks | `tests/test_round3.py::test_roadmap_day_one_density` |
 
@@ -439,3 +440,22 @@ risks and exports as before (`tests/test_dsx_pod.py` pins the 100 MW and 10 MW t
 | POD clock | Site ready = max(energization, NTP + conversion lead / 4.345); arrival = NTP + POD lead / 4.345 (Input); start = max(site ready, arrival); first token = start + days / 30.44; last POD = start + (ceil(PODs / per day) - 1 + days) / 30.44 | Claim: NVIDIA "as little as 14 days" delivery to running on a prepared site | idem |
 | Ten site checks | 1 site-ready gate; 2 soil bearing q = 28,000 kg x g / pad area + pad self-weight vs allowable (Input); 3 support points (Confirm); 4 cooler yard = heat MW x 17.5 m2/MW vs available (Input); 5 design dry-bulb + approach <= 45 C (Inputs); 6 crane and route >= 28 t (Inputs); 7 800 VDC conversion rating (Confirm); 8 arrival vs site ready (Warn if early); 9 conversion space (Confirm); 10 600 kW next generation per pad (Reserve) | Sourced: 28,000 kg (NVIDIA, via CNBC, Oct 21, 2026); 45 C coolant (NVIDIA). Estimate: 57 kW/m2 plot density (Stefani dry-cooler data) | idem |
 | Risks | POD supply (first deliveries early 2027), site-ready interfaces, PODs idle on site (only when they arrive early) | Planning assumptions; default probability 0.25 | idem |
+
+
+## Benchmark update, QA/QC, regional power waits and spot-checks (1 Dec 2026)
+
+| Item | Old | New | Status | Source (date) |
+|---|---|---|---|---|
+| Months to utility power | 54 months everywhere | by location: N. Virginia 54; Dallas / Texas 36 (mid-point of 2-4 years); Phoenix 42 (modelled estimate); New York / New Jersey, Dublin, Nordics, Singapore, Mumbai 54 as a flagged placeholder | Virginia verified; Texas secondary; Phoenix estimate; rest unsourced | see section 5 row "Months to utility power" |
+| Size factor below 20 MW | flat $/MW from 1 MW to 1 GW | x1.133 below 20 MW (8.5 / 7.5, mid-points of 5-19.9 MW $8-9M/MW vs above 20 MW $7-8M/MW); same ratio below 5 MW (flagged, no public figure); can be switched off | Ratio verified (page re-read 1 Dec 2026); data are 2017-19 projects | https://www.datacenterdynamics.com/en/news/building-scale-hyperscalers-aim-build-6m-mw/ (8 Jul 2020) |
+| All-in reconciliation | none | App all-in $/MW (ticked lines, IT excluded) vs the published 2026 average $17.6M/MW (US/Canada, excluding chips/GPUs); tenant items 15% of all-in; Assumptions tab | Average verified; the $8.9-23.3M range is secondary only | https://www.cushmanwakefield.com/en/united-states/insights/data-center-development-cost-guide (3 Sep 2026) |
+| Kyber timing | "2H 2027" | "2H 2027; an analyst report (6 Jul 2026) says 2028; NVIDIA: roadmap intact" | Reported, not confirmed | https://www.tomshardware.com/pc-components/gpus/nvidias-kyber-rack-for-rubin-ultra-slips-to-2028 (6 Jul 2026, re-read 1 Dec 2026) |
+| Kyber 600 kW | trade press only | NVIDIA's CEO at GTC 2025: "Each rack is 600kW" | Verified as a vendor statement (2025) | https://www.datacenterdynamics.com/en/news/nvidias-rubin-ultra-nvl576-rack-expected-to-be-600kw-coming-second-half-of-2027/ (18 Mar 2025) |
+| Diesel | $6.00/gal | $5.47/gal | Verified | EIA, 30 Nov 2026 (see section 9) |
+| Codes | IECC "2027 (ICC release due Dec 2026)"; IMC/IPC/IBC/IFC "2027"; IEEE 1584 "2018" | IECC 2027 final Aug 2026, digital 1 Dec 2026, print mid-Jan 2027 (ICC shop); IBC and IFC 2027 first printing Sept 2026; IMC 2027 digital since Aug 2026; IPC 2027 listed in the ICC shop (release date not confirmed); IEEE 1584 AC only; added NFPA 70B-2026, NEC Art. 645, 800 VDC row (Art. 712/480, UL 2877, AHJ), ASHRAE TC 9.9 liquid classes W17-W45 and W+, Tier Standard: Topology (edition year not confirmed) | Re-read 1 Dec 2026: NFPA 70E/30 2027, 101 2027, 855 2026, 75 and 76 2024, 13 2025, 110/111/20/2001 2025, 37 2024, 22 2023, ASHRAE 90.4-2025, TIA-942-C (May 2024), BICSI 002-2024 | https://www.nfpa.org/codes-and-standards/nfpa-70b-standard-development/70b ; https://shop.iccsafe.org/2027-international-energy-conservation-coder.html ; https://www.nfpa.org/product/nfpa-70e-standard-for-electrical-safety-in-the-workplace/p0070ecode/nfpa-70e-2027/70e27 ; publisher pages |
+| Disclaimer | in terms and report footer | also in the codes note: early planning reference only, not engineering or code advice | | codes.py |
+
+Still unverified: the 210-week transformer high and the $8.9-23.3M/MW range (secondary sources only); Vera Rubin
+price and rental rate; Kyber weight, price and rental rate; POD price; gross sf per MW; Northern Virginia power price
+$0.085/kWh; the Texas wait (secondary page for the ASHRAE framework); Phoenix (modelled); five locations without a
+sourced wait; Tier Standard edition year; IPC 2027 release date; NFPA 72 2025 (search summary only).

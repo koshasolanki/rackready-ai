@@ -94,25 +94,29 @@ P = {
         label="NVIDIA H100 HGX (4 x 8-GPU servers)", status="shipping", year=2023,
         kw=41.0, kw_peak=41.0, gpus=32, it_per_rack=1_000_000, weight_lb=1_800, rack_w_m=0.6, rack_d_m=1.2,
         liquid=0.70, cdu_mw=1.6, rate=17_000_000, low=15_500_000, high=21_000_000, gsf_per_mw=4_200,
-        white_sf=36, fabric_per_mw=3_000_000, gpu_hr=2.50, mix=_MIX["H100"],
+        white_sf=36, fabric_per_mw=3_000_000, gpu_hr=2.97, mix=_MIX["H100"],   # was 2.50; 3-yr commitment low, https://gpu.gl/market/ (30 Nov 2026)
+        
         spec_note="DGX H100 max 10.2 kW per 8-GPU server x 4 per rack (NVIDIA DGX H100 user guide)."),
     "H200 HGX": dict(
         label="NVIDIA H200 HGX (4 x 8-GPU servers)", status="shipping", year=2024,
         kw=42.0, kw_peak=42.0, gpus=32, it_per_rack=1_300_000, weight_lb=1_900, rack_w_m=0.6, rack_d_m=1.2,
         liquid=0.70, cdu_mw=1.6, rate=17_300_000, low=15_800_000, high=21_500_000, gsf_per_mw=4_100,
-        white_sf=36, fabric_per_mw=3_000_000, gpu_hr=3.25, mix=_MIX["H200"],
+        white_sf=36, fabric_per_mw=3_000_000, gpu_hr=4.65, mix=_MIX["H200"],   # was 3.25; 3-yr commitment low, https://gpu.gl/market/ (30 Nov 2026)
+        
         spec_note="Same server power envelope as H100 HGX (about 10.2 kW per 8-GPU server)."),
     "B200 HGX": dict(
         label="NVIDIA B200 HGX (4 x 8-GPU servers)", status="shipping", year=2025,
         kw=57.0, kw_peak=57.0, gpus=32, it_per_rack=2_000_000, weight_lb=2_400, rack_w_m=0.6, rack_d_m=1.2,
         liquid=0.80, cdu_mw=1.6, rate=18_300_000, low=16_800_000, high=23_000_000, gsf_per_mw=3_400,
-        white_sf=34, fabric_per_mw=4_000_000, gpu_hr=4.50, mix=_MIX["B200"],
+        white_sf=34, fabric_per_mw=4_000_000, gpu_hr=7.09, mix=_MIX["B200"],   # was 4.50; 3-yr commitment low, https://gpu.gl/market/ (30 Nov 2026)
+        
         spec_note="DGX B200 max about 14.3 kW per 8-GPU server x 4 per rack (NVIDIA DGX B200 datasheet)."),
     "GB200 NVL72": dict(
         label="NVIDIA GB200 NVL72", status="shipping", year=2024,
         kw=120.0, kw_peak=132.0, gpus=72, it_per_rack=3_200_000, weight_lb=3_000, rack_w_m=0.6, rack_d_m=1.068,
         liquid=0.85, cdu_mw=1.6, rate=19_000_000, low=17_800_000, high=24_000_000, gsf_per_mw=2_700,
-        white_sf=30, fabric_per_mw=5_000_000, gpu_hr=6.00, mix=_MIX["GB200"],
+        white_sf=30, fabric_per_mw=5_000_000, gpu_hr=11.90, mix=_MIX["GB200"],   # was 6.00; 3-yr list price (hyperscaler region), https://computemarketprice.com/contracts/ (row dated 30 Oct 2026)
+        
         spec_note="About 120 kW typical, up to about 132 kW; about 1,360 kg (3,000 lb); about 85% to liquid."),
     "GB300 NVL72": dict(
         label="NVIDIA GB300 NVL72", status="shipping", year=2025,
@@ -135,6 +139,12 @@ P = {
         kw=600.0, kw_peak=660.0, gpus=576, it_per_rack=21_000_000, weight_lb=8_000, rack_w_m=1.2, rack_d_m=1.2,
         liquid=0.95, cdu_mw=1.0, rate=30_316_600, low=26_633_200, high=40_000_000, gsf_per_mw=1_400,
         white_sf=40, fabric_per_mw=8_000_000, gpu_hr=3.00, mix=_MIX["KYBER"],
+        # 600 kW: NVIDIA's CEO at GTC 2025, reported 18 Mar 2025 (https://www.datacenterdynamics.com/en/news/nvidias-rubin-
+        # ultra-nvl576-rack-expected-to-be-600kw-coming-second-half-of-2027/, re-read 1 Dec 2026).
+        # Timing: an analyst firm reported a slip to 2028 (trade press, 6 Jul 2026, https://www.tomshardware.com/pc-components/
+        # gpus/nvidias-kyber-rack-for-rubin-ultra-slips-to-2028, re-read 1 Dec 2026); NVIDIA: "Our roadmap is intact".
+        timing_note="Announced for 2H 2027; an analyst report (6 Jul 2026) says 2028, while NVIDIA says its roadmap is intact. "
+                    "Plan for either date.",
         spec_note="NVIDIA: the Kyber rack holds 144 Vera Rubin Ultra GPU packages (576 dies; GPUs counted here "
                   "as dies). Vera Rubin Ultra NVL576 now means eight MGX racks, not one Kyber rack. About 600 kW per "
                   "rack and 800 VDC power with a sidecar (GTC 2025 figure; estimate). Rack width, weight, price and "

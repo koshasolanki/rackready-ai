@@ -145,9 +145,9 @@ def test_official_event_name():
 
 
 def test_preset_totals_pinned():
-    want = {"100 MW AI campus": (2368.1, 6116.2),          # Dec 1, 2026: 6%/yr escalation, 54-month N. Virginia wait
-            "10 MW edge AI hall": (190.5, 564.0),
-            "Existing-hall fit-out (200 racks, 15 kW -> GB300)": (360.7, 1372.4)}
+    want = {"100 MW AI campus": (2367.9, 6115.9),          # Dec 1, 2026: 6%/yr escalation, 54-month N. Virginia wait, diesel $5.47
+            "10 MW edge AI hall": (215.1, 588.6),          # + 13% size factor below 20 MW, H200 $4.65/GPU-hr
+            "Existing-hall fit-out (200 racks, 15 kW -> GB300)": (360.7, 1372.3)}
     for name, (total, total_all) in want.items():
         h = R.headline(E.run_model(E.PRESETS[name]))
         assert round(h["total"] / 1e6, 1) == total and round(h["total_all"] / 1e6, 1) == total_all, name

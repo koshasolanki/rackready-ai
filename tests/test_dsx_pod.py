@@ -160,8 +160,8 @@ def test_no_company_names_in_dsx_outputs(kw):
     assert not re.search(r"\b20[2-3]\d-\d\d-\d\d\b", re.sub(r"Generated 20\d\d-\d\d-\d\d", "", text))
 
 
-# Totals with DSX off, pinned from main before this change (stick-built and pods outputs unchanged)
-PINNED = {"100 MW AI campus": 2368146372.77, "10 MW edge AI hall": 190469873.52}
+# Totals with DSX off, pinned after stacking on PR #2 (benchmark update: diesel $5.47, 13% size factor below 20 MW)
+PINNED = {"100 MW AI campus": 2367916484.34, "10 MW edge AI hall": 215066978.66}
 
 
 @pytest.mark.parametrize("name", list(PINNED))
