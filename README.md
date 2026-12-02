@@ -23,7 +23,7 @@ level and a future-proof horizon. In seconds you get:
 | 🗓️ Schedule & risks | Gantt in months from start, phased delivery for large campuses (a ready-for-IT range per phase), what sets the finish, stick-built vs factory-integrated pods (prepared-site clock, pod delivery-to-first-token clock and a site-readiness check), when to order each long-lead item (large transformers planned at 162 weeks), auto-enabled risk register, Monte Carlo P50 and P80 cost and ready-for-IT, how to avoid delays, MS Project XML and XER schedule export |
 | 📜 Codes & procurement | Latest US code editions, a confirm-locally checklist, US long-lead procurement and verified suppliers (alphabetical) |
 | 🏗️ Build & commission | L1-L5 commissioning, the liquid-loop hard stop, load banks, IST scenarios, handoffs, QA checklists |
-| 📈 Operations & ROI | Opex, revenue, NPV, payback, cumulative cash flow and a sensitivity (tornado) chart |
+| 📈 Operations & ROI | Opex, revenue, NPV and payback counted from ready for IT (pre-tax, unlevered) plus NPV valued from today, cumulative cash flow and a sensitivity (tornado) chart |
 | 📊 Earned value | Baseline from the ticked cost lines and the schedule; enter or upload progress to get PV, EV, AC, SPI, CPI and EAC |
 | 📚 Assumptions & sources | Benchmark checks, main assumptions, stage gates, spec quick reference, platforms and sources |
 
@@ -67,7 +67,10 @@ The key is looked up in this order: env `NEBIUS_API_KEY`, then `st.secrets["NEBI
 Never commit `.streamlit/secrets.toml`; it is in `.gitignore`.
 
 **Switch endpoint or model**
-- **Sidebar → 🤖 AI narrative settings**: edit *Base URL* and pick a model, or choose *Custom...* and type any model id.
+- **Sidebar → 🤖 AI narrative settings**: with your own pasted key, edit *Base URL* and pick a model, or choose
+  *Custom...* and type any model id. When the key comes from the environment or `st.secrets` (the owner's key on a
+  public deployment), the endpoint is fixed to `NEBIUS_BASE_URL` (or the default) and the model to the suggested
+  list, so a visitor can never redirect the owner's key to another server.
 - Or set env vars before launching:
   ```bash
   export NEBIUS_BASE_URL="https://api.tokenfactory.nebius.com/v1/"
