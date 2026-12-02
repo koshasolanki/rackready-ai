@@ -145,9 +145,11 @@ def test_official_event_name():
 
 
 def test_preset_totals_pinned():
-    want = {"100 MW AI campus": (2504.2, 6252.2),          # Dec 2, 2026: contingency 15% (was 8%: 2367.9, 6115.9)
-            "10 MW edge AI hall": (227.5, 601.0),   # + 13% size factor below 20 MW; 15% contingency
-            "Existing-hall fit-out (200 racks, 15 kW -> GB300)": (360.7, 1372.3)}
+    # Dec 2, 2026: Vera Rubin NVL72 default in every preset (GB300/H200 with 15% contingency were
+    # 2504.2/6252.2, 227.5/601.0, 360.7/1372.3)
+    want = {"100 MW AI campus": (2806.8, 7439.3),
+            "10 MW edge AI hall": (279.8, 750.7),   # + 13% size factor below 20 MW
+            "Existing-hall fit-out (200 racks, 15 kW -> Vera Rubin)": (590.2, 2691.6)}
     for name, (total, total_all) in want.items():
         h = R.headline(E.run_model(E.PRESETS[name]))
         assert round(h["total"] / 1e6, 1) == total and round(h["total_all"] / 1e6, 1) == total_all, name
@@ -175,13 +177,13 @@ def test_target_wording_every_horizon():
 
 def test_roadmap_day_one_density():
     assert "40-60 kW today" not in R.ROADMAP_TEXT and "typical enterprise" in R.ROADMAP_TEXT
-    for name, kw_text in [("100 MW AI campus", "GB300 NVL72 about 135 kW/rack"),
-                          ("10 MW edge AI hall", "H200 HGX about 42 kW/rack"),
-                          ("Existing-hall fit-out (200 racks, 15 kW -> GB300)",
-                           "GB300 NVL72 about 135 kW/rack (existing racks 15 kW/rack)")]:
+    for name, kw_text in [("100 MW AI campus", "Vera Rubin NVL72 about 227 kW/rack"),
+                          ("10 MW edge AI hall", "Vera Rubin NVL72 about 227 kW/rack"),
+                          ("Existing-hall fit-out (200 racks, 15 kW -> Vera Rubin)",
+                           "Vera Rubin NVL72 about 227 kW/rack (existing racks 15 kW/rack)")]:
         assert R.day_one_density(E.run_model(E.PRESETS[name])) == kw_text
     r = E.run_model({"platform": PL.CUSTOM, "custom_kw": 80})
     assert R.day_one_density(r) == "Custom density about 80 kW/rack"
     src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app.py"),
                encoding="utf-8").read()
-    assert "135 kW GB300 racks" in src
+    assert "227 kW Vera Rubin racks" in src

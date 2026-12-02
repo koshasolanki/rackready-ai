@@ -46,7 +46,7 @@ def test_sample_narrative_matches_default_preset(base):
     text = llm.sample_narrative()
     assert text.startswith("## Executive summary") and "Generated live" not in text
     h = R.headline(base)
-    assert R.money(h["total"]) in text                                   # $2.33B
+    assert R.money(h["total"]).replace("B", " billion") in text          # $2.81 billion
     assert f"{h['racks']:,} racks" in text                                # 741 racks
     assert h["rfs_text"].replace("–", "-").replace("about ", "") in text.replace("–", "-")
     assert llm.sample_matches(E.summary_for_llm(base))
@@ -259,5 +259,5 @@ def test_every_tab_renders_for_one_gw():
     labels = [t.label for t in at.tabs]
     assert any("Earned value" in x for x in labels)
     assert any(m.label.startswith("Ready for IT, phase 1") for m in at.metric)
-    assert any(m.label == "Cost P80" for m in at.metric)
+    assert any(m.label == "Cost, cautious" for m in at.metric)
     assert any("Phased delivery: 4 phases" in m.value for m in at.markdown)

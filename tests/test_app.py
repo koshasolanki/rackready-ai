@@ -13,7 +13,7 @@ import platforms as PL  # noqa: E402
 
 APP = os.path.join(ROOT, "app.py")
 TABS = ["Costs", "Future-ready", "Design calculations", "Schedule & risks", "Codes & procurement",
-        "Build & commission", "Operations & ROI", "Earned value", "Assumptions & sources"]
+        "Build & commission", "Operations & returns", "Earned value", "Assumptions & sources"]
 
 
 APP_PRESETS = [n for n, p in E.PRESETS.items() if p.get("project_type") != E.FITOUT]
@@ -71,7 +71,7 @@ def test_every_platform_both_modes(ptype, plat):
 def test_custom_density_d2c_switch(ptype, kw, d2c):
     at = _run(w_type=ptype, w_platform=PL.CUSTOM, w_custom_kw=float(kw))
     body = _ok(at)
-    locked = [c.value for c in at.caption if "D2C auto-selected" in c.value and "🔒" in c.value]
+    locked = [c.value for c in at.caption if "picked automatically above 45" in c.value and "🔒" in c.value]
     assert bool(locked) == d2c, (kw, locked)
     assert f"{kw:,} kW/rack" in body
 
@@ -137,7 +137,7 @@ def test_first_screen_terms_and_no_nagging():
     assert "MIT License" in captions and "See Terms of use" in captions
     assert not [i.value for i in at.info if "NEBIUS_API_KEY" in i.value]
     assert len(at.warning) <= 2  # one compact warnings block + the build hard stop
-    assert "Your day-one design: GB300 NVL72 about 135 kW/rack." in captions and "40-60 kW today" not in captions
+    assert "Your day-one design: Vera Rubin NVL72 about 227 kW/rack." in captions and "40-60 kW today" not in captions
     assert any("a 600 kW/rack target installed in year 5 after ready for IT" in x.value for x in at.success)
 
 

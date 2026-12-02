@@ -210,8 +210,16 @@ def cost_changes(i: dict, p: dict, it_mw: float, design: dict, div: dict) -> tup
     return ch, rows
 
 
-def it_hardware(i: dict, p: dict, sz: dict) -> dict:
-    """GPU racks + POD integration (IT line, not location-adjusted). All-in price overrides the build-up."""
+def assume_defaults(i: dict) -> bool:
+    """True (default): use labelled defaults for the POD integration price and lead time so results show at once."""
+    v = i.get("dsx_assume_defaults")
+    return True if v is None else bool(v)
+
+
+def it_hardware(i: dict, p: dict, sz: dict, shell_credit_per_pod: float | None = None) -> dict:
+    """GPU racks + POD integration (IT line, not location-adjusted). All-in price overrides the build-up.
+    With no integration price entered and defaults on, integration per POD is ASSUMED cost-neutral with building the
+    white space on site: it equals the building-shell credit per POD (no public POD price exists)."""
     n = sz["pods"]
     racks = n * sz["racks_per_pod"] * p["it_per_rack"]
     pp, pmw, integ = _f(i, "dsx_price_per_pod"), _f(i, "dsx_price_per_mw"), _f(i, "dsx_integration_per_pod")
@@ -221,6 +229,13 @@ def it_hardware(i: dict, p: dict, sz: dict) -> dict:
     if pmw:
         return {"total": pmw * sz["it_mw"], "racks": None, "integration": None,
                 "basis": f"${pmw:,.0f}/MW x {sz['it_mw']:,.1f} MW (your price)", "complete": True, "tag": "Input"}
+    if not integ and assume_defaults(i) and shell_credit_per_pod and shell_credit_per_pod > 0:
+        a = float(shell_credit_per_pod)
+        return {"total": racks + n * a, "racks": racks, "integration": n * a, "assumed": True,
+                "basis": (f"{n * sz['racks_per_pod']:,} racks x ${p['it_per_rack']:,.0f} + {n:,} x ${a:,.0f} integration "
+                          "(Assumption: cost-neutral with the building shell each POD replaces; enter the POD maker's "
+                          "quote)"),
+                "complete": True, "tag": "Sourced + Assumption"}
     it = racks + (n * integ if integ else 0.0)
     return {"total": it, "racks": racks, "integration": n * integ if integ else None,
             "basis": (f"{n * sz['racks_per_pod']:,} racks x ${p['it_per_rack']:,.0f}"
@@ -235,7 +250,10 @@ def schedule(i: dict, S: dict, sz: dict) -> dict:
     conv = _f(i, "dsx_conv_lead_weeks")
     site = max(energ, ntp + conv / WEEKS_PER_MONTH) if conv else energ
     lead = _f(i, "dsx_lead_weeks")
-    arrive = ntp + lead / WEEKS_PER_MONTH if lead else None
+    assumed = not lead and assume_defaults(i)
+    if assumed:          # Assumption: ordered so it arrives when the site is ready (no public lead time)
+        lead = max(site - ntp, 0.0) * WEEKS_PER_MONTH
+    arrive = ntp + lead / WEEKS_PER_MONTH if lead else (ntp if assumed else None)
     start = max(site, arrive) if arrive is not None else site
     days = _f(i, "pod_days", INSTALL_DAYS)
     per_day = _f(i, "dsx_pods_per_day", PODS_PER_DAY)
@@ -245,7 +263,9 @@ def schedule(i: dict, S: dict, sz: dict) -> dict:
     steps = [("Site ready (best case)", f"energization month {energ:.1f}"
               + (f"; 800 VDC conversion lead {conv:,.0f} wk from NTP = month {ntp + conv / WEEKS_PER_MONTH:.1f}"
                  if conv else "") + f" -> month {site:.1f}"),
-             ("POD arrival", f"ordered at NTP (month {ntp:.1f}) + {lead:,.0f} wk = month {arrive:.1f}" if lead
+             ("POD arrival", (f"Assumption: ordered to arrive when the site is ready, month {arrive:.1f} "
+                              f"({lead:,.0f} wk after NTP); enter the POD maker's lead time" if assumed else
+                              f"ordered at NTP (month {ntp:.1f}) + {lead:,.0f} wk = month {arrive:.1f}") if arrive is not None
               else "POD lead time not entered: arrival assumed not to bind (Incomplete)"),
              ("Install clock", f"{days:.0f} days delivery to running per POD (NVIDIA claim, prepared site)"),
              ("Setting rate", f"{sz['pods']:,} PODs at {per_day:g}/day = {set_days:,} crane days"),
@@ -257,7 +277,8 @@ def schedule(i: dict, S: dict, sz: dict) -> dict:
     phases = [
         {"phase": "DSX POD factory build and delivery", "track": "DSX POD", "start": ntp,
          "dur": (arrive - ntp) if arrive is not None else 0.0, "end": arrive if arrive is not None else ntp,
-         "kind": "task", "note": "POD maker's lead time (your input)" if lead else "Lead time not entered"},
+         "kind": "task", "note": ("Assumption: arrives when the site is ready (no public lead time)" if assumed else
+                                  "POD maker's lead time (your input)" if lead else "Lead time not entered")},
         {"phase": "DSX POD setting and hook-up (14-day install per POD, NVIDIA claim)", "track": "DSX POD",
          "start": start, "dur": last - start, "end": last, "kind": "task",
          "note": "Starts only when power, 800 VDC conversion, water loop and cooler yard are ready"},
@@ -266,7 +287,8 @@ def schedule(i: dict, S: dict, sz: dict) -> dict:
     ]
     return {"site_month": site, "arrival_month": arrive, "start_month": start, "first_token_month": first,
             "last_pod_month": last, "days": days, "set_days": set_days, "stick_sc": S["sc"],
-            "saving_months": S["sc"] - first, "lead_given": bool(lead), "steps": steps, "phases": phases,
+            "saving_months": S["sc"] - first, "lead_given": bool(lead) and not assumed, "lead_assumed": assumed,
+            "steps": steps, "phases": phases,
             "idle_months": (site - arrive) if (arrive is not None and arrive < site) else 0.0}
 
 
@@ -297,57 +319,60 @@ def checks(i: dict, p: dict, sz: dict, sch: dict, v: dict, it_mw: float) -> list
     R = []
     # 1 site-ready gate
     ready = [k for k in ("ready_power", "ready_water", "ready_cooling", "ready_network", "ready_pads") if i.get(k)]
-    R.append(_row(1, "Site ready before PODs ship", NOW, f"{len(ready)} of 5 confirmed", "all 5",
-                  "Pass" if len(ready) == 5 else "Confirm", "The install clock starts only on a prepared site"))
+    R.append(_row(1, "Site ready before PODs ship", NOW,
+                  "all 5 done" if len(ready) == 5 else
+                  f"planned: power, water, cooling plant, fiber and pads finish by energization (month {sch['site_month']:.0f})",
+                  "all 5 before the first POD", "Pass" if len(ready) == 5 else "Planned",
+                  "The schedule puts every site-ready item before energization; the install clock starts there"))
     # 2 pad bearing pressure
     area = (POD_L_M + 2 * PAD_OVERHANG_M) * (POD_W_M + 2 * PAD_OVERHANG_M)
     q = POD_MASS_KG * 9.81 / 1000 / area + PAD_THICK_M * 23.6          # kPa incl. pad self-weight
     cap = _f(i, "dsx_soil_kpa")
     R.append(_row(2, "Soil bearing under each POD pad", NOW, f"{q:,.1f} kPa ({q / KPA_PER_PSF:,.0f} psf)",
-                  f"{cap:,.0f} kPa" if cap else "enter allowable bearing",
-                  ("Pass" if q <= cap else "Fail") if cap else "Enter",
+                  f"{cap:,.0f} kPa" if cap else f"soil report must show at least {q:,.0f} kPa allowable",
+                  ("Pass" if q <= cap else "Fail") if cap else "Site requirement",
                   "28,000 kg over the pad area plus 24 kN/m3 concrete; footprint assumed (ISO 40 ft)"))
     # 3 point loads
     R.append(_row(3, "Support-point loads and anchors", NOW, f"{POD_MASS_KG * 9.81 / 1000 / 4:,.0f} kN per corner if on 4",
-                  "POD maker's drawing", "Confirm", "Support layout is not published"))
+                  "POD maker's drawing", "Vendor to supply", "Support layout is not published"))
     # 4 cooler yard area
     rej_mw = float(v.get("reject_kw") or it_mw * 1000) / 1000
     need = rej_mw * DRY_COOLER_M2_PER_MW if heat(i) == HEAT_DRY else None
     have = _f(i, "dsx_yard_m2")
     R.append(_row(4, "Heat-rejection yard area", NOW,
                   f"{need:,.0f} m2 for {rej_mw:,.1f} MW of heat" if need else "tower plot per vendor",
-                  f"{have:,.0f} m2 available" if have else "enter yard area",
-                  (("Pass" if need <= have else "Fail") if have else "Enter") if need else "Confirm",
+                  f"{have:,.0f} m2 available" if have else (f"reserve at least {need:,.0f} m2 of yard" if need else "tower plot"),
+                  (("Pass" if need <= have else "Fail") if have else "Site requirement") if need else "Vendor to supply",
                   "Estimate: cooler maker's 57 kW/m2 plot density; spacing and noise can need more"))
     # 5 dry cooler capability
     db, ap = _f(i, "dsx_design_drybulb_c"), _f(i, "dsx_approach_k")
     if heat(i) == HEAT_DRY:
         R.append(_row(5, "Dry coolers hold 45 C supply on the design day", NOW,
                       f"{db:.1f} C + {ap:.1f} K = {db + ap:.1f} C" if (db is not None and ap is not None)
-                      else "enter design dry-bulb and cooler approach", f"<= {COOLANT_C:.0f} C",
-                      ("Pass" if db + ap <= COOLANT_C else "Fail") if (db is not None and ap is not None) else "Enter",
+                      else "local design-day dry-bulb + cooler approach", f"<= {COOLANT_C:.0f} C",
+                      ("Pass" if db + ap <= COOLANT_C else "Fail") if (db is not None and ap is not None) else "Site requirement",
                       "Local extreme dry-bulb (ASHRAE climate data) + cooler maker's approach"))
     else:
         R.append(_row(5, "Tower make-up water secured", NOW, "towers evaporate water", "utility letter",
-                      "Confirm", "Open towers need make-up water and blowdown discharge permits"))
+                      "Site requirement", "Open towers need make-up water and blowdown discharge permits"))
     # 6 crane and route
     ct, rt = _f(i, "dsx_crane_t"), _f(i, "dsx_route_t")
     lim = min([x for x in (ct, rt) if x] or [0])
     R.append(_row(6, "Crane and delivery route", NOW, "28 t POD (plus rigging)",
-                  f"{lim:,.0f} t" if lim else "enter crane capacity at radius and route limit",
-                  ("Pass" if lim >= POD_MASS_KG / 1000 else "Fail") if lim else "Enter",
+                  f"{lim:,.0f} t" if lim else "crane and route rated above 28 t plus rigging",
+                  ("Pass" if lim >= POD_MASS_KG / 1000 else "Fail") if lim else "Site requirement",
                   "Crane chart at the actual radius; bridges, turns and permits on the route"))
     # 7 800 VDC conversion capacity
     feed = i.get("dsx_feed") or FEED_DC
     R.append(_row(7, "800 VDC conversion sized for the PODs", NOW if feed == FEED_DC else LATER,
                   f"{it_mw:,.1f} MW IT ({sz['pods']:,} x {sz['mw_per_pod']:,.2f} MW)", "conversion rating + N+1",
-                  "Confirm",
+                  "Vendor to supply",
                   "AC-to-800 VDC conversion must be built and tested before the first POD" if feed == FEED_DC
                   else "AC feed: the POD maker must confirm AC input; NVIDIA's design is 800 VDC"))
     # 8 arrival vs site ready
     if sch["arrival_month"] is None:
         R.append(_row(8, "POD arrival vs site ready", NOW, "lead time not entered", "arrive at or after site ready",
-                      "Enter", "Enter the POD maker's lead time"))
+                      "Vendor to supply", "POD maker's lead time"))
     else:
         early = sch["site_month"] - sch["arrival_month"]
         R.append(_row(8, "POD arrival vs site ready", NOW, f"arrive month {sch['arrival_month']:.1f}, site month "
@@ -355,7 +380,7 @@ def checks(i: dict, p: dict, sz: dict, sch: dict, v: dict, it_mw: float) -> list
                       "Pass" if early <= 0 else "Warn", "Early PODs sit idle: storage, insurance, warranty clock"))
     # 9 power-room / conversion space
     R.append(_row(9, "Space for conversion equipment and switchgear", NOW, "power yard in the land area",
-                  "conversion maker's footprint", "Confirm", "No public footprint for 800 VDC conversion equipment"))
+                  "conversion maker's footprint", "Vendor to supply", "No public footprint for 800 VDC conversion equipment"))
     # 10 next-generation fit
     ky = PL.PLATFORMS.get("Kyber NVL144 (Vera Rubin Ultra)", {})
     R.append(_row(10, "Next generation (600 kW racks) on the same pads", LATER,
@@ -376,7 +401,13 @@ def summary(i, p, sz, it, sch, cost_rows, ck) -> dict:
         status = "Incomplete"
         notes.append("POD factory integration price not entered: the IT line holds the racks only. Enter the POD "
                      "maker's quote (or an all-in POD price). No public price exists.")
-    if not sch["lead_given"]:
+    if it.get("assumed"):
+        notes.append("POD integration price is an assumption (cost-neutral with the building shell it replaces): "
+                     "enter the POD maker's quote to firm it up.")
+    if sch.get("lead_assumed"):
+        notes.append("POD lead time is an assumption (arrives when the site is ready): enter the POD maker's "
+                     "committed lead time.")
+    elif not sch["lead_given"]:
         status = "Incomplete"
         notes.append("POD lead time not entered: the POD clock assumes arrival does not bind.")
     if any(r["Result"] == "Fail" for r in ck):

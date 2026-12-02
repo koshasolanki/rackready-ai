@@ -42,8 +42,8 @@ def test_region_default_applies_unless_the_caller_sets_months():
     assert E.run_model({"region": "US - Dallas / Texas"})["inputs"]["months_to_power"] == 36
     assert E.run_model({"region": "US - Phoenix"})["inputs"]["months_to_power"] == 42
     assert E.run_model({"region": "US - Dallas / Texas", "months_to_power": 20})["inputs"]["months_to_power"] == 20
-    # the edge preset states its own 18 months, which is kept
-    assert E.run_model(E.PRESETS["10 MW edge AI hall"])["inputs"]["months_to_power"] == 18
+    # the edge preset now follows its location (Dallas, 36 months)
+    assert E.run_model(E.PRESETS["10 MW edge AI hall"])["inputs"]["months_to_power"] == 36
 
 
 def test_wait_warnings():

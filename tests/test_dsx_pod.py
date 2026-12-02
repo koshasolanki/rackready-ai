@@ -100,7 +100,9 @@ def test_sst_and_override_and_ac_feed():
 
 
 def test_it_line_integration_required_and_overrides():
-    r = _run()
+    d = _run()["design"]["dsx"]                       # default: labelled assumptions, results right away
+    assert d["it"]["assumed"] and d["it"]["complete"] and d["schedule"]["lead_assumed"]
+    r = _run(dsx_assume_defaults=False)
     x = r["design"]["dsx"]
     assert x["status"] == "Incomplete" and not x["it"]["complete"]
     assert r["design"]["it_hw"] == 441 * E.PL.PLATFORMS[DX.DEFAULT_PLATFORM]["it_per_rack"]
@@ -131,7 +133,7 @@ def test_ten_checks_pass_fail_enter():
     assert [c["#"] for c in ck] == list(range(1, 11))
     assert {c["When"] for c in ck} <= {"Must be right now", "Can add later"}
     by = {c["#"]: c for c in ck}
-    assert by[2]["Result"] == "Enter" and by[5]["Result"] == "Enter"
+    assert by[2]["Result"] == "Site requirement" and by[5]["Result"] == "Site requirement"
     r2 = _run(dsx_soil_kpa=10.0, dsx_design_drybulb_c=40.0, dsx_approach_k=8.0, dsx_yard_m2=1e6,
               dsx_crane_t=500, dsx_route_t=40)
     by = {c["#"]: c for c in r2["design"]["dsx"]["checks"]}
@@ -162,7 +164,8 @@ def test_no_company_names_in_dsx_outputs(kw):
 
 # Totals with DSX off, pinned after stacking on PR #2 (benchmark update: diesel $5.47, 13% size factor below 20 MW)
 # Dec 2, 2026: default contingency 15% (was 8%: 2367916484.34 / 215066978.66)
-PINNED = {"100 MW AI campus": 2504234546.38, "10 MW edge AI hall": 227536173.91}
+# Dec 2, 2026: Vera Rubin NVL72 default in every preset (GB300/H200 were 2504234546.38 / 227536173.91)
+PINNED = {"100 MW AI campus": 2806822469.4, "10 MW edge AI hall": 279766935.66}
 
 
 @pytest.mark.parametrize("name", list(PINNED))

@@ -18,11 +18,11 @@ ALL_PLATFORMS = list(PL.PLATFORMS)
 
 
 def gf(**kw):
-    return E.run_model({"project_type": E.GREENFIELD, **kw})
+    return E.run_model({"project_type": E.GREENFIELD, "platform": "GB300 NVL72", **kw})   # GB300 worked example
 
 
 def fit(**kw):
-    return E.run_model({"project_type": E.FITOUT, "size_by": "Racks", "racks": 200, **kw})
+    return E.run_model({"project_type": E.FITOUT, "size_by": "Racks", "racks": 200, "platform": "GB300 NVL72", **kw})
 
 
 # ----------------------------------------------------------------- internal consistency (physics)

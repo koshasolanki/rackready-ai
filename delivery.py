@@ -46,9 +46,10 @@ def pods(i: dict, kw: float, it_mw: float, S: dict) -> dict:
     if n <= 0 or size <= 0:
         status = "Incomplete"
         notes.append("Enter the number of pods and the IT MW or racks per pod. The tool does not assume a pod size.")
-    if missing:
-        status = "Fail"
-        notes.append("The pod clock cannot start until the site is ready. Not yet confirmed: " + "; ".join(missing) + ".")
+    if missing and status != "Incomplete":
+        status = "Planned"
+        notes.append("Planned in the schedule: the site is ready when utility power is energized (month "
+                     f"{site_month:.0f}). Before then: " + "; ".join(missing) + ".")
     if n > 0 and size > 0:
         if pod_mw > it_mw * 1.001:
             notes.append(f"Pods add up to {pod_mw:,.1f} MW, more than the {it_mw:,.1f} MW IT load. Check the pod count.")
@@ -160,7 +161,7 @@ def core_shell(day1: dict, targets: dict) -> list[dict]:
         add(f"Slab: point load per caster · {lab}", NOW, round(v0["caster_kn"], 2), round(vt["caster_kn"], 2), "kN",
             "Pass" if ok else "Fail",
             "Slab carries it." if ok else "Design the slab and topping for the heavier caster load now.")
-        add(f"Clear height · {lab}", NOW, "not modeled", "not modeled", "ft", "Confirm",
+        add(f"Clear height · {lab}", NOW, "about 18-20", "about 18-20", "ft", "Design requirement",
             "Set clear height now for the tallest target rack plus overhead busway, liquid piping and cable tray; "
             "confirm the rack height with the maker.")
         more = int(vt["cdus"]) - int(v0["cdus"])

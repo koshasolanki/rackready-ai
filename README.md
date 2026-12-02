@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/koshasolanki/rackready-ai/actions/workflows/tests.yml/badge.svg)](https://github.com/koshasolanki/rackready-ai/actions/workflows/tests.yml)
 
-**Design, price and schedule an AI data center in seconds, from today's 135 kW GB300 racks to tomorrow's 600 kW.**
+**Design, price and schedule an AI data center in seconds, from today's 227 kW Vera Rubin racks to tomorrow's 600 kW Kyber racks.**
 
 Built by a data center construction cost professional to solve a problem they face at work.
 
@@ -60,18 +60,16 @@ export NEBIUS_API_KEY="your-key-here"
 
 streamlit run app.py
 ```
-The app opens at http://localhost:8501. You can also paste a key into **🤖 AI narrative settings** in the sidebar.
+The app opens at http://localhost:8501. The key is server-side only: the app has no key, URL or model fields.
 Get a key from Nebius Token Factory: **API keys → Create API key**.
 
-The key is looked up in this order: env `NEBIUS_API_KEY`, then `st.secrets["NEBIUS_API_KEY"]`, then the sidebar field.
+The key is looked up in this order: env `NEBIUS_API_KEY`, then `st.secrets["NEBIUS_API_KEY"]`.
 Never commit `.streamlit/secrets.toml`; it is in `.gitignore`.
 
 **Switch endpoint or model**
-- **Sidebar → 🤖 AI narrative settings**: with your own pasted key, edit *Base URL* and pick a model, or choose
-  *Custom...* and type any model id. When the key comes from the environment or `st.secrets` (the owner's key on a
-  public deployment), the endpoint is fixed to `NEBIUS_BASE_URL` (or the default) and the model to the suggested
-  list, so a visitor can never redirect the owner's key to another server.
-- Or set env vars before launching:
+- Visitors cannot change the endpoint, model or key: there are no such fields in the public app. The endpoint is
+  `NEBIUS_BASE_URL` (or the default) and the model `NEBIUS_MODEL` (or the default), limited to the suggested list.
+- Set env vars before launching:
   ```bash
   export NEBIUS_BASE_URL="https://api.tokenfactory.nebius.com/v1/"
   export NEBIUS_MODEL="nvidia/Nemotron-3-Ultra-550b-a55b"

@@ -127,7 +127,9 @@ def test_rate_caveats_shown_unless_user_enters_rate():
     assert not any("3-year GB200" in x for x in E.run_model({"platform": "GB200 NVL72", "gpu_price": 5.0})["warnings"])
     assert "ESTIMATE" in " ".join(E.run_model({"platform": "Vera Rubin NVL72"})["warnings"])
     assert not any("rental rate" in x.lower() for x in E.run_model({"platform": "H200 HGX"})["warnings"])  # sourced
-    assert E.run_model({})["warnings"] == []          # default GB300 first screen unchanged
+    w0 = E.run_model({})["warnings"]                  # default Vera Rubin: only the labelled rate estimate
+    assert len(w0) == 1 and "ESTIMATE" in w0[0] and "Vera Rubin" in w0[0]
+    assert E.run_model({"platform": "GB300 NVL72"})["warnings"] == []
 
 
 # ------------------------------------------------------------------ one GPU rate basis, contingency 15% (Dec 2, 2026)

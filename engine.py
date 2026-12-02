@@ -31,7 +31,7 @@ import guide as G
 import platforms as PL
 from design import AIR, COOLING_TYPES, D2C, D2C_AUTO_KW, HYBRID, effective_cooling
 
-D2C_NOTE = "D2C auto-selected above 45 kW/rack"
+D2C_NOTE = "Direct-to-chip liquid cooling picked automatically above 45 kW/rack"
 DISCLAIMER = "Early budget estimate (±30–50%), not a bid."
 ESTIMATE_NOTE = ("Early budget estimate (±30–50%), not a bid: built from per-MW benchmarks and design quantities before any "
                  "drawings exist, so the final cost can land well above or below it.")
@@ -230,7 +230,7 @@ DEFAULT_INPUTS = {
     "pod_days": DV.POD_DAYS_DEFAULT, "pod_capex": None,
     "ready_power": False, "ready_water": False, "ready_cooling": False, "ready_network": False, "ready_pads": False,
     # NVIDIA DSX POD (used only when delivery_method is DX.DSX; None = not entered)
-    "dsx_pods": 0, "dsx_racks_per_pod": DX.RACKS_PER_POD, "dsx_mw_per_pod": None,
+    "dsx_pods": 0, "dsx_racks_per_pod": DX.RACKS_PER_POD, "dsx_mw_per_pod": None, "dsx_assume_defaults": True,
     "dsx_price_per_pod": None, "dsx_price_per_mw": None, "dsx_integration_per_pod": None, "dsx_lead_weeks": None,
     "dsx_feed": DX.FEED_DC, "dsx_conversion": DX.CONV_RPC, "dsx_conv_lead_weeks": None, "dsx_heat": DX.HEAT_DRY,
     "dsx_freight_miles": DX.FREIGHT_MILES, "dsx_freight_per_mile": DX.FREIGHT_PER_MILE,
@@ -247,19 +247,19 @@ DEFAULT_INPUTS = {
 PRESETS = {
     "100 MW AI campus": {
         "project_type": GREENFIELD, "project_name": "AI campus - 100 MW", "size_by": "IT MW", "it_mw": 100.0,
-        "platform": "GB300 NVL72", "region": "US - Northern Virginia", "resilience": "N+1",
+        "platform": "Vera Rubin NVL72", "region": "US - Northern Virginia", "resilience": "N+1",
         "horizon": "10 years"},
     "10 MW edge AI hall": {
         "project_type": GREENFIELD, "project_name": "Edge AI hall - 10 MW", "size_by": "IT MW", "it_mw": 10.0,
-        "platform": "H200 HGX", "region": "US - Dallas / Texas", "resilience": "N+1", "horizon": "5 years",
-        "cooling": HYBRID, "months_to_power": 18, "design_months": 6},
-    "Existing-hall fit-out (200 racks, 15 kW -> GB300)": {
+        "platform": "Vera Rubin NVL72", "region": "US - Dallas / Texas", "resilience": "N+1", "horizon": "5 years",
+        "design_months": 6},   # utility wait follows the location (Dallas 36 months)
+    "Existing-hall fit-out (200 racks, 15 kW -> Vera Rubin)": {
         "project_type": FITOUT, "project_name": "Existing hall - 200 racks", "size_by": "Racks", "racks": 200,
-        "platform": "GB300 NVL72", "region": "US - Northern Virginia", "resilience": "N+1",
+        "platform": "Vera Rubin NVL72", "region": "US - Northern Virginia", "resilience": "N+1",
         "horizon": "5 years", "current_kw": 15.0, "current_cooling": AIR},
     "1 GW AI campus (phased)": {
         "project_type": GREENFIELD, "project_name": "AI campus - 1 GW", "size_by": "IT MW", "it_mw": 1000.0,
-        "platform": "GB300 NVL72", "region": "US - Northern Virginia", "resilience": "N+1",
+        "platform": "Vera Rubin NVL72", "region": "US - Northern Virginia", "resilience": "N+1",
         "horizon": "10 years"},
 }
 DEFAULT_PRESET = next(iter(PRESETS))
@@ -471,7 +471,8 @@ def run_greenfield(i: dict) -> dict:
     it_hw = racks * p["it_per_rack"]
     dsx = None
     if sz:
-        dit = DX.it_hardware(i, p, sz)
+        shell = next((-r["Amount"] for r in c["dsx_rows"] if r["Component"].startswith("building shell")), 0.0)
+        dit = DX.it_hardware(i, p, sz, shell * c["region_factor"] / max(sz["pods"], 1))
         it_hw = dit["total"]
         dsch = DX.schedule(i, sch, sz)
         sch["phases"] += dsch["phases"]
@@ -901,7 +902,7 @@ def _warnings(res):
         pa, pod = res["design"]["power_arch"], res["design"]["pods"]
         if pa["warning"]:
             w.append(pa["warning"])
-        if pod["active"] and pod["status"] != "Pass":
+        if pod["active"] and pod["status"] in ("Incomplete", "Fail"):
             w.append("Pods: " + pod["notes"][0])
         if res["design"]["design"]["v"]["service_mva"] > 300:
             w.append("Utility service above 300 MVA usually needs a dedicated transmission-level substation and "

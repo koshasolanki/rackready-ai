@@ -177,7 +177,7 @@ def test_order_by_reverse_schedule(res):
 
 
 def test_fitout_skips_site_work_and_factors_move_dates():
-    f = E.run_model(E.PRESETS["Existing-hall fit-out (200 racks, 15 kW -> GB300)"])["cx"]["schedule"]
+    f = E.run_model(E.PRESETS["Existing-hall fit-out (200 racks, 15 kW -> Vera Rubin)"])["cx"]["schedule"]
     assert not any(p["phase"].startswith("Site") for p in f["phases"])
     base = CX.schedule(it_mw=100, greenfield=True, design_months=9, build_months=None, months_to_power=None,
                        onsite_hv=False, d2c=True)
@@ -226,7 +226,7 @@ def test_commissioning_content(res):
     for f in CX.FEEDS:
         assert all(f[k] for k in ("scope", "spec", "test", "failure", "prevention"))
     lb = res["cx"]["load_banks"]
-    assert lb["halls"] == 4 and lb["liquid_mw"] == pytest.approx(25 * 0.9)
+    assert lb["halls"] == 4 and lb["liquid_mw"] == pytest.approx(25 * 0.95)   # Vera Rubin default: 95% liquid
     assert any("2-hour full-load test" in n for n in lb["notes"])
     assert [g for g, _n, _c in CX.STAGE_GATES] == [f"G{n}" for n in range(8)]
     spec = " ".join(" ".join(r) for r in CX.SPEC_REFERENCE)

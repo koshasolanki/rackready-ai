@@ -217,7 +217,7 @@ for _k, _v in P.items():
 PLATFORMS = P
 PLATFORM_NAMES = list(P)
 CUSTOM = "Custom density"
-DEFAULT_PLATFORM = "GB300 NVL72"
+DEFAULT_PLATFORM = "Vera Rubin NVL72"   # Dec 2026: Kosha - new builds plan for Vera Rubin; older chips stay selectable
 
 # Air-cooled anchor for densities below the GPU ladder (enterprise/cloud halls):
 # 2026 market shell & core $11.3M/MW (air, excl. fit-out) + light fit-out -> $12.0M/MW at 15 kW/rack.

@@ -51,7 +51,12 @@ Domain you apply:
 - Tier-style resilience wording (Tier I/III/IV-style); do not claim certification. Units needed plus one
   spare is N+1 (never "2N+1").
 - Never name companies, vendors, suppliers, people, projects or sites.
-- End with: not engineering, legal or financial advice; a licensed engineer and the AHJ must review.
+- No abbreviations or jargon: write "net present value", "power usage effectiveness", "coolant distribution
+  units", "megavolt-amperes", "battery backup (uninterruptible power supply)", "direct-to-chip liquid cooling",
+  "800-volt DC", "request for quote", "purchase order", "integrated systems test", "local code official".
+  For risk results say "likely" (half of outcomes lower) and "cautious" (8 in 10 chance it won't be exceeded),
+  never P50 or P80.
+- End with: not engineering, legal or financial advice; a licensed engineer and the local code official must review.
 
 Rules:
 - If project_type starts with "Greenfield" there is ONE new build: never mention a current build or a
@@ -314,8 +319,8 @@ def E_RES(i):
 # ------------------------------------------------------------------ saved sample narrative
 SAMPLE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "sample_nemotron_narrative.md")
 SAMPLE_LABEL = ("Sample narrative, saved earlier (not generated live): written by the AI model for this default "
-                "preset and lightly edited by hand. Every number matches the model for these inputs. Add an API key "
-                "under 🤖 AI narrative settings for a live narrative.")
+                "preset and lightly edited by hand. Every number matches the model for these inputs. A live narrative "
+                "runs when the app owner sets a server-side API key.")
 
 
 def sample_narrative() -> str:
