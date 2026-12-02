@@ -207,7 +207,7 @@ def derive(basics: dict, preset: dict | None = None) -> dict:
                      "announced; estimate); probability 70% (assumption)."))
 
     # ---------------------------------------------------------------- financial
-    vals.update({"gpu_price": None, "utilization": 0.80, "price_change": -0.08, "years": 10, "overhead_pct": 0.15,
+    vals.update({"gpu_price": None, "utilization": 0.80, "price_change": -0.08, "years": 10, "overhead_pct": E.OVERHEAD_PCT,
                  "contingency": E.CONTINGENCY_DEFAULT, "owner_pct": 0.0, "escalation": 0.06, "power_cost": None,
                  "land_per_acre": None, "include_it": True})
     est = "ESTIMATE" in (p.get("rate_note") or "")
@@ -216,8 +216,12 @@ def derive(basics: dict, preset: dict | None = None) -> dict:
     rows.append(_row("Money", "Contingency", f"{E.CONTINGENCY_DEFAULT:.0%}", ASSUMPTION, E.CONTINGENCY_NOTE))
     rows.append(_row("Money", "Escalation", "6% per year", SOURCED,
                      "Low end of the 2026 cost index (North America +13% in 2026, global 6%)."))
-    rows.append(_row("Money", "Utilization, overhead, price change, period", "80%; 15% of revenue; -8%/yr; 10 years",
-                     ASSUMPTION, "Planning assumptions; change them in the overrides."))
+    rows.append(_row("Money", "Operating costs and overhead", f"Epoch AI per MW of IT; {E.OVERHEAD_PCT:.1%} of revenue",
+                     SOURCED, f"{E.EPOCH_URL} (14 May 2026); CoreWeave 2025 results (sales, general and administrative "
+                     "over revenue)."))
+    rows.append(_row("Money", "Returns basis", "Every GPU under a 3-year contract at the published price", SOURCED,
+                     "Payback and value over 10 years (share of hours sold, later prices, refresh, discount rate) are "
+                     "under research and not shown."))
     return {"values": vals, "rows": rows, "locks": locks, "kw": kw, "racks": racks, "it_mw": it_mw}
 
 

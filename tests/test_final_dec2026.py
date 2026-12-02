@@ -179,3 +179,14 @@ def test_unsourced_lines_not_counted():
     names = [a for a, _b in R.in_development(r)["research"]]
     for k in ("Owner costs", "Insurance", "Critical spares", "Payback and value over 10 years"):
         assert any(n.startswith(k) for n in names), k
+
+
+def test_app_first_screen_matches_the_model_exactly():
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(os.path.join(ROOT, "app.py"), default_timeout=120).run()
+    assert not at.exception
+    vals = {m.label: m.value.replace("\\$", "$") for m in at.main.metric}
+    h = R.headline(_run())
+    assert vals["Total cost to build"] == R.money(h["total"])
+    assert vals["Earned back in a 3-year contract"] == f"{h['contract']['recovered_3yr']:.0%} of the cost"
+    assert any(f"${h['contract']['rate_3yr']:.2f} per GPU-hour" in s.value for s in at.success)
