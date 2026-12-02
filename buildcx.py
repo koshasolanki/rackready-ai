@@ -52,7 +52,10 @@ LEAD_TIMES = [
 ]
 TURBINE_NOTE = ("Gas turbines for on-site or bridging power: aeroderivative units about 40 months; heavy-duty "
                 "frame units largely sold out to about 2030, with some slots quoted for 2031-2032 (public 2026 "
-                "reporting). Reciprocating gas engines are typically quoted for 2028-2029 delivery.")
+                "reporting). Heavy-frame turbine waitlist 278 weeks (about early 2032) and high-voltage circuit "
+                "breakers 137 weeks (power-sector research, 30 Oct 2026, https://www.woodmac.com/blogs/the-edge/"
+                "speed-to-power-solutions-us-data-centres-challenges/). Reciprocating gas engines are typically "
+                "quoted for 2028-2029 delivery.")
 
 # Reverse-schedule components (weeks), mid-points of the usual public procurement ranges
 PROCUREMENT = {"spec_rfq": 6, "bids": 6, "po": 3, "submittal_prep": 5, "submittal_review": 8, "staging": 1.5,
@@ -646,7 +649,7 @@ SPEC_REFERENCE = [
     ("Battery energy storage", "Fire and separation requirements; large-scale fire test data", "NFPA 855, UL 9540 / 9540A"),
     ("Battery temperature", "About 25 C; lead-acid life roughly halves for each 8-10 C above that", "IEEE 1188 / IEEE 450 practice"),
     ("MV switchgear", "Arc-resistant Type 2B where specified; acceptance tests", "IEEE C37.20.7, NETA ATS"),
-    ("Arc flash", "Incident-energy study and labels", "IEEE 1584-2018, NFPA 70E"),
+    ("Arc flash", "Incident-energy study and labels (AC by IEEE 1584; DC per NFPA 70E)", "IEEE 1584-2018, NFPA 70E-2027"),
     ("Insulation resistance", "For example 1,000 VDC on 600 V-class, 2,500 VDC on 5-15 kV-class; minimums per table",
      "NETA ATS"),
     ("Harmonics", "Voltage and current distortion limits at the point of common coupling", "IEEE 519"),
