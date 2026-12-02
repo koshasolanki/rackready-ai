@@ -53,7 +53,10 @@ def test_current_names_and_figures():
     assert "Vera Rubin NVL72" in E.HORIZON_TEXT["5 years"]
     for p in ROOT.glob("*.py"):
         t = p.read_text()
-        assert "62-110" not in t and "2H 2027" not in t, p.name
+        assert "62-110" not in t, p.name
+        for line in t.splitlines():  # NVIDIA's announced timing may be shown, but only next to the reported slip
+            if "2H 2027" in line:
+                assert "2028" in line, (p.name, line)
 
 
 def test_bottleneck_names_transformers_at_162_weeks():

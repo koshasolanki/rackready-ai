@@ -466,7 +466,7 @@ sourced wait; Tier Standard edition year; IPC 2027 release date; NFPA 72 2025 (s
 |---|---|---|---|
 | Monte Carlo contingency | Pricing spread applied to all ticked non-IT lines, including the planning contingency line | Planning contingency removed from the simulated base; spread and delay cost replace it | Method fix (no double count). Deterministic totals are unchanged |
 | 5-year rack text | "about 230 kW" | Vera Rubin NVL72 class (earlier NVL144), 227 kW/rack, shipping | NVIDIA naming change, GTC Mar 2026; fact check of Dec 1, 2026 above |
-| Kyber / Rubin Ultra timing | "2H 2027" in some texts | Announced; analyst report (Jul 2026) says 2028; NVIDIA says the roadmap is intact | CNBC, Jul 6, 2026, citing an analyst report. NVIDIA blog, Mar 16, 2026: Kyber NVL144 name, NVL576 = eight racks. GPU count still taken as 576 dies, labelled |
+| Kyber / Rubin Ultra timing | "2H 2027" alone in some texts | NVIDIA's announced 2H 2027 always shown next to the reported 2028 slip; NVIDIA says the roadmap is intact | CNBC, Jul 6, 2026, citing an analyst report. NVIDIA blog, Mar 16, 2026: Kyber NVL144 name, NVL576 = eight racks. GPU count still taken as 576 dies, labelled |
 | Large generators lead time | "62-110 weeks" in narrative/source text | 50-110 weeks (matches the long-lead table) | Fact check of Dec 1, 2026 |
 | Large power transformers | 162 weeks (already) | Basis text cites the Oct 30, 2026 industry note | Industry note "Speed to power", Oct 30, 2026 (full citation in sources_named.py) |
 | Dry / adiabatic coolers | Shared chiller range, no note | Same range, labelled as an assumption (no separate public survey) | Assumption, labelled |

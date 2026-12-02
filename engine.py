@@ -57,7 +57,7 @@ HORIZONS = {
 HORIZON_TEXT = {
     "Today only": "No future-proofing: design only for the day-one platform.",
     "5 years": "Vera Rubin NVL72 class (earlier called NVL144), up to 227 kW/rack (shipping).",
-    "10 years": "Kyber NVL144 rack with Vera Rubin Ultra, about 600 kW/rack with 800 VDC (announced; an analyst report in Jul 2026 says 2028; estimate).",
+    "10 years": "Kyber NVL144 rack with Vera Rubin Ultra, about 600 kW/rack with 800 VDC (announced for 2H 2027; an analyst report in Jul 2026 says 2028; estimate).",
     "15 years": "1 MW-class racks (NVIDIA 800 VDC roadmap); speculative.",
 }
 HORIZON_ARRIVAL = {"5 years": 3, "10 years": 5, "15 years": 8}   # year the target racks go in
