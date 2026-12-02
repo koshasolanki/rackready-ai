@@ -275,6 +275,8 @@ def tab_ops(res):
             _mk(f"Revenue year 1 **{R.money(x['revenue'])}** = {x['gpus']:,} GPUs x ${x['gpu_price']:.2f}/GPU-hr x "
                         f"{i['utilization']:.0%} x 8,760 h · Net year 1 **{R.money(x['revenue'] - x['opex'])}** · "
                         f"NPV **{R.money(x['npv'])}** · payback **{R.yrs(x['payback'])}**")
+            if x.get("npv_basis"):
+                _cp(x["npv_basis"])
     fig = go.Figure()
     for (name, x), colr in zip(cases.items(), (GREEN, GREY)):
         fig.add_trace(go.Scatter(y=pd.Series(x["cash_flows"]).cumsum() / M, name=name, line_color=colr))

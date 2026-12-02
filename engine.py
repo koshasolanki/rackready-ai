@@ -331,6 +331,12 @@ def _plan(i, p, it_mw, racks, dz, gf=True, needs_new_service=True, horizon_activ
     return cx["schedule"], cx
 
 
+def _planned_energization(sch: dict) -> float:
+    """Month field work alone would allow energization (start of the 'Waiting' bar, else the energization month)."""
+    w = [ph["start"] for ph in sch["phases"] if ph.get("kind") == "wait"]
+    return w[0] if w else sch["energization"]
+
+
 def _esc(i, months):
     return (1 + float(i.get("escalation") or 0)) ** (months / 12) - 1
 
@@ -428,6 +434,19 @@ def run_greenfield(i: dict) -> dict:
     sch, cx = _plan(i, p, it_mw, racks, dz, gf=True,
                     horizon_active=bool((i.get("future_kw") or HORIZONS.get(h) or 0) > p["kw"]))
     esc = (c["facility"] + c["owner"]) * _esc(i, sch["mid_point_months"])
+    # The estimate escalates to the PLANNED construction mid-point (NTP + build / 2) and assumes the works are built
+    # early and wait for utility power. If instead construction is started later so it finishes at the power date,
+    # the mid-point moves by the wait and escalation is higher; shown, not added to the total (owner's choice).
+    wait = max(sch["energization"] - _planned_energization(sch), 0.0)
+    esc_late = (c["facility"] + c["owner"]) * _esc(i, sch["mid_point_months"] + wait) - esc
+    sch["escalation_if_back_scheduled"] = esc_late
+    sch["wait_months"] = wait
+    for ph in sch["phases"]:
+        if ph.get("kind") == "wait" and esc_late > 0:
+            ph["note"] = (ph.get("note", "") + f". If construction starts later so it finishes at the power date, the "
+                          f"spend mid-point moves {wait:,.0f} months and escalation adds about {_money(esc_late)} (not in "
+                          "the total, which escalates to the planned mid-point); building early instead carries idle "
+                          "capital for those months.")
     construction = c["facility"] + c["owner"] + esc + c["land"] + c["interconnect"]
     # IT and economics
     gpus = racks * p["gpus"]
@@ -449,6 +468,7 @@ def run_greenfield(i: dict) -> dict:
     it_total = _it_total(i, cl, it_hw, fabric)
     cf, itf = float(i.get("capex_factor") or 1.0), float(i.get("it_factor") or 1.0)
     eco = _economics(i, it_mw, dz, cl["non_it_total"] * cf, c["facility"] * cf, gpus, _gpu_price(i, p), it_total * itf)
+    eco.update(npv_from_today(eco, sch["mid_point_months"], sch["sc"]))
     fut = future_paths(i, p, it_mw, cooling, dz, mode="greenfield", day1_cost=c, eco=eco)
     d = {"platform": p, "kw": kw, "racks": racks, "it_mw": it_mw, "cooling": cooling, "cooling_auto": auto,
          "design": dz, "cost": c, "lines": lines, "escalation": esc, "capex": capex, "cost_lines": cl,
@@ -515,6 +535,25 @@ def _economics(i, it_mw, dz, capex, facility, gpus, price, it_total):
     return {"opex_items": opex_items, "opex": opex, "power_cost": pc, "gpu_price": price, "revenue": rev1,
             "revenues": revs, "it_total": it_total, "total_invest": invest, "net_year1": rev1 - opex,
             "cash_flows": flows, "npv": _npv(OPEX["discount_rate"], flows), "payback": _payback(flows)}
+
+
+def npv_from_today(eco: dict, mid_months: float, rfi_months: float) -> dict:
+    """The ROI cash flows start at ready for IT (year 0 = the month the facility is ready, year 1 = first year of
+    revenue), so NPV and payback are measured FROM READY FOR IT, pre-tax and unlevered. This adds the same project
+    valued from today: non-IT construction spend at the construction mid-point, IT hardware at ready for IT and the
+    operating years shifted by the months to ready for IT, all at the same discount rate."""
+    r = OPEX["discount_rate"]
+    flows = eco["cash_flows"]
+    it = eco["it_total"]
+    non_it = eco["total_invest"] - it
+    yr = max(float(rfi_months or 0), 0.0) / 12
+    ym = min(max(float(mid_months or 0), 0.0) / 12, yr)
+    npv0 = (-non_it / (1 + r) ** ym - it / (1 + r) ** yr
+            + sum(cf / (1 + r) ** (t + yr) for t, cf in enumerate(flows) if t > 0))
+    return {"npv_today": npv0, "rfi_months": float(rfi_months or 0),
+            "npv_basis": (f"NPV and payback count from ready for IT (month {float(rfi_months or 0):,.0f}), pre-tax and "
+                          f"unlevered at {r:.0%}; valued from today (construction spend at its mid-point, revenue from "
+                          f"ready for IT) the NPV is {_money(npv0)}.")}
 
 
 # =============================================================================== FUTURE PATHS
@@ -1088,6 +1127,8 @@ def summary_for_llm(res: dict) -> dict:
         "notice_to_proceed_month": round(S["ntp"], 1), "build_months": round(S["build_months"], 1),
         "energization_start_month": round(S["energization"], 1), "commissioning_start_month": round(S["cx_start"], 1),
         "substantial_completion_month": round(S["sc"], 1), "critical_path": S["critical_path"],
+        "months_waiting_for_power_or_equipment": round(S.get("wait_months", 0.0), 1),
+        "extra_escalation_if_construction_back_scheduled_usd": round(S.get("escalation_if_back_scheduled", 0.0)),
         "ready_for_it": S["range_text"], "ready_for_it_months_low": round(S["sc_low"], 1),
         "ready_for_it_months_high": round(S["sc_high"], 1),
         "delivery_phases": S["phased"]["count"],
@@ -1133,6 +1174,7 @@ def summary_for_llm(res: dict) -> dict:
                 "it_hardware_usd": round(d["it_total"]),
                 "opex_usd_per_year": round(d["opex"]), "revenue_year1_usd": round(d["revenue"]),
                 "gpu_price_per_hr": d["gpu_price"], "npv_usd": round(d["npv"]),
+                "npv_usd_discounted_to_today": round(d["npv_today"]), "npv_and_payback_basis": d["npv_basis"],
                 "payback_years": None if d["payback"] is None else round(d["payback"], 1),
                 "schedule_months": {k: round(v, 1) for k, v in d["schedule"]["drivers"].items()},
                 "critical_path": d["schedule"]["critical_path"], "future_ready": fp,

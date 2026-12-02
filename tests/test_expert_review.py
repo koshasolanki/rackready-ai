@@ -54,3 +54,33 @@ def test_months_to_power_zero_warns():
     assert "below 18 is optimistic" in w
 
 
+# ------------------------------------------------------------------ finance: NPV basis
+def test_npv_today_below_npv_at_ready_for_it():
+    d = E.run_model({})["design"]
+    assert d["npv_today"] < d["npv"]
+    assert d["rfi_months"] == pytest.approx(E.run_model({})["cx"]["schedule"]["sc"])
+    assert "from ready for IT" in d["npv_basis"] and "pre-tax" in d["npv_basis"]
+    p = E.summary_for_llm(E.run_model({}))
+    assert p["npv_usd_discounted_to_today"] == round(d["npv_today"])
+
+
+def test_npv_today_equals_npv_when_ready_at_month_zero():
+    eco = {"cash_flows": [-100.0, 30.0, 30.0, 30.0, 30.0], "it_total": 40.0, "total_invest": 100.0}
+    assert E.npv_from_today(eco, 0, 0)["npv_today"] == pytest.approx(E._npv(E.OPEX["discount_rate"], eco["cash_flows"]))
+
+
+# ------------------------------------------------------------------ cost: escalation vs the power wait
+def test_escalation_if_back_scheduled_shown_not_added():
+    r = E.run_model({})
+    S = r["cx"]["schedule"]
+    assert S["wait_months"] > 0 and S["escalation_if_back_scheduled"] > 0
+    assert any("escalation adds about" in ph["note"] for ph in S["phases"] if ph["kind"] == "wait")
+    # the total is unchanged by the note
+    assert r["design"]["escalation"] == pytest.approx((r["design"]["cost"]["facility"] + r["design"]["cost"]["owner"])
+                                                       * E._esc(r["inputs"], S["mid_point_months"]))
+
+
+def test_no_back_schedule_note_without_wait():
+    S = E.run_model({"it_mw": 5.0, "months_to_power": 6})["cx"]["schedule"]
+    if S["wait_months"] == 0:
+        assert S["escalation_if_back_scheduled"] == 0

@@ -62,6 +62,8 @@ Rules:
   provisions now, full future build) and why the engine's lowest present cost wins; list the key provisions.
   The horizon is the planning window; target_year counts years after ready for IT (say "a 600 kW/rack target
   installed in year 5 after ready for IT", never "by year 10").
+- NPV and payback count from ready for IT, pre-tax and unlevered; when you quote NPV also give
+  npv_usd_discounted_to_today and say which is which (see npv_and_payback_basis).
 - Use design_calculations to state the key engineering quantities (MVA, generators, UPS, tons, CDUs, flow,
   floor loading, PUE, water).
 - Mention any benchmark check outside its range and every warning, and the top active risks from
@@ -247,7 +249,8 @@ def fallback_narrative(res: dict) -> str:
                    f"{R.money(up['path_b_total'])} including {up['downtime_months']} months of downtime.")
     if h["excluded"]:
         out.append("Not in the total: " + ", ".join(h["excluded"]) + ".")
-    out.append(f"Ready for IT {h['rfs_text']}. Payback including IT: {pay}.")
+    out.append(f"Ready for IT {h['rfs_text']}. Payback including IT: {pay}." +
+               (f" {x['npv_basis']}" if gf and x.get("npv_basis") else ""))
     out.append(f"**Verdict: {rec['headline']}.** {rec['detail']}")
 
     out.append("## Assumptions commentary")
