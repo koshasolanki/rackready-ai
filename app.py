@@ -32,7 +32,8 @@ import report as R
 import ui_views as V
 from design import COOLING_TYPES, D2C, D2C_AUTO_KW, HYBRID
 from llm import (DEFAULT_BASE_URL, DEFAULT_MODEL, SAMPLE_LABEL, SUGGESTED_MODELS, LLMError,
-                 fallback_narrative, resolve_api_key, sample_matches, sample_narrative, stream_narrative)
+                 fallback_narrative, owner_endpoint, resolve_api_key, safe_endpoint, sample_matches,
+                 sample_narrative, stream_narrative)
 from ui_common import esc_md
 
 st.set_page_config(page_title="RackReady AI", page_icon="⚡", layout="wide")
@@ -404,22 +405,27 @@ with st.sidebar:
     with st.expander("🤖 AI narrative settings", expanded=False):
         use_ai = st.toggle("Use Nemotron narrative", value=True,
                            help="NVIDIA Nemotron on Nebius Token Factory writes the narrative; numbers come from the model.")
-        base_url = st.text_input("Base URL", os.environ.get("NEBIUS_BASE_URL", DEFAULT_BASE_URL),
-                                 help="OpenAI-compatible endpoint.")
-        model_choice = st.selectbox("Model", SUGGESTED_MODELS + ["Custom..."],
-                                    0 if os.environ.get("NEBIUS_MODEL") is None else len(SUGGESTED_MODELS),
-                                    help="Nemotron model id.")
-        model = (st.text_input("Custom model id", os.environ.get("NEBIUS_MODEL", DEFAULT_MODEL), help="Model id.")
-                 if model_choice == "Custom..." else model_choice)
         secrets = get_secrets()
         env_or_secret = resolve_api_key(None, secrets)
         sidebar_key = ""
         if env_or_secret:
-            st.success("API key loaded from environment / secrets.")
+            # The owner's key only ever goes to the owner's endpoint and an allowed model (see llm.safe_endpoint).
+            base_url, owner_model = owner_endpoint()
+            model = st.selectbox("Model", list(dict.fromkeys([owner_model] + SUGGESTED_MODELS)), 0,
+                                 help="Nemotron model id.")
+            st.success("API key loaded from environment / secrets. The endpoint is fixed by the app owner.")
         else:
+            base_url = st.text_input("Base URL", os.environ.get("NEBIUS_BASE_URL", DEFAULT_BASE_URL),
+                                     help="OpenAI-compatible endpoint (used only with the key you paste below).")
+            model_choice = st.selectbox("Model", SUGGESTED_MODELS + ["Custom..."],
+                                        0 if os.environ.get("NEBIUS_MODEL") is None else len(SUGGESTED_MODELS),
+                                        help="Nemotron model id.")
+            model = (st.text_input("Custom model id", os.environ.get("NEBIUS_MODEL", DEFAULT_MODEL), help="Model id.")
+                     if model_choice == "Custom..." else model_choice)
             sidebar_key = st.text_input("NEBIUS_API_KEY", type="password",
                                         help="Or set env NEBIUS_API_KEY / .streamlit/secrets.toml")
         api_key = resolve_api_key(sidebar_key, secrets)
+        base_url, model = safe_endpoint(bool(env_or_secret), base_url, model)
         regen = st.button("↻ Regenerate narrative", width="stretch", help="Ask the model again.")
 
 # ----------------------------------------------------------------- engine

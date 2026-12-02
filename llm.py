@@ -102,6 +102,27 @@ def resolve_api_key(sidebar_key: str | None = None, secrets=None) -> str | None:
     return None
 
 
+def owner_endpoint() -> tuple[str, str]:
+    """Base URL and model fixed by the app owner (env vars or the defaults), never by a visitor."""
+    return (os.environ.get("NEBIUS_BASE_URL") or DEFAULT_BASE_URL,
+            os.environ.get("NEBIUS_MODEL") or DEFAULT_MODEL)
+
+
+def safe_endpoint(key_is_owners: bool, base_url: str | None, model: str | None) -> tuple[str, str]:
+    """Where the narrative request may go.
+
+    When the API key belongs to the app owner (env var or st.secrets), the request goes only to the owner's endpoint
+    and to an allowed model: otherwise any visitor of the public app could type their own Base URL and receive the
+    owner's key in the Authorization header, or run up the owner's bill on an expensive model. A visitor who pastes
+    their OWN key may use any OpenAI-compatible endpoint and model.
+    """
+    if key_is_owners:
+        url, default_model = owner_endpoint()
+        allowed = set(SUGGESTED_MODELS) | {default_model}
+        return url, (model if model in allowed else default_model)
+    return ((base_url or "").strip() or DEFAULT_BASE_URL), ((model or "").strip() or DEFAULT_MODEL)
+
+
 class LLMError(Exception):
     """Friendly error raised for any LLM failure."""
 
