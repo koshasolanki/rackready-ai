@@ -17,8 +17,8 @@ generators, **129** x 1 MW UPS modules, **30,024 tons**, **67 CDUs**, liquid flo
 Total project cost **$2.33B** (**$23.3M/MW**, the sum of the 10 default cost lines; facility construction
 $19.8M/MW). With every line ticked (adds on-site/bridging power $284.0M, GPU hardware $2.96B, AI fabric $500.0M):
 **$6.08B** ($60.8M/MW). IT hardware with fabric **$3.46B**, payback **3.9 years**.
-Schedule: notice to proceed about month 10, build 24 months (auto), **ready for IT about 41–51 months from start**
-(typical 43; the large power transformers are the critical path; RFQ now). MV switchgear and generators must be ordered before notice to proceed.
+Schedule: notice to proceed about month 10, build 24 months (auto), **ready for IT about 43–55 months from start**
+(typical 51; the large power transformers, at a 162-week planning lead, are the critical path; RFQ now, needed about month 44). MV switchgear (RFQ about month 11) and generators (RFQ about month 15) are ordered after notice to proceed.
 Fire: 542.5 gpm demand, 750 gpm pump, 32,550 gal; clean agent 2,047 lb. Future-ready paths (present cost): retrofit
 later $1.23B, **provisions now $1.02B** (the verdict), full future build $1.24B.
 
@@ -34,7 +34,7 @@ equipment is the critical path).
 |---|---|---|
 | D2C switch | Greenfield, Custom density 40 then 50 kW/rack, 20 MW, Dallas, Hybrid chosen | 40 kW: Hybrid, PUE 1.35, $18.2M/MW. 50 kW: D2C selected automatically (warning shown), PUE 1.20, $19.3M/MW |
 | Premium 2N | Greenfield, 50 MW GB200 NVL72, Singapore, 2N, 15-year horizon | $1.79B ($35.8M/MW), 44 generators, provisions now recommended |
-| Kyber campus | Greenfield, 200 MW Rubin Ultra NVL576 (Kyber), Phoenix | 334 racks at 600 kW, $6.52B ($32.6M/MW), 313 MVA (transmission-level substation warning), roadmap warning |
+| Kyber campus | Greenfield, 200 MW Kyber NVL144 (Vera Rubin Ultra), Phoenix | 334 racks at 600 kW, $6.52B ($32.6M/MW), 313 MVA (transmission-level substation warning), roadmap warning |
 
 ## 60-second demo script
 1. Default preset: the four cards (total, cost per MW, payback, ready-for-IT months) and the one-line verdict.

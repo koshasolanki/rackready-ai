@@ -18,11 +18,12 @@ import streamlit as st
 import importlib as _il
 import platforms as _pl, design as _ds, buildcx as _cx, engine as _engine, report as _rep, llm as _llm, ui_common as _uic, ui_views as _uiv
 import guide as _gd, codes as _cd, costlines as _cl, procurement as _pr
-import risk_mc as _mc, evm as _evm, schedule_export as _sx, sources_named as _sn
-for _m in (_pl, _ds, _gd, _cd, _cx, _cl, _engine, _mc, _evm, _sx, _sn, _pr, _rep, _llm, _uic, _uiv):
+import delivery as _dv, risk_mc as _mc, evm as _evm, schedule_export as _sx, sources_named as _sn
+for _m in (_pl, _ds, _dv, _gd, _cd, _cx, _cl, _engine, _mc, _evm, _sx, _sn, _pr, _rep, _llm, _uic, _uiv):
     _il.reload(_m)
 
 import buildcx as CX
+import delivery as DV
 import engine as E
 import guide as G
 import platforms as PL
@@ -171,6 +172,26 @@ with st.sidebar:
                                           "go in earlier, by default in year 3, 5 or 8 after ready for IT (change it "
                                           "in Advanced). Prices retrofit later, provisions now or full build.")
 
+    inputs["delivery_method"] = st.selectbox(
+        "Delivery method", DV.DELIVERY_METHODS, key="w_delivery",
+        help="Stick-built: the hall is built on site. Factory-integrated pods: prefabricated compute pods "
+             "(for example NVIDIA DSX-style) set on a prepared site. No pod size or price is assumed.")
+    if inputs["delivery_method"] == DV.PODS:
+        c1, c2 = st.columns(2)
+        inputs["pod_count"] = int(c1.number_input("Number of pods", 0, 10000, 0, step=1, key="w_pod_n"))
+        inputs["pod_basis"] = c2.selectbox("Pod size by", ["IT MW per pod", "Racks per pod"], key="w_pod_basis")
+        inputs["pod_size"] = float(st.number_input(inputs["pod_basis"], 0.0, 5000.0, 0.0, step=1.0, key="w_pod_size",
+                                                   help="From the pod maker. Required: nothing is assumed."))
+        inputs["pod_days"] = float(st.number_input("Pod delivery to first token (days)", 1.0, 730.0,
+                                                   DV.POD_DAYS_DEFAULT, step=1.0, key="w_pod_days",
+                                                   help=DV.POD_DAYS_NOTE))
+        pc_ = float(st.number_input("Price per pod ($, optional; 0 = excluded)", 0.0, 1e10, 0.0, step=1e6,
+                                    key="w_pod_capex", help="Vendor price. Left at 0 the pod cost is excluded."))
+        inputs["pod_capex"] = pc_ or None
+        st.caption("Site ready before pods arrive (tick only when confirmed):")
+        for k, lab in DV.READINESS:
+            inputs[k] = st.checkbox(lab, False, key=f"w_{k}")
+
     with st.expander("Advanced", expanded=False):
         inputs["project_name"] = st.text_input("Project name", key="w_name", help="Shown on reports.")
         st.markdown("**Cooling**")
@@ -265,6 +286,15 @@ with st.sidebar:
                                                help="Low-voltage three-phase distribution to the racks."))
         inputs["tcs_dT"] = float(c2.number_input("Liquid loop dT (K)", 5.0, 20.0, D["tcs_dT"], step=1.0,
                                                  help="Supply-to-return rise in the rack liquid loop."))
+        inputs["power_arch"] = st.selectbox(
+            "Power architecture", DV.ARCHITECTURES, key="w_power_arch",
+            help="AC to the racks, 800 VDC at the rack (power rack in an AC hall), or 800 VDC across the hall. "
+                 "Kyber-class 600 kW racks are designed for native 800 VDC.")
+        if inputs["power_arch"] != DV.AC:
+            dcr = float(st.number_input("800 VDC extra cost ($/MW IT, optional; 0 = excluded)", 0.0, 1e8, 0.0,
+                                        step=1e4, key="w_dc_rate",
+                                        help="Your own unit rate. No cost adder is assumed."))
+            inputs["dc_cost_per_mw"] = dcr or None
         st.markdown("**Future-proof horizon**")
         fk = float(st.number_input("Target kW/rack (0 = horizon default)", 0.0, 2000.0, 0.0, step=10.0,
                                    help="Override the horizon's target density."))

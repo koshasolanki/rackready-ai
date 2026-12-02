@@ -16,9 +16,9 @@ level and a future-proof horizon. In seconds you get:
 | Tab | What you get |
 |---|---|
 | 💰 Costs | 13 end-to-end cost lines with **Include in total** tick boxes; every total everywhere is the sum of the ticked lines |
-| 🔮 Future-ready | Retrofit later vs provisions now vs full future build for 5, 10 or 15 years (230, 600, 1,000 kW/rack), and the provisions to build in |
-| 📐 Design calculations | Power, cooling, fire, water, stormwater, network, floor and land, step by step with formula, inputs and code basis |
-| 🗓️ Schedule & risks | Gantt in months from start, phased delivery for large campuses (a ready-for-IT range per phase), what sets the finish, when to order each long-lead item, auto-enabled risk register, Monte Carlo P50 and P80 cost and ready-for-IT, how to avoid delays, MS Project XML and XER schedule export |
+| 🔮 Future-ready | Retrofit later vs provisions now vs full future build for 5, 10 or 15 years (230, 600, 1,000 kW/rack), the provisions to build in, and a core-and-shell pass/fail check (floor load, slab, clear height, reserved CDU space, spare transformer capacity) against Vera Rubin NVL72 and Kyber NVL144 racks |
+| 📐 Design calculations | Power architecture choice (AC, rack-level 800 VDC or hall-level 800 VDC) with rack currents; power, cooling, fire, water, stormwater, network, floor and land, step by step with formula, inputs and code basis |
+| 🗓️ Schedule & risks | Gantt in months from start, phased delivery for large campuses (a ready-for-IT range per phase), what sets the finish, stick-built vs factory-integrated pods (prepared-site clock, pod delivery-to-first-token clock and a site-readiness check), when to order each long-lead item (large transformers planned at 162 weeks), auto-enabled risk register, Monte Carlo P50 and P80 cost and ready-for-IT, how to avoid delays, MS Project XML and XER schedule export |
 | 📜 Codes & procurement | Latest US code editions, a confirm-locally checklist, US long-lead procurement and verified suppliers (alphabetical) |
 | 🏗️ Build & commission | L1-L5 commissioning, the liquid-loop hard stop, load banks, IST scenarios, handoffs, QA checklists |
 | 📈 Operations & ROI | Opex, revenue, NPV, payback, cumulative cash flow and a sensitivity (tornado) chart |
@@ -33,7 +33,7 @@ full Markdown report, CSV tables and an Excel file with every table.
 
 | Preset | Design | Total | Per MW IT | Every line ticked | Payback | Ready for IT | Verdict |
 |---|---|---|---|---|---|---|---|
-| 100 MW AI campus | GB300 NVL72, 741 racks, D2C, PUE 1.20 | $2.33B | $23.3M | $6.08B | 3.9 years | about 41–51 months from start | Build today + future-ready provisions |
+| 100 MW AI campus | GB300 NVL72, 741 racks, D2C, PUE 1.20 | $2.33B | $23.3M | $6.08B | 3.9 years | about 43–55 months from start | Build today + future-ready provisions |
 | 10 MW edge AI hall | H200 HGX, 239 racks, rear-door hybrid, PUE 1.35 | $188.1M | $18.8M | $561.6M | 6.7 years | about 26–38 months from start | Build today + future-ready provisions |
 
 ## Try it
@@ -201,6 +201,8 @@ rackready_ai/
 - Schedules are month ranges from start; real timing depends on the utility and the AHJ.
 - Risk probabilities and delay ranges are generic planning assumptions; replace them with your own.
 - The AI text can be wrong; every number comes from the engine.
+- Pod timing uses the vendor's delivery-to-first-token claim; pod size and price must come from the pod maker.
+- 800 VDC is early-market: no cost adder is assumed; confirm products, protection and code approval.
 - A licensed engineer and the AHJ must review any design.
 
 **Next**

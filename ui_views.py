@@ -8,6 +8,7 @@ import streamlit as st
 from datetime import date
 
 import buildcx as CX
+import delivery as DV
 import codes as CD
 import costlines as CL
 import engine as E
@@ -173,6 +174,8 @@ def tab_costs(res):
 def tab_future(res):
     f = R.horizon(res)
     _cp(f"Your day-one design: {R.day_one_density(res)}. " + R.ROADMAP_TEXT)
+    if res["mode"] == "greenfield":
+        core_shell_section(res)
     if not f.get("active"):
         _in(f["reason"] + " Choose a 5, 10 or 15-year horizon in the sidebar to price future-proofing.")
         return
@@ -201,7 +204,35 @@ def tab_future(res):
         _df(R.future_rows_table(res), pct_cols=("Pre-install share",))
 
 
+def core_shell_section(res):
+    rows = res["design"]["core_shell"]
+    fails = sum(r["Result"] == "Fail" for r in rows)
+    _mk("**Core and shell: is the building ready for the next racks?** Day-one design vs Vera Rubin NVL72 and "
+        "Kyber NVL144 racks at the same IT MW (announced platforms; rack weights and power are estimates).")
+    _df(pd.DataFrame(rows))
+    if fails:
+        st.error(esc_md(f"{fails} 'must be right now' check(s) fail: the day-one structure cannot carry the future racks. "
+            "Structure, slab, shell and clear height cannot be fixed later; power equipment and more CDUs can be "
+            "added later only if the space is reserved now."))
+    with st.expander("How the core-and-shell checks are worked out"):
+        _cp("Floor live load q = rack weight / rack footprint (psf), the same calculation as the day-one floor "
+            "loading. Slab point load = rack weight / 4 casters. CDUs and utility MVA come from the full design run "
+            "at each target rack. Pass = the target is within the day-one design value. Clear height is not "
+            "modeled: confirm it with the rack maker.")
+
+
 # ------------------------------------------------------------------ design calcs
+def power_arch_section(res):
+    pa = res["design"]["power_arch"]
+    _mk(f"**Power architecture: {pa['arch']}**")
+    for n in pa["notes"]:
+        _mk(f"- {n}")
+    _df(pd.DataFrame(pa["steps"], columns=["Step", "Calculation"]))
+    if pa["warning"]:
+        st.warning(esc_md(pa["warning"]))
+    _cp(pa["cost_note"])
+
+
 def tab_design(res):
     options = {}
     if res["mode"] == "greenfield":
@@ -212,6 +243,8 @@ def tab_design(res):
     f = R.horizon(res)
     if f.get("active"):
         options[f"Future target ({f['target_kw']:,.0f} kW/rack)"] = f["design_T"]
+    if res["mode"] == "greenfield":
+        power_arch_section(res)
     pick = st.radio("Design case", list(options), horizontal=True, key="design_case",
                     help="Choose which design the calculations below describe.")
     dz = options[pick]
@@ -333,6 +366,8 @@ def risk_section(res):
                             column_config={"Probability": st.column_config.NumberColumn(min_value=0.0, max_value=1.0,
                                                                                         step=0.05, format="%.2f")})
     rows = edited.to_dict("records") if isinstance(edited, pd.DataFrame) else base_rows
+    st.download_button("Download the risk table (CSV)", pd.DataFrame(rows).to_csv(index=False).encode(),
+                       "risk_probabilities.csv", "text/csv", key="mc_csv")
     m = MC.simulate(res, rows)
     c = st.columns(4)
     metric(c[0], "Cost P50", R.money(m["cost_p50"]), f"estimate {R.money(m['base_cost'])}")
@@ -367,6 +402,27 @@ def export_section(res):
                        help="Same tasks and links in the XER exchange format. Check the import before use.")
 
 
+def pods_section(res):
+    pod = res["design"]["pods"]
+    if not pod["active"]:
+        return
+    _mk(f"**Delivery method: {pod['method']}.** Two clocks: (a) time to a prepared site, (b) pod delivery to first "
+        "token.")
+    c = st.columns(3)
+    metric(c[0], "Prepared site", f"month {pod['site_month']:.0f}", "power chain energized")
+    metric(c[1], "Pod delivery to first token", f"{pod['days']:.0f} days", "vendor claim; editable")
+    metric(c[2], "First token", f"month {pod['first_token_month']:.0f}",
+           f"{pod['saving_months']:+.1f} months vs stick-built")
+    if pod["status"] == "Fail":
+        st.error(esc_md("Site readiness: FAIL. " + pod["notes"][0]))
+    elif pod["status"] == "Incomplete":
+        _in(pod["notes"][0])
+    for n in pod["notes"][(1 if pod["status"] != "Pass" else 0):]:
+        _cp(n)
+    _df(pd.DataFrame(pod["steps"], columns=["Step", "Calculation"]))
+    _cp(DV.POD_DAYS_NOTE)
+
+
 def tab_schedule(res):
     S = res["cx"]["schedule"]
     _mk(f"**Ready for IT (substantial completion): {S['range_text']}.** "
@@ -374,6 +430,8 @@ def tab_schedule(res):
         f"{S['build_months']:.1f} months{' (auto from MW)' if S['build_months_auto'] else ''}; energization starts "
         f"about month {S['energization']:.0f}; commissioning about month {S['cx_start']:.0f}.")
     st.plotly_chart(_gantt(S), width="stretch")
+    if res["mode"] == "greenfield":
+        pods_section(res)
     if S["phased"]["count"] > 1:
         phases_section(S, res)
     with st.expander("Schedule basis"):
@@ -526,10 +584,15 @@ SOURCES = [
     ("Global data center industry survey, 2025", "Average PUE 1.54; new large sites about 1.44"),
     ("GB300 NVL72 published specifications (platform and system makers)", "132-140 kW operating, up to 155 kW peak, "
      "about 3,300-3,480 lb, about 90% liquid-cooled"),
-    ("Public GPU roadmap, 2025", "Vera Rubin (2H 2026), Rubin Ultra NVL576 Kyber about 600 kW (2H 2027), 800 VDC "
+    ("Public GPU roadmap, 2025", "Vera Rubin NVL72 (2H 2026), Kyber NVL144 rack with Vera Rubin Ultra about 600 kW (2H 2027), 800 VDC "
      "for MW-class racks"),
+    ("NVIDIA technical blog, Oct 13, 2025", "800 VDC power architecture for 1 MW-class racks (from 2027 with Kyber)"),
+    ("NVIDIA technical blog, Mar 16, 2026", "Vera Rubin POD: Vera Rubin NVL72 rack; Vera Rubin Ultra NVL576 = eight MGX "
+     "racks; Kyber NVL144 rack; Vera Rubin DSX reference design"),
+    ("NVIDIA DSX pod announcements, 2026", "Factory-integrated pods: \"as little as 14 days\" from delivery to first "
+     "token on a prepared site (vendor claim)"),
     ("US government energy statistics, 2026", "US industrial electricity about 9 cents/kWh"),
-    ("2025 transformer supply-chain study and 2026 procurement surveys", "Large power transformers about 128 weeks; "
+    ("2025 transformer supply-chain study and 2026 procurement surveys", "Large power transformers: 128 weeks average (Q2 2025), waitlists about 162 weeks (Oct 2026, planning midpoint); "
      "MV switchgear 52-104 weeks; large diesel gensets 62-110 weeks"),
     ("Public GPU rental trackers, Oct 2026", "H100 about $2.4-3.6/GPU-hr; B200 $3.7-8.6; GB200/GB300 $6-18"),
     ("Public GPU contract-price tracker, Dec 2026", "GB300 3-year contracts about $4.62-7.15/GPU-hr"),
@@ -555,7 +618,13 @@ def tab_assumptions(res):
             ("Rental price change", f"{float(i.get('price_change') or 0):+.0%}/yr", "Assumption"),
             ("Land", f"${R._land(i):,.0f}/acre", "Indicative powered-land price; assumption"),
             ("Discount rate", "8%", "Assumption"),
-            ("Cooling rule", "Direct-to-chip liquid above 45 kW/rack", "Air about 30 kW, rear-door about 45 kW practical limits")]
+            ("Cooling rule", "Direct-to-chip liquid above 45 kW/rack", "Air about 30 kW, rear-door about 45 kW practical limits"),
+            ("Transformer lead", f"{E.TRANSFORMER_WEEKS} weeks planning midpoint (range 128-180)",
+             "Waitlists about 162 weeks (Oct 2026); Q2 2025 average 128 weeks"),
+            ("Power architecture", res["design"]["power_arch"]["arch"] if res["mode"] == "greenfield" else "AC",
+             DV.ARCH_SOURCE + " No cost adder assumed."),
+            ("Pod delivery to first token", f"{float(i.get('pod_days') or DV.POD_DAYS_DEFAULT):.0f} days",
+             DV.POD_DAYS_NOTE + " No pod size or price assumed.")]
     _df(pd.DataFrame(rows, columns=["Item", "Value", "Basis"]))
     _mk("**Estimate accuracy**")
     _cp("±30–50%: " + CX.ESTIMATE_LABEL.split(": ", 1)[1])

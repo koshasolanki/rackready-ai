@@ -195,7 +195,7 @@ def test_fitout_skips_site_work_and_factors_move_dates():
 
 def test_lead_times_current():
     lt = {k: (lo, hi, t) for k, _n, lo, hi, t, _b in CX.LEAD_TIMES}
-    assert lt["main_tx"][2] == 128 and lt["main_tx"][0] >= 100
+    assert lt["main_tx"][2] == 162 and lt["main_tx"][0] == 128 and lt["main_tx"][1] >= 162   # Oct 2026 planning mid
     assert 62 <= lt["gens"][0] and lt["gens"][1] <= 110
     assert lt["mv_swgr_38"] [:2] == (78, 104) and lt["mv_swgr_15"][:2] == (52, 80)
     for lo, hi, t in lt.values():

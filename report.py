@@ -74,8 +74,8 @@ def cost_lines(res) -> dict:
 
 
 ROADMAP_TEXT = ("Rack roadmap: typical enterprise and earlier AI racks (H100/H200/B200 HGX class) about 40-60 kW · "
-                "GB200/GB300 NVL72 about 120-140 kW (shipping today) · Vera Rubin NVL144 about 190-230 kW (announced, "
-                "2H 2026) · Rubin Ultra NVL576 Kyber about 600 kW (announced, 2H 2027, 800 VDC) · 1 MW racks "
+                "GB200/GB300 NVL72 about 120-140 kW (shipping today) · Vera Rubin NVL72 about 190-230 kW (announced, "
+                "2H 2026) · Kyber NVL144 rack (Vera Rubin Ultra) about 600 kW (announced, 2H 2027, 800 VDC) · 1 MW racks "
                 "(speculative).")
 
 
@@ -340,6 +340,14 @@ def all_tables(res) -> dict[str, pd.DataFrame]:
         t["cash_flow"] = cash_table(res["design"], res["inputs"]["years"])
         t["roi_sensitivity"] = sensitivity_table(res)
         t.update(monte_carlo_tables(res))
+        d = res["design"]
+        t["core_and_shell_check"] = pd.DataFrame(d["core_shell"])
+        t["power_architecture"] = pd.DataFrame(d["power_arch"]["steps"] + [("Choice", d["power_arch"]["arch"])]
+                                               + [("Note", n) for n in d["power_arch"]["notes"]]
+                                               + [("Cost", d["power_arch"]["cost_note"])], columns=["Item", "Value"])
+        if d["pods"]["active"]:
+            t["delivery_pods"] = pd.DataFrame(d["pods"]["steps"] + [("Status", d["pods"]["status"])]
+                                              + [("Note", n) for n in d["pods"]["notes"]], columns=["Item", "Value"])
     else:
         t["fitout_current_vs_future"] = fitout_compare_table(res)
         t["design_calculations_current"] = design_table(res["current"]["design"])

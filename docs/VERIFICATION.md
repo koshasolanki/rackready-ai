@@ -16,8 +16,8 @@ standard formula. **Assumption** = planning judgement with no single public sour
 | B200 HGX (4 x 8-GPU servers) | 57 kW/rack | about 14.3 kW per 8-GPU server | Verified | NVIDIA DGX B200 datasheet |
 | GB200 NVL72 | 120 kW (132 kW peak) | about 120-132 kW | Verified | NVIDIA / OEM specifications 2025 |
 | GB300 NVL72 | 135 kW (155 kW peak), 3,500 lb, 90% liquid | 132-140 kW operating, up to 155 kW peak; 3,300-3,480 lb; about 90% liquid | Verified | System-maker GB300 NVL72 specifications 2025-26 |
-| Vera Rubin NVL144 | 220 kW (230 kW peak) | published figures 120-230 kW; in production, ships 2H 2026 | **Announced; estimate** | NVIDIA GTC 2025 / CES 2026; trade press |
-| Rubin Ultra NVL576 (Kyber) | 600 kW (660 kW peak), 800 VDC | about 600 kW per rack, 2H 2027 | **Announced; estimate** | NVIDIA GTC 2025 keynote; DatacenterDynamics |
+| Vera Rubin NVL72 (earlier called NVL144) | 220 kW (230 kW peak) | published figures 120-230 kW (a partner slide shows about 264 kW; NVIDIA's rack page gives no kW); ships 2H 2026 | **Announced; estimate** | NVIDIA GTC 2025 / CES 2026; trade press |
+| Kyber NVL144 rack, Vera Rubin Ultra | 600 kW (660 kW peak), 800 VDC | about 600 kW per rack, 2H 2027; NVL576 now means eight MGX racks (NVIDIA technical blog, Mar 16, 2026) | **Announced; estimate** | NVIDIA GTC 2025 keynote; DatacenterDynamics |
 | 1 MW-class racks (15-year horizon) | 1,000 kW | industry direction for 800 VDC | **Speculative** | NVIDIA 800 VDC technical blog 2025 |
 | Custom AI accelerator (ASIC) rack (estimated) | 100 kW | no public per-rack figure for a generic ASIC rack | **Estimate** | generic planning value; network fabric $3.5M/MW (about 18% of IT cost) |
 
@@ -83,7 +83,7 @@ Lead time = released for manufacture (approved submittals) to delivery, incl. fa
 
 | Item | Typical (weeks) | Range (weeks) | Status | Source |
 |---|---|---|---|---|
-| Large power transformers (>50 MVA) | 128 | 100-160 | Verified | Q2 2025 transformer supply-chain study (average 128 weeks); 2026 procurement surveys 100-150+; some quotes 36-42 months |
+| Large power transformers (>50 MVA) | 162 (planning midpoint) | 128-180 | Verified | Oct 30, 2026 industry note: transformer waitlists about 162 weeks; Q2 2025 supply-chain study average 128 weeks; 180 is the long-end assumption |
 | Substation transformers (5-50 MVA) | 88 | 65-110 | Verified | 2026 procurement surveys |
 | MV switchgear, 38 kV / 15 kV class | 91 / 66 | 78-104 / 52-80 | Verified | 2026 procurement surveys |
 | Unit-substation transformers (2.5-5 MVA) | 52 | 40-65 | Verified | 2026 procurement surveys (pad-mount 0-5 MVA) |
@@ -103,7 +103,7 @@ chillers 1 month before, CDUs during energization, busway and fire equipment dur
 commissioning. Send RFQ (months after start) = need - (chain + buffer); "Order it N months before you need it" with
 N = need - max(RFQ month, 0); "Order before NTP" when the PO month falls before notice to proceed. No calendar dates
 are shown. The ready-for-IT range runs from the short lead times with no weather allowance to the long lead times with
-10% more weather allowance (100 MW default: about 41–51 months from start, typical 43).
+10% more weather allowance (100 MW default: about 43–55 months from start, typical 51).
 
 **Phase model (assumptions, editable):** auto build = 12 + 12 x sqrt(MW/100) months (greenfield, 12-40):
 24 months at 100 MW agrees with the public 18-30 month NTP-to-completion range
@@ -373,10 +373,10 @@ multinational with no category-specific US source; two makers whose sources cove
 | Tiny sites (1-2 racks) at redundancy N | A redundancy reduction is capped at half of its construction division, so dropping one 3 MW generator from a site that needs one can no longer make a division negative | `tests/test_fuzz.py` |
 | Rounding | $M shown to 1 decimal and $M per MW to 2 decimals in the app, PDF and Markdown (e.g. facility 1,397.3 and 13.97), so the per-MW column adds up to the per-MW total | `report._md`, `ui_views._df` |
 | Units | Land cost shown as money ($65.5M), not "65,482,510 $"; key design line omits "(0 CDUs)" on air or rear-door designs | `report.val`, `report.key_design_line` |
-| One verdict wording | "Verdict" on the first screen, PDF, Markdown and narrative; payback shown once; the narrative uses the price-change input instead of a fixed value | `tests/test_app.py`, `tests/test_round3.py` |
+| One verdict wording | "Verdict" on the first screen, PDF, Markdown and narrative; payback shown once; the narrative uses the price-change input instead of a fixed value | `tests/test_app.py`, `tests/test_dsx_800vdc_coreshell.py` |
 | Disclaimer | Once on the first screen, once in the footer, in the Terms of use and in every export; no repeated warnings | `tests/test_app.py::test_first_screen_terms_and_no_nagging` |
 | Terms of use | TERMS.md identical to the in-app text and covers every required point | `tests/test_terms.py` |
-| Preset totals after QA | 100 MW GB300: $2,328.2M ($23.28M/MW; $6,076.2M all lines) · 10 MW H200: $188.1M ($18.81M/MW; $561.6M) | `tests/test_round3.py` |
+| Preset totals after QA | 100 MW GB300: $2,328.2M ($23.28M/MW; $6,076.2M all lines) · 10 MW H200: $188.1M ($18.81M/MW; $561.6M) | `tests/test_dsx_800vdc_coreshell.py` |
 | Future target wording | The horizon is the planning window; the target racks go in earlier, in year 3, 5 or 8 after ready for IT (5, 10, 15-year horizons; editable). Every output says e.g. "a 600 kW/rack target installed in year 5 after ready for IT" | `tests/test_round3.py::test_target_wording_every_horizon` |
 | Day-one density vs roadmap | The Future-ready roadmap starts with the selected platform's own day-one density (e.g. GB300 NVL72 about 135 kW/rack, H200 HGX about 42 kW/rack) and labels 40-60 kW as typical enterprise and earlier AI racks | `tests/test_round3.py::test_roadmap_day_one_density` |
 
@@ -390,3 +390,13 @@ multinational with no category-specific US source; two makers whose sources cove
 | GB300 rental default | $5.90/GPU-hr, mid-market 3-year contract; public contract range $4.62-7.15 (Dec 2026) | Verified range; default is a choice inside it | `tests/test_rackready.py`, `tests/test_review_fixes.py` |
 | Earned value | PV spread evenly between planned start and finish per ticked cost line; standard SPI, CPI, EAC = BAC / CPI and AC + (BAC - EV) / (CPI x SPI) | Standard formulas | `tests/test_review_fixes.py` |
 | Schedule export | MS Project XML and XER; months x 30.4375 days from a user start date; links reproduce the app's months | Check the import in your scheduling tool | `tests/test_review_fixes.py` |
+
+## Round 3 (Dec 2026): delivery method, power architecture, core and shell
+
+| Method | Formula / rule | Basis | Tests |
+|---|---|---|---|
+| Transformer lead | Planning midpoint 162 weeks; range 128 (Q2 2025 average) to 180 (long-end assumption); RFQ month = need - (chain + buffer) as before | Oct 30, 2026 industry note: waitlists about 162 weeks | `tests/test_dsx_800vdc_coreshell.py` |
+| Factory-integrated pods | Pod IT MW = pods x (MW per pod, or racks per pod x kW/rack); clock (a) prepared site = month the power chain is energized (schedule); clock (b) = delivery-to-first-token days / 30.44; first token = (a) + (b). Site-readiness checklist (power, water, cooling plant, network, pads) must be ticked or the result is FAIL. Pod size and price are user inputs only; price is shown on its own, never added to the cost lines | Default 14 days = NVIDIA "as little as 14 days" vendor claim on a prepared site (upper-end) | `tests/test_dsx_800vdc_coreshell.py` |
+| Power architecture | AC: I = P_peak / (sqrt3 x V x PF); 800 VDC: I = P_peak / 800 V. Warning when a rack of 500 kW or more stays on AC. No cost adder; optional user $/MW is shown on its own | NVIDIA technical blog, Oct 13, 2025 (800 VDC for 1 MW-class racks, from 2027 with Kyber) | `tests/test_dsx_800vdc_coreshell.py` |
+| Core-and-shell check | Full design run at Vera Rubin NVL72 and Kyber NVL144 for the same IT MW; floor q = W / A_footprint, caster = W / 4, CDUs, utility MVA; Pass when the target is within the day-one value. Floor, slab, clear height = must be right now; CDU space and transformer/busway capacity = can be added later if space is reserved. Clear height is not modeled (confirm) | Platform weights and footprints are estimates (see platform table) | `tests/test_dsx_800vdc_coreshell.py` |
+| Rack names | Vera Rubin NVL72 (earlier called NVL144); Kyber NVL144 rack with Vera Rubin Ultra (600 kW estimate, 800 VDC); Vera Rubin Ultra NVL576 = eight MGX racks | NVIDIA technical blog, Mar 16, 2026 (Vera Rubin POD). NVIDIA's page gives no rack kW; 220 kW kept as the estimate | `tests/test_dsx_800vdc_coreshell.py` |

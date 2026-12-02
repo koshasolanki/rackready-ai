@@ -163,6 +163,8 @@ LIMITATIONS = [
     "Schedules are month ranges from start; real timing depends on the utility and the AHJ.",
     "Risk probabilities and delay ranges are generic planning assumptions; replace them with your own.",
     "The AI text can be wrong; every number comes from the engine.",
+    "Pod timing uses the vendor's delivery-to-first-token claim; pod size and price must come from the pod maker.",
+    "800 VDC is early-market: no cost adder is assumed; confirm products, protection and code approval.",
     "A licensed engineer and the AHJ must review any design.",
 ]
 NEXT_STEPS = [

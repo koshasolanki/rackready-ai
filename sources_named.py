@@ -22,8 +22,11 @@ NAMED_SOURCES = [
      "About 5.5% annual construction inflation; 7-10% AI premium",
      "https://reports.turnerandtownsend.com/data-centre-construction-cost-index-2026/ai-data-centres"),
     ("Wood Mackenzie", "Mind the gap: T&D supply chain", "Oct 15, 2025",
-     "Large power transformers average about 128 weeks",
+     "Large power transformers average about 128 weeks (Q2 2025)",
      "https://www.woodmac.com/news/opinion/mind-the-gap-tackling-supply-chain-challenges-in-the-electric-td-sector/"),
+    ("Wood Mackenzie", "Speed to power: US data centre challenges", "Oct 30, 2026",
+     "Transformer waitlists about 162 weeks (the planning midpoint)",
+     "https://www.woodmac.com/blogs/the-edge/speed-to-power-solutions-us-data-centres-challenges/"),
     ("Compute Market Price", "GPU contract prices", "Dec 2026",
      "GB300 3-year contracts about $4.62-7.15 per GPU-hour", "https://computemarketprice.com/contracts/"),
 ]

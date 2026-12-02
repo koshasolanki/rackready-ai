@@ -81,7 +81,7 @@ def test_one_gw_is_four_phases_with_staggered_ready_for_it(gw, base):
     assert len(R.phase_table(gw)) == 4
     # 100 MW stays a single phase with unchanged results
     assert base["cx"]["schedule"]["phased"]["count"] == 1
-    assert base["cx"]["schedule"]["range_text"] == "about 41–51 months from start"
+    assert base["cx"]["schedule"]["range_text"] == "about 43–55 months from start"   # 162-week transformer midpoint
 
 
 def test_phase_input_and_stagger():

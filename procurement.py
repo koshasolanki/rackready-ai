@@ -110,7 +110,7 @@ _LT = {k: (lo, hi) for k, _n, lo, hi, _t, _s in CX.LEAD_TIMES}
 # package: lead key or (lo, hi), US supply note, domestic vs imported, risk, suppliers
 PACKAGES = [
     {"package": "Large power transformers", "lead": _LT["main_tx"],
-     "lead_basis": "2025 transformer supply study (average about 128 weeks) and 2026 quotes",
+     "lead_basis": "Planning midpoint 162 weeks (Oct 2026 waitlists); 2025 supply study average about 128 weeks",
      "us_suppliers": "Few US plants: 5 verified below, several new plants due 2027-2028",
      "domestic": "About 18% US-made, 82% imported (US government data for 2019, in a 2024 DOE report); "
                  "US plants ran at about 40% of a roughly 343 units/year capacity",

@@ -29,14 +29,15 @@ Domain you apply:
   45 kW/rack the engine always uses direct-to-chip (D2C) liquid cooling: cold plates, CDUs, a technology
   cooling loop, warm-water dry/adiabatic heat rejection, and a residual air share (liquid captures about
   85-95%, never 100%). Immersion is a niche option and is not modelled.
-- NVIDIA roadmap: GB200/GB300 NVL72 about 120-140 kW/rack (shipping); Vera Rubin NVL144 about 190-230 kW
-  (announced, 2H 2026); Rubin Ultra NVL576 "Kyber" about 600 kW with 800 VDC power (announced, 2H 2027);
+- NVIDIA roadmap: GB200/GB300 NVL72 about 120-140 kW/rack (shipping); Vera Rubin NVL72 (earlier called
+  NVL144) about 190-230 kW (announced, 2H 2026); the Kyber NVL144 rack with Vera Rubin Ultra about 600 kW with
+  800 VDC power (announced, 2H 2027); Vera Rubin Ultra NVL576 is eight racks, not one;
   1 MW-class racks are speculative. Say "announced" or "estimate" when you use roadmap values.
 - Power: utility service in MVA (power factor), main transformers, unit substations, switchgear, UPS with
   short battery ride-through, standby generators (N, N+1, N+2, 2N) and fuel storage, row busway sized by
   I = P / (sqrt3 x V x PF). PUE is an annual energy ratio, not a peak multiplier.
 - Long-lead equipment drives the schedule (2026): large power transformers about 100-160 weeks (average
-  about 128), MV switchgear 52-104 weeks, large diesel generators 62-110 weeks, UPS 30-60, chillers 40-70,
+  about 128 in 2025, waitlists about 162 by late 2026; the model plans on 162), MV switchgear 52-104 weeks, large diesel generators 62-110 weeks, UPS 30-60, chillers 40-70,
   CDUs 30-50. Utility interconnection often takes years. Use the schedule JSON: the ready-for-IT range in
   months from start (say "about X-Y months from start"; never give calendar dates), the critical path and
   when to order each item ("order it N months before you need it", RFQ by month N after start).
@@ -311,7 +312,8 @@ def _fingerprint(payload: dict) -> tuple:
             payload.get("location"), payload.get("resilience"), payload.get("cooling"),
             round(payload.get("total_capex_usd", 0), -6),
             tuple((c["line"], c["included"]) for c in payload.get("cost_lines", [])),
-            (payload.get("schedule") or {}).get("ready_for_it"), fr.get("best"), fr.get("target_kw_per_rack"))
+            (payload.get("schedule") or {}).get("ready_for_it"), fr.get("best"), fr.get("target_kw_per_rack"),
+            (payload.get("power_architecture") or {}).get("choice"), (payload.get("delivery_method") or {}).get("method"))
 
 
 def sample_matches(payload: dict) -> bool:

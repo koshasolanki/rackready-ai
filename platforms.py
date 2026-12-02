@@ -121,21 +121,24 @@ P = {
         white_sf=28, fabric_per_mw=5_000_000, gpu_hr=5.90, mix=_MIX["GB300"],   # mid-market 3-yr contract ($4.62-7.15)
         spec_note="132-140 kW operating, 135 kW TDP and up to 155 kW peak (system-maker specs); "
                   "eight 33 kW power shelves; 3,300-3,480 lb; about 90% liquid / 10% air."),
-    "Vera Rubin NVL144": dict(
-        label="NVIDIA Vera Rubin NVL144 (announced)", status="announced", year=2026,
+    "Vera Rubin NVL72": dict(
+        label="NVIDIA Vera Rubin NVL72 (announced)", status="announced", year=2026,
         kw=220.0, kw_peak=230.0, gpus=72, it_per_rack=8_500_000, weight_lb=4_200, rack_w_m=0.6, rack_d_m=1.068,
         liquid=0.95, cdu_mw=1.3, rate=21_631_300, low=19_262_600, high=28_000_000, gsf_per_mw=2_000,
         white_sf=30, fabric_per_mw=6_000_000, gpu_hr=9.00, mix=_MIX["RUBIN"],
-        spec_note="NVIDIA: in production, shipping 2H 2026; 72 GPU packages (144 dies). Published rack "
-                  "power figures disagree (about 130-230 kW); designed here at the top of the range. "
-                  "Weight, price and rental rate are estimates."),
-    "Rubin Ultra NVL576 (Kyber)": dict(
-        label="NVIDIA Rubin Ultra NVL576 / Kyber rack (announced)", status="announced", year=2027,
+        spec_note="NVIDIA now names this rack Vera Rubin NVL72 (72 GPU packages, 144 dies; earlier called NVL144). "
+                  "Ships 2H 2026. NVIDIA's rack page gives no kW figure; published figures disagree (about 130-230 kW, "
+                  "and a partner slide shows about 264 kW). Designed here at 220 kW; weight, price and rental rate "
+                  "are estimates."),
+    "Kyber NVL144 (Vera Rubin Ultra)": dict(
+        label="NVIDIA Kyber NVL144 rack, Vera Rubin Ultra (announced)", status="announced", year=2027,
         kw=600.0, kw_peak=660.0, gpus=576, it_per_rack=21_000_000, weight_lb=8_000, rack_w_m=1.2, rack_d_m=1.2,
         liquid=0.95, cdu_mw=1.0, rate=30_316_600, low=26_633_200, high=40_000_000, gsf_per_mw=1_400,
         white_sf=40, fabric_per_mw=8_000_000, gpu_hr=3.00, mix=_MIX["KYBER"],
-        spec_note="NVIDIA GTC 2025: about 600 kW per rack, 2H 2027, 576 GPU dies, 800 VDC power with a "
-                  "sidecar. Rack width (rack + power sidecar), weight, price and rental rate are estimates."),
+        spec_note="NVIDIA: the Kyber rack holds 144 Vera Rubin Ultra GPU packages (576 dies; GPUs counted here "
+                  "as dies). Vera Rubin Ultra NVL576 now means eight MGX racks, not one Kyber rack. About 600 kW per "
+                  "rack and 800 VDC power with a sidecar (GTC 2025 figure; estimate). Rack width, weight, price and "
+                  "rental rate are estimates."),
     "ASIC rack (estimated)": dict(
         label="Custom AI accelerator (ASIC) rack (estimated)", status="estimated", year=2025,
         kw=100.0, kw_peak=110.0, gpus=64, it_per_rack=1_600_000, weight_lb=2_800, rack_w_m=0.6, rack_d_m=1.2,
@@ -159,8 +162,8 @@ AIR_ANCHOR_KW = 15.0
 AIR_ANCHOR_RATE = 12_000_000
 
 # NVIDIA ladder used for custom densities (custom ASIC racks excluded: maker-specific)
-LADDER = ["H100 HGX", "H200 HGX", "B200 HGX", "GB200 NVL72", "GB300 NVL72", "Vera Rubin NVL144",
-          "Rubin Ultra NVL576 (Kyber)"]
+LADDER = ["H100 HGX", "H200 HGX", "B200 HGX", "GB200 NVL72", "GB300 NVL72", "Vera Rubin NVL72",
+          "Kyber NVL144 (Vera Rubin Ultra)"]
 
 # ---------------------------------------------------------------- unit prices for redundancy changes
 # Installed unit prices (2026 USD), incl. paralleling switchgear share; multipliers cover the extra

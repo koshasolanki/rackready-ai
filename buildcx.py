@@ -31,8 +31,9 @@ ESTIMATE_LABEL = ("Early budget estimate (±30–50%), not a bid: built from per
 # submittals) to delivery, including factory test and shipping. Public 2026 procurement surveys and
 # the 2025 transformer supply study; confirm with the market at order time.
 LEAD_TIMES = [
-    ("main_tx", "Large power transformers (HV/MV, >50 MVA)", 100, 160, 128,
-     "2025 industry study: power transformers average about 128 weeks (about 2.5 years); 2026 quotes 100-150+ weeks"),
+    ("main_tx", "Large power transformers (HV/MV, >50 MVA)", 128, 180, 162,
+     "Planning midpoint 162 weeks (Oct 2026 industry read: waitlists about 162 weeks); range from the Q2 2025 "
+     "supply-chain average of 128 weeks to 162+ (180 used as the long end, assumption)"),
     ("sub_tx", "Substation transformers (5-50 MVA, service upgrade)", 65, 110, 88,
      "2026 procurement surveys: substation-class transformers about 65-110 weeks"),
     ("mv_swgr_38", "MV switchgear, 38 kV class", 78, 104, 91, "2026 procurement surveys: 78-104 weeks"),

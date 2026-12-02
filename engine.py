@@ -24,6 +24,7 @@ from copy import deepcopy
 
 import buildcx as CX
 import costlines as CL
+import delivery as DV
 import design as DS
 import guide as G
 import platforms as PL
@@ -48,14 +49,14 @@ RESILIENCE = {
 
 HORIZONS = {
     "Today only": None,
-    "5 years": 230.0,     # Vera Rubin NVL144 class (announced; top of the published 130-230 kW range)
-    "10 years": 600.0,    # Rubin Ultra NVL576 / Kyber class (announced, about 600 kW, 2H 2027)
+    "5 years": 230.0,     # Vera Rubin NVL72 class (announced; top of the published 130-230 kW range)
+    "10 years": 600.0,    # Kyber NVL144 rack, Vera Rubin Ultra (announced, about 600 kW, 2H 2027)
     "15 years": 1000.0,   # 1 MW-class racks (industry direction, speculative)
 }
 HORIZON_TEXT = {
     "Today only": "No future-proofing: design only for the day-one platform.",
-    "5 years": "Vera Rubin NVL144 class, about 230 kW/rack (announced by NVIDIA for 2H 2026; estimate).",
-    "10 years": "Rubin Ultra NVL576 / Kyber class, about 600 kW/rack with 800 VDC (announced for 2H 2027).",
+    "5 years": "Vera Rubin NVL72 class (earlier called NVL144), about 230 kW/rack (announced for 2H 2026; estimate).",
+    "10 years": "Kyber NVL144 rack with Vera Rubin Ultra, about 600 kW/rack with 800 VDC (announced for 2H 2027; estimate).",
     "15 years": "1 MW-class racks (NVIDIA 800 VDC roadmap); speculative.",
 }
 HORIZON_ARRIVAL = {"5 years": 3, "10 years": 5, "15 years": 8}   # year the target racks go in
@@ -125,7 +126,7 @@ OPEX = {"maintenance_pct": 0.02, "insurance_pct": 0.003, "property_tax_pct": 0.0
 
 # Long-lead equipment (weeks), current 2026 ranges: see buildcx.LEAD_TIMES (single source of truth).
 LONG_LEAD = [(name, lo, hi, basis) for _k, name, lo, hi, _t, basis in CX.LEAD_TIMES]
-TRANSFORMER_WEEKS = 128
+TRANSFORMER_WEEKS = 162   # planning midpoint (Oct 2026 waitlists); 128 = Q2 2025 average
 
 DEFAULT_INPUTS = {
     "project_type": GREENFIELD, "project_name": "AI campus - 100 MW",
@@ -150,6 +151,12 @@ DEFAULT_INPUTS = {
     "congestion_factor": 0.0,
     # engineering
     "fuel_hours": 48.0, "battery_min": 5.0, "voltage": 415.0, "tcs_dT": 10.0,
+    # power architecture: AC, rack-level 800 VDC or hall-level 800 VDC; optional user-entered $/MW (None = excluded)
+    "power_arch": DV.AC, "dc_cost_per_mw": None,
+    # delivery method: stick-built or factory-integrated pods (no pod size or price assumed)
+    "delivery_method": DV.STICK, "pod_count": 0, "pod_basis": "IT MW per pod", "pod_size": 0.0,
+    "pod_days": DV.POD_DAYS_DEFAULT, "pod_capex": None,
+    "ready_power": False, "ready_water": False, "ready_cooling": False, "ready_network": False, "ready_pads": False,
     # future-proof horizon
     "future_kw": None, "future_year": None, "spare_utility_pct": 0.0, "future_probability": 0.70,
     "overhead_pct": 0.15,
@@ -354,6 +361,9 @@ def run_greenfield(i: dict) -> dict:
          "facility_per_mw": c["facility"] / it_mw, "capex_per_mw": capex / it_mw,
          "gsf": dz["v"]["gross_sf"], "facility_per_gsf": c["facility"] / dz["v"]["gross_sf"],
          "gpus": gpus, "it_hw": it_hw, "fabric": fabric, "schedule": sch, **eco}
+    d["power_arch"] = DV.power_architecture(i, kw, p["kw_peak"], it_mw, dz["v"])
+    d["pods"] = DV.pods(i, kw, it_mw, cx["schedule"])
+    d["core_shell"] = DV.core_shell(dz, DV.target_designs(i, it_mw, _design))
     res = {"mode": "greenfield", "inputs": i, "design": d, "future": fut, "long_lead": LONG_LEAD, "cx": cx}
     res["warnings"] = _warnings(res)
     res["checks"] = benchmark_checks(res)
@@ -703,6 +713,11 @@ def _warnings(res):
         if float(i.get("months_to_power") or 36) < 18:
             w.append("Months to utility power below 18 is optimistic for new large loads; 2026 market reports show average "
                      "grid-connection waits above 4 years in primary markets. Use the utility's committed timing.")
+        pa, pod = res["design"]["power_arch"], res["design"]["pods"]
+        if pa["warning"]:
+            w.append(pa["warning"])
+        if pod["active"] and pod["status"] != "Pass":
+            w.append("Pods: " + pod["notes"][0])
         if res["design"]["design"]["v"]["service_mva"] > 300:
             w.append("Utility service above 300 MVA usually needs a dedicated transmission-level substation and "
                      "multi-year interconnection studies.")
@@ -725,8 +740,8 @@ RANGES = {
                                        "Kyber-class above)"),
     "pue": (1.10, 1.55, "PUE: 2025 industry survey average 1.54; new >=20 MW sites 1.44; liquid-cooled about 1.1-1.25"),
     "power_cost": (0.05, 0.20, "Power $/kWh: US government data, industrial 2026 YTD about $0.09/kWh; Europe/Asia higher"),
-    "transformer_weeks": (100, 160, "Large power transformer lead time: 2025 industry supply-chain study average "
-                                    "128 weeks; 2026 quotes 100-150+ weeks"),
+    "transformer_weeks": (128, 180, "Large power transformer lead time: Oct 2026 waitlists about 162 weeks; Q2 2025 industry supply-chain study average "
+                                    "128 weeks"),
     "wue": (0.0, 2.6, "WUE L/kWh: dry/closed loop about 0-0.5; evaporative towers about 1.8-2.4"),
 }
 GPU_MARKET = {   # Oct 2026 public trackers: (low, high) $/GPU-hr across spot, reserved and on-demand
@@ -847,6 +862,15 @@ def key_design(dz):
     return {k: (round(v.get(k, 0)) if abs(v.get(k, 0)) >= 100 else round(v.get(k, 0), 2)) for k in keys}
 
 
+def _pod_summary(pod: dict) -> dict:
+    if not pod["active"]:
+        return {"method": pod["method"]}
+    return {"method": pod["method"], "pods": pod["count"], "pod_it_mw": round(pod["pod_mw"], 1),
+            "prepared_site_month": round(pod["site_month"], 1), "delivery_to_first_token_days": pod["days"],
+            "first_token_month": round(pod["first_token_month"], 1), "status": pod["status"],
+            "pod_capex_usd": None if pod["capex"] is None else round(pod["capex"]), "notes": pod["notes"]}
+
+
 def summary_for_llm(res: dict) -> dict:
     i = res["inputs"]
     base = {"project": i["project_name"], "project_type": i["project_type"], "location": i["region"],
@@ -906,7 +930,13 @@ def summary_for_llm(res: dict) -> dict:
                 "gpu_price_per_hr": d["gpu_price"], "npv_usd": round(d["npv"]),
                 "payback_years": None if d["payback"] is None else round(d["payback"], 1),
                 "schedule_months": {k: round(v, 1) for k, v in d["schedule"]["drivers"].items()},
-                "critical_path": d["schedule"]["critical_path"], "future_ready": fp}
+                "critical_path": d["schedule"]["critical_path"], "future_ready": fp,
+                "power_architecture": {"choice": d["power_arch"]["arch"],
+                                       "rack_amps_ac": round(d["power_arch"]["ac_amps"]),
+                                       "rack_amps_800vdc": round(d["power_arch"]["dc_amps"]),
+                                       "notes": d["power_arch"]["notes"]},
+                "delivery_method": _pod_summary(d["pods"]),
+                "core_and_shell_check": [{k: r[k] for k in ("Item", "Tag", "Result")} for r in d["core_shell"]]}
     cur, f, up = res["current"], res["future"], res["upgrade"]
 
     def s(x):
