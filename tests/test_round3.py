@@ -146,10 +146,11 @@ def test_official_event_name():
 
 def test_preset_totals_pinned():
     # Dec 2, 2026: Vera Rubin NVL72 default in every preset (GB300/H200 with 15% contingency were
-    # 2504.2/6252.2, 227.5/601.0, 360.7/1372.3)
-    want = {"100 MW AI campus": (2806.8, 7439.3),
-            "10 MW edge AI hall": (279.8, 750.7),   # + 13% size factor below 20 MW
-            "Existing-hall fit-out (200 racks, 15 kW -> Vera Rubin)": (590.2, 2691.6)}
+    # 2504.2/6252.2, 227.5/601.0, 360.7/1372.3). Dec 2 fact check: rack $7.85M + $1.2M network (was $8.5M + fabric
+    # per MW, which counted part of the network twice) lowers the all-lines totals; facility totals unchanged.
+    want = {"100 MW AI campus": (2806.8, 7081.3),
+            "10 MW edge AI hall": (279.8, 714.3),   # + 13% size factor below 20 MW
+            "Existing-hall fit-out (200 racks, 15 kW -> Vera Rubin)": (590.2, 2529.2)}
     for name, (total, total_all) in want.items():
         h = R.headline(E.run_model(E.PRESETS[name]))
         assert round(h["total"] / 1e6, 1) == total and round(h["total_all"] / 1e6, 1) == total_all, name

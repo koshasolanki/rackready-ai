@@ -69,17 +69,19 @@ STRUCTURE_DIVS = ("03", "04", "05", "06", "07", "08", "09", "10-12", "14")   # b
 
 # (item, value, tag, basis/method)
 FACTS = [
-    ("Racks per POD", "7 (504 GPUs)", "Sourced", "NVIDIA keynote, Oct 2026"),
-    ("POD mass", "28,000 kg", "Sourced", "NVIDIA figure in business press, Oct 2026"),
+    ("Racks per POD", "7 Vera Rubin NVL72 racks (504 GPUs, 252 CPUs)", "Sourced",
+     "NVIDIA, GTC Berlin, 21 Oct 2026 (as reported by CNBC, The New Stack and The Register the same day)"),
+    ("POD mass", "about 28,000 kg (about 62,000 lb)", "Sourced", "NVIDIA, as reported by CNBC, 21 Oct 2026"),
+    ("First PODs", "early 2027", "Sourced", "NVIDIA, as reported by The Register, 21 Oct 2026"),
     ("POD footprint", f"{POD_L_M} x {POD_W_M} m", "Estimate", "ISO 40 ft container assumed; not published"),
     ("Install, delivery to running", "14 days", "Claim", "NVIDIA \"as little as 14 days\" on a prepared site"),
     ("Coolant supply", "45 C warm water", "Sourced", "NVIDIA DSX design"),
     ("POD power input", "800 VDC", "Sourced", "NVIDIA 800 VDC architecture"),
     ("Rack power", "227 kW (Vera Rubin NVL72)", "Sourced", "NVIDIA reference architecture"),
-    ("Rack price (GPUs and rack)", "$8.5M used; public range $7.8-9.1M", "Sourced",
-     "Two investment-bank estimates, May and Jun 2026; RackReady's platform price sits inside the range"),
-    ("POD factory integration, container, in-POD power and piping", "No public price", "Input",
-     "Required: enter the POD maker's quote. Blank = excluded and the cost is Incomplete"),
+    ("Rack price (GPUs and rack, without the scale-out network)", "$7.85M", "Sourced",
+     "Two investment-bank estimates: $7.8M (May 2026) and $9.1M including $1.2M of networking (Jun 2026)"),
+    ("POD factory integration, container, in-POD power and piping", "No public price", "Assumption",
+     "Default: the same cost as the site scope the POD replaces; enter the POD maker's quote to firm it up"),
     ("POD all-in price (racks + integration)", "Optional", "Input", "Replaces racks + integration when entered"),
     ("POD lead time", "No public figure", "Input", "Required for the POD clock; blank = not checked"),
     ("800 VDC rectifier power center, net", f"${DC_NET[CONV_RPC]/1e3:,.0f}k/MW IT", "Estimate",
@@ -105,9 +107,32 @@ FACTS = [
      "The container replaces the white space; grey space (power, mechanical) is still built"),
     ("Network fabric", "RackReady platform default", "Sourced",
      "Cross-check: about $1.2M/rack networking (investment-bank estimate, Jun 2026)"),
-    ("CDUs and rack manifolds", "Kept in the racks line", "Estimate",
-     "Unknown whether the POD includes them; kept (conservative). Remove if the quote includes them"),
+    ("Coolant distribution units", "Site scope (kept in the facility cost)", "Estimate",
+     "NVIDIA does not say where they sit; a power-equipment maker's DSX-ready 10-20 MW modular reference design "
+     "(2026) puts liquid-to-liquid units in the facility, so they stay in the site scope"),
 ]
+
+# What a DSX POD includes and what the site still provides (NVIDIA DSX POD technical blog and press release,
+# 21 Oct 2026; NVIDIA DSX POD product page). Items marked Included in POD are removed from the site cost.
+SCOPE = [
+    ("Seven Vera Rubin NVL72 racks with their power shelves and in-rack cold plates", "Included in POD", "Sourced"),
+    ("Rack-to-rack networking and cabling, installed and tested", "Included in POD", "Sourced"),
+    ("800-volt DC input, protection, distribution, grounding and rack connections", "Included in POD", "Sourced"),
+    ("Controls, sensors and telemetry inside the POD", "Included in POD", "Sourced"),
+    ("Internal liquid loop: manifolds, isolation valves, instruments, leak detection (flushed and pressure-tested)",
+     "Included in POD", "Sourced"),
+    ("Container structure: the building shell for the racks", "Included in POD", "Sourced"),
+    ("Fire detection and suppression inside the POD", "In development", "Not stated by NVIDIA; kept in the site cost"),
+    ("Pads and foundations, crane and delivery route", "Site provides", "Sourced"),
+    ("Power generation and conversion to 800-volt DC upstream of the POD", "Site provides", "Sourced"),
+    ("Facility water and heat rejection (dry coolers in the yard, not on the POD)", "Site provides", "Sourced"),
+    ("Coolant distribution units", "Site provides", "Estimate (not stated by NVIDIA)"),
+    ("External network fiber, storage and service containers", "Site provides", "Sourced"),
+    ("Final commissioning of the complete loop under load", "Site provides", "Sourced"),
+]
+SCOPE_SOURCE = ("NVIDIA DSX POD technical blog, 21 Oct 2026 "
+                "(https://developer.nvidia.com/blog/achieve-productive-ai-capacity-faster-and-more-predictably-with-"
+                "nvidia-dsx-pod/); NVIDIA DSX POD page (https://www.nvidia.com/en-us/data-center/products/dsx/pod/)")
 
 
 def active(i: dict) -> bool:
@@ -166,16 +191,50 @@ def cost_changes(i: dict, p: dict, it_mw: float, design: dict, div: dict) -> tup
     n, _ = pods_for(i, p, it_mw)
     rows, ch = [], []
 
-    def add(name, code, amt, tag, method):
+    def add(name, code, amt, tag, method, moved=False):
         ch.append((f"DSX POD: {name}", code, amt))
-        rows.append({"Component": name, "Division": code, "Amount": amt, "Tag": tag, "Method": method})
+        rows.append({"Component": name, "Division": code, "Amount": amt, "Tag": tag, "Method": method,
+                     "Moved": moved})
 
-    # 1. building shell the container replaces
+    # 1. scope that moves into the POD (NVIDIA DSX POD technical blog, 21 Oct 2026): the container replaces the
+    #    white-space building; in-POD power distribution, rack connections, grounding and controls; in-POD liquid
+    #    plumbing (manifolds, isolation, instrumentation, leak detection); rack-to-rack cabling. Each is removed
+    #    from the site scope and added to the POD integration price, so nothing is counted twice.
+    import engine as E   # noqa: PLC0415 (trade rates live in the engine)
+    T = E.FITOUT_RATES
+    rpp = int(i.get("dsx_racks_per_pod") or RACKS_PER_POD)
+    pod_racks = n * rpp
+    pod_kw = pod_racks * p["kw"]
     gross = max(float(v.get("gross_sf") or 0), 1.0)
     white = min(float(v.get("white_sf") or 0) / gross, 1.0)
     shell = sum(a for k, a in div.items() if k.split(" ")[0] in STRUCTURE_DIVS)
-    add("building shell not needed for the white space", "03", -shell * white, "Estimate",
-        f"Div 03-14 ${shell / 1e6:,.1f}M x white-space share {white:.1%} of gross area")
+    add("building shell not needed for the white space", "03", -shell * white, "Included in POD",
+        f"Divisions 03-14 ${shell / 1e6:,.1f}M x white-space share {white:.1%} of gross area", True)
+    add("row power distribution to the racks (busway, tap-offs)", "26", -T["electrical_per_kw"]["Busway, PDUs & RPPs"]
+        * pod_kw, "Included in POD", f"{pod_kw / 1000:,.1f} MW x ${T['electrical_per_kw']['Busway, PDUs & RPPs']}/kW "
+        "(RackReady trade rate): the POD carries 800-volt DC distribution, protection and rack connections", True)
+    man = T["manifold_per_rack"][E.D2C] * pod_racks
+    add("row manifolds, valves and leak detection to each rack", "23", -man, "Included in POD",
+        f"{pod_racks:,} racks x ${T["manifold_per_rack"][E.D2C]:,.0f} (RackReady trade rate): the POD's internal "
+        "loop is piped, flushed and pressure-tested at the factory", True)
+    cab = (T["cabling_per_rack"] + T["cabling_per_gpu"] * p["gpus"]) * pod_racks
+    add("rack-to-rack network and power cabling", "27", -cab, "Included in POD",
+        f"{pod_racks:,} racks x (${T['cabling_per_rack']:,.0f} + {p['gpus']} GPUs x ${T['cabling_per_gpu']}) "
+        "(RackReady trade rate): cabled and tested in the factory; site backbone fiber stays", True)
+    # Fire protection stays in the site cost: NVIDIA does not say what detection and suppression the POD carries.
+    # 1b. POD factory integration: the scope above is not free, it is built in the factory instead (Division 13,
+    #     prefabricated modules). Your quote replaces it; an all-in POD price covers it in the IT line.
+    moved_total = -sum(r["Amount"] for r in rows if r.get("Moved"))
+    integ_user = _f(i, "dsx_integration_per_pod")
+    if _f(i, "dsx_price_per_pod") or _f(i, "dsx_price_per_mw"):
+        rows.append({"Component": "POD factory integration", "Division": "13", "Amount": 0.0, "Tag": "Input",
+                     "Method": "Inside your all-in POD price (IT line)", "Moved": False})
+    elif integ_user:
+        add("POD factory integration (your quote)", "13", n * integ_user, "Input", f"{n:,} x ${integ_user:,.0f}")
+    elif assume_defaults(i):
+        add("POD factory integration: the scope above, built in the factory", "13", moved_total, "Assumption",
+            f"{n:,} PODs x ${moved_total / max(n, 1):,.0f}: no public POD price, so the factory is assumed to cost "
+            "the same as the site work it replaces (enter the POD maker's quote)")
     # 2. POD pads
     cy = (POD_L_M + 2 * PAD_OVERHANG_M) * (POD_W_M + 2 * PAD_OVERHANG_M) * PAD_THICK_M * CY_PER_M3
     rate = _f(i, "dsx_pad_per_cy", PAD_PER_CY)
@@ -217,9 +276,9 @@ def assume_defaults(i: dict) -> bool:
 
 
 def it_hardware(i: dict, p: dict, sz: dict, shell_credit_per_pod: float | None = None) -> dict:
-    """GPU racks + POD integration (IT line, not location-adjusted). All-in price overrides the build-up.
-    With no integration price entered and defaults on, integration per POD is ASSUMED cost-neutral with building the
-    white space on site: it equals the building-shell credit per POD (no public POD price exists)."""
+    """GPU racks for the IT line (not location-adjusted). An all-in POD price replaces the build-up. POD factory
+    integration is reported here for information but costed in the facility (Division 13): either the user's quote or,
+    with defaults on, an ASSUMED price equal to the site scope the POD replaces (no public POD price exists)."""
     n = sz["pods"]
     racks = n * sz["racks_per_pod"] * p["it_per_rack"]
     pp, pmw, integ = _f(i, "dsx_price_per_pod"), _f(i, "dsx_price_per_mw"), _f(i, "dsx_integration_per_pod")
@@ -231,16 +290,16 @@ def it_hardware(i: dict, p: dict, sz: dict, shell_credit_per_pod: float | None =
                 "basis": f"${pmw:,.0f}/MW x {sz['it_mw']:,.1f} MW (your price)", "complete": True, "tag": "Input"}
     if not integ and assume_defaults(i) and shell_credit_per_pod and shell_credit_per_pod > 0:
         a = float(shell_credit_per_pod)
-        return {"total": racks + n * a, "racks": racks, "integration": n * a, "assumed": True,
-                "basis": (f"{n * sz['racks_per_pod']:,} racks x ${p['it_per_rack']:,.0f} + {n:,} x ${a:,.0f} integration "
-                          "(Assumption: cost-neutral with the building shell each POD replaces; enter the POD maker's "
-                          "quote)"),
-                "complete": True, "tag": "Sourced + Assumption"}
-    it = racks + (n * integ if integ else 0.0)
-    return {"total": it, "racks": racks, "integration": n * integ if integ else None,
+        return {"total": racks, "racks": racks, "integration": n * a, "assumed": True,
+                "basis": (f"{n * sz['racks_per_pod']:,} racks x ${p['it_per_rack']:,.0f}; POD factory integration "
+                          f"{n:,} x ${a:,.0f} sits in the facility cost (Assumption: the same cost as the site work it "
+                          "replaces; enter the POD maker's quote)"),
+                "complete": True, "tag": "Estimate + Assumption"}
+    return {"total": racks, "racks": racks, "integration": n * integ if integ else None,
             "basis": (f"{n * sz['racks_per_pod']:,} racks x ${p['it_per_rack']:,.0f}"
-                      + (f" + {n:,} x ${integ:,.0f} integration" if integ else " + integration NOT INCLUDED")),
-            "complete": bool(integ), "tag": "Sourced + Input" if integ else "Sourced; integration missing"}
+                      + (f"; POD factory integration {n:,} x ${integ:,.0f} sits in the facility cost" if integ
+                         else "; POD factory integration NOT INCLUDED")),
+            "complete": bool(integ), "tag": "Estimate + Input" if integ else "Estimate; integration missing"}
 
 
 # ------------------------------------------------------------------ schedule
@@ -402,7 +461,7 @@ def summary(i, p, sz, it, sch, cost_rows, ck) -> dict:
         notes.append("POD factory integration price not entered: the IT line holds the racks only. Enter the POD "
                      "maker's quote (or an all-in POD price). No public price exists.")
     if it.get("assumed"):
-        notes.append("POD integration price is an assumption (cost-neutral with the building shell it replaces): "
+        notes.append("POD integration price is an assumption (priced the same as the site work the POD replaces): "
                      "enter the POD maker's quote to firm it up.")
     if sch.get("lead_assumed"):
         notes.append("POD lead time is an assumption (arrives when the site is ready): enter the POD maker's "

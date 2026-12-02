@@ -293,6 +293,9 @@ def test_no_company_names_in_outputs(pre):
     assert m is None, text[max(0, m.start() - 80): m.end() + 80]
 
 
+CITED = re.compile(r"https?://|Data Center Trends H1 2026|CBRE H1 2026|reference design")
+
+
 def test_names_only_in_procurement():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     supplier_names = re.compile("|".join(r"\b" + re.escape(n) + r"(?![\w])" for n in PR.S))
@@ -302,8 +305,12 @@ def test_names_only_in_procurement():
         if f == "docs/VERIFICATION.md":
             text = _strip_procurement(text)
         for rx in (NAMES, supplier_names):
-            m = rx.search(text)
-            assert m is None, (f, m.group(0))
+            for m in rx.finditer(text):
+                line = text[text.rfind("\n", 0, m.start()) + 1: text.find("\n", m.end())]
+                # Dec 2026: a firm may be named only as the cited source of a published figure (report title or link)
+                if CITED.search(line):
+                    continue
+                raise AssertionError((f, m.group(0), line[:120]))
 
 
 def test_llm_payload_has_schedule_and_risks(res):

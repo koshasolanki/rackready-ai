@@ -125,10 +125,12 @@ def test_rate_caveats_shown_unless_user_enters_rate():
     w = " ".join(E.run_model({"platform": "GB200 NVL72"})["warnings"])
     assert "ESTIMATE" in w and "no 3-year GB200 price" in w
     assert not any("3-year GB200" in x for x in E.run_model({"platform": "GB200 NVL72", "gpu_price": 5.0})["warnings"])
-    assert "ESTIMATE" in " ".join(E.run_model({"platform": "Vera Rubin NVL72"})["warnings"])
+    # Dec 2026: Vera Rubin is now priced from two published 3-year pre-order prices, flagged as pre-order
+    assert "pre-order" in " ".join(E.run_model({"platform": "Vera Rubin NVL72"})["warnings"])
+    assert not any("pre-order" in x for x in E.run_model({"platform": "Vera Rubin NVL72", "gpu_price": 7.0})["warnings"])
     assert not any("rental rate" in x.lower() for x in E.run_model({"platform": "H200 HGX"})["warnings"])  # sourced
     w0 = E.run_model({})["warnings"]                  # default Vera Rubin: only the labelled rate estimate
-    assert len(w0) == 1 and "ESTIMATE" in w0[0] and "Vera Rubin" in w0[0]
+    assert len(w0) == 1 and "pre-order" in w0[0] and "Vera Rubin" in w0[0]
     assert E.run_model({"platform": "GB300 NVL72"})["warnings"] == []
 
 
@@ -148,11 +150,14 @@ def test_contingency_default_15pct_sourced():
 def test_gpu_rates_one_basis():
     for n, rate in PL.RATE_3YR_MEDIAN.items():
         assert PL.PLATFORMS[n]["gpu_hr"] == rate and "median 3-year" in PL.PLATFORMS[n]["rate_note"], n
-    for n in ("GB200 NVL72", "Vera Rubin NVL72", "Kyber NVL144 (Vera Rubin Ultra)", "ASIC rack (estimated)"):
+    for n in ("GB200 NVL72", "Kyber NVL144 (Vera Rubin Ultra)", "ASIC rack (estimated)"):
         note = PL.PLATFORMS[n]["rate_note"]
         assert "ESTIMATE" in note and (" x " in note), n
+    vr = PL.PLATFORMS["Vera Rubin NVL72"]
+    assert vr["gpu_hr"] == PL.VR_RATE == round(sum(PL.VR_RATE_3YR.values()) / 2, 2) and "published 3-year" in vr["rate_note"]
     assert PL.GB200_RATE_EST == round(6.04 * PL.GB200_3YR_FACTOR, 2) == 4.73
-    every = [n for n in PL.PLATFORMS if n in PL.RATE_3YR_MEDIAN or "ESTIMATE" in PL.PLATFORMS[n]["rate_note"]]
+    every = [n for n in PL.PLATFORMS if n in PL.RATE_3YR_MEDIAN or "ESTIMATE" in PL.PLATFORMS[n]["rate_note"]
+             or n == "Vera Rubin NVL72"]
     assert set(every) == set(PL.PLATFORMS)
 
 

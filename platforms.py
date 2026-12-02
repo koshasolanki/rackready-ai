@@ -107,6 +107,23 @@ RATE_1YR_MEDIAN = {"H100 HGX": 2.58, "H200 HGX": 3.01, "B200 HGX": 4.68, "GB300 
 # GB200 estimate: its own 1-year median x the average 3-yr/1-yr ratio of the four GPUs priced both ways (0.783).
 GB200_3YR_FACTOR = round(sum(RATE_3YR_MEDIAN[k] / RATE_1YR_MEDIAN[k] for k in RATE_3YR_MEDIAN) / len(RATE_3YR_MEDIAN), 4)
 GB200_RATE_EST = round(RATE_1YR_MEDIAN["GB200 NVL72"] * GB200_3YR_FACTOR, 2)          # $4.73
+# Vera Rubin NVL72: the tracker has no Vera Rubin page yet, so the same method (each provider's lowest published
+# 3-year reserved price, then the median) is applied to the two providers that publish one, both read 2 Dec 2026:
+# Runware $7.25 (3 years, 50% upfront; $7.67 at 30%), https://runware.ai/compute ; STN $7.45 (3 years, indicative),
+# https://www.stninc.com/pricing ("GPUs are counted as packages, not dies: an NVL72 rack is 72 GPUs").
+# Both are pre-orders for capacity delivered from 2027. Same providers' GB300 3-year prices: $4.62 and $5.95.
+VR_RATE_3YR = {"Runware": 7.25, "STN": 7.45}
+VR_RATE = round(sum(VR_RATE_3YR.values()) / len(VR_RATE_3YR), 2)                      # $7.35 (median of two)
+# Vera Rubin NVL72 rack price WITHOUT the scale-out network: Morgan Stanley $7.80M (bill of materials as paid by
+# cloud providers, reported 21 May 2026, https://www.tomshardware.com/tech-industry/artificial-intelligence/nvidias-
+# memory-costs-soar-485-percent-latest-ai-systems-now-cost-usd7-8-million-to-build-memory-now-comprises-25-percent-
+# of-the-total-cost-rubin-gpus-a-mere-usd50-000-apiece) and Bernstein $9.1M including about $1.2M of networking, i.e.
+# about $7.9M without it (reported 12 Jun 2026, https://www.investing.com/news/technology-news/what-it-costs-to-deploy-
+# 1gw-of-nvidia-vera-rubin-infrastructure-4740730). The network is costed once, in the AI network fabric line, at
+# Bernstein's $1.2M per rack. (The earlier $8.5M was the midpoint of $7.8M and $9.1M, which counted part of the
+# network twice once the fabric line was added.)
+VR_RACK_PRICE = 7_850_000
+VR_NETWORK_PER_RACK = 1_200_000
 
 
 def _hw_parity_rate(it_per_rack: float, gpus: int) -> float:
@@ -165,20 +182,22 @@ P = {
                   "six or eight 33 kW power shelves; about 1,580 kg (3,483 lb), designed at 3,500 lb; about 90% liquid / 10% air."),
     "Vera Rubin NVL72": dict(
         label="NVIDIA Vera Rubin NVL72", status="shipping", year=2026,
-        kw=227.0, kw_peak=230.0, gpus=72, it_per_rack=8_500_000, weight_lb=4_000, rack_w_m=0.6, rack_d_m=1.068,
+        kw=227.0, kw_peak=230.0, gpus=72, it_per_rack=VR_RACK_PRICE, weight_lb=4_000, rack_w_m=0.6, rack_d_m=1.068,
         liquid=0.95, cdu_mw=1.3, rate=21_631_300, low=19_262_600, high=28_000_000, gsf_per_mw=2_000,
-        white_sf=30, fabric_per_mw=6_000_000, gpu_hr=_hw_parity_rate(8_500_000, 72), mix=_MIX["RUBIN"],   # was 9.00 (assumption)
-        rate_note=(f"Rental rate ${_hw_parity_rate(8_500_000, 72):.2f}/GPU-hr is an ESTIMATE: no public Vera Rubin rental "
-                   "price was found (2 Dec 2026). Derived as GB300's 3-year median ($5.10) x the ratio of IT hardware "
-                   "cost per GPU (the app's estimates: $8.5M/72 vs $4.0M/72 per rack), i.e. the same rental revenue "
-                   "per dollar of hardware as GB300. Test a range."),
+        white_sf=30, fabric_per_mw=VR_NETWORK_PER_RACK / 0.227, gpu_hr=VR_RATE, mix=_MIX["RUBIN"],   # was 10.84 (estimate)
+        rate_note=(f"Rental rate ${VR_RATE:.2f} per GPU-hour (72 GPUs per rack, counted as packages) is the median of "
+                   "the two published 3-year reserved prices: Runware $7.25 (https://runware.ai/compute) and STN $7.45, "
+                   "indicative (https://www.stninc.com/pricing), both read 2 Dec 2026, both pre-orders for capacity "
+                   "from 2027. Same method as the other platforms; only two providers, so test a range."),
         spec_note="NVIDIA now names this rack Vera Rubin NVL72 (72 GPU packages, 144 dies; earlier called NVL144). "
                   "Production shipments began Aug 2026 (NVIDIA Q2 FY27 earnings call, 26 Aug 2026). Up to 227 kW thermal "
                   "design power and four 110 kW power shelves (NVIDIA reference architecture, "
                   "https://docs.nvidia.com/reference-architectures/vera-rubin-nvl72-ai-factory/system-hardware); "
                   "NVIDIA's Oct 2026 datasheet also lists MaxQ 187 kW and MaxLPS 156 kW operating modes (as reported "
                   "by resellers; the app designs at MaxP 227 kW). Single-wide MGX rack of roughly 4,000 lb (NVIDIA). Footprint "
-                  "assumed the same as GB300 (600 x 1,068 mm). Peak power, price and rental rate are estimates."),
+                  "assumed the same as GB300 (600 x 1,068 mm). Rack price $7.85M without the scale-out network (Morgan Stanley "
+                  "$7.80M; Bernstein $9.1M including $1.2M of networking) plus $1.2M per rack of network (Bernstein). "
+                  "Peak power is an estimate."),
     "Kyber NVL144 (Vera Rubin Ultra)": dict(
         label="NVIDIA Kyber NVL144 rack, Vera Rubin Ultra (announced)", status="announced", year=2027,
         kw=600.0, kw_peak=660.0, gpus=576, it_per_rack=21_000_000, weight_lb=8_000, rack_w_m=1.2, rack_d_m=1.2,

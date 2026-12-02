@@ -71,7 +71,11 @@ def test_full_output_like_other_platforms():
 def test_cost_changes_land_in_divisions():
     r, s = _run(), _stick(platform=DX.DEFAULT_PLATFORM, it_mw=63 * 7 * 0.227)
     ch = {n: (c, a) for n, c, a in r["design"]["cost"]["changes"] if n.startswith("DSX POD")}
-    assert len(ch) == 5
+    assert len(ch) == 9
+    moved = [a for n, (c, a) in ch.items() if a < 0]
+    assert len(moved) == 4                                      # shell, row power, manifolds, cabling
+    integ = ch["DSX POD: POD factory integration: the scope above, built in the factory"]
+    assert integ[0] == "13" and abs(integ[1] + sum(moved)) < 1  # cost-neutral assumption: no double count, no free lunch
     rpc = ch["DSX POD: 800 VDC conversion, net of UPS and LV credit"]
     assert rpc[0] == "26" and abs(rpc[1] - 300_000 * r["design"]["it_mw"]) < 1
     shell = ch["DSX POD: building shell not needed for the white space"][1]
@@ -92,7 +96,7 @@ def test_sst_and_override_and_ac_feed():
     a = _run(dsx_conversion=DX.CONV_SST)
     assert DX.DC_NET[DX.CONV_SST] == 300_000
     b = _run(dc_cost_per_mw=123_000)
-    row = [x for x in b["design"]["dsx"]["cost_rows"] if x["Division"] == "26"][0]
+    row = [x for x in b["design"]["dsx"]["cost_rows"] if x["Division"] == "26" and not x.get("Moved")][0]
     assert row["Tag"] == "Input" and abs(row["Amount"] - 123_000 * b["design"]["it_mw"]) < 1
     c = _run(dsx_feed=DX.FEED_AC)
     assert not any("800 VDC conversion, net" in n for n, _c, _a in c["design"]["cost"]["changes"])
@@ -107,9 +111,12 @@ def test_it_line_integration_required_and_overrides():
     assert x["status"] == "Incomplete" and not x["it"]["complete"]
     assert r["design"]["it_hw"] == 441 * E.PL.PLATFORMS[DX.DEFAULT_PLATFORM]["it_per_rack"]
     r2 = _run(dsx_integration_per_pod=2_000_000, dsx_lead_weeks=26)
-    assert r2["design"]["it_hw"] == r["design"]["it_hw"] + 63 * 2_000_000
+    assert r2["design"]["it_hw"] == r["design"]["it_hw"]          # IT line is the racks; integration is facility scope
+    q = {n: a for n, _c, a in r2["design"]["cost"]["changes"]}
+    assert q["DSX POD: POD factory integration (your quote)"] == 63 * 2_000_000
     r3 = _run(dsx_price_per_pod=70_000_000)
     assert r3["design"]["it_hw"] == 63 * 70_000_000
+    assert not any("factory integration" in n for n, _c, a in r3["design"]["cost"]["changes"] if a)
 
 
 def test_pod_clock_waits_for_site():
@@ -146,10 +153,10 @@ def test_ten_checks_pass_fail_enter():
 
 def test_every_default_tagged():
     tags = {t for _a, _b, t, _d in DX.FACTS}
-    assert tags <= {"Sourced", "Estimate", "Claim", "Input"}
+    assert tags <= {"Sourced", "Estimate", "Claim", "Input", "Assumption"}
     assert all(d for *_x, d in DX.FACTS)
     for row in _run()["design"]["dsx"]["cost_rows"]:
-        assert row["Tag"] in {"Sourced", "Estimate", "Input"} and row["Method"]
+        assert row["Tag"] in {"Sourced", "Estimate", "Input", "Included in POD", "Assumption"} and row["Method"]
 
 
 @pytest.mark.parametrize("kw", [dict(), dict(dsx_heat=DX.HEAT_TOWER, dsx_feed=DX.FEED_AC, size_by="Racks", racks=50)])
@@ -186,5 +193,5 @@ def test_app_dsx_mode_renders():
     at.number_input(key="w_dsx_int").set_value(2_000_000.0).run()
     assert not at.exception, [e.message for e in at.exception]
     body = " ".join(m.value for m in at.markdown)
-    for s in ("NVIDIA DSX POD", "Ten site checks", "cost build-up", "POD clock", "facts vs estimates"):
+    for s in ("NVIDIA DSX POD", "Ten site checks", "What the POD includes", "POD clock", "facts vs estimates"):
         assert s in body, s

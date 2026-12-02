@@ -134,9 +134,10 @@ def derive(basics: dict, preset: dict | None = None) -> dict:
                  "Seven Vera Rubin NVL72 racks per POD (NVIDIA keynote, Oct 2026); your size rounded up to whole PODs."),
             _row("Delivery", "Delivery to running", f"{DX.INSTALL_DAYS:.0f} days per POD", SOURCED,
                  "NVIDIA: \"as little as 14 days\" on a prepared site (vendor best case)."),
-            _row("Delivery", "POD integration price", "Assumed cost-neutral vs building the white space on site",
-                 ASSUMPTION, "No public price. Default: factory integration per POD = the building shell the POD "
-                             "replaces, so results show at once; enter the POD maker's quote in the overrides."),
+            _row("Delivery", "POD integration price", "Assumed equal to the site work the POD replaces",
+                 ASSUMPTION, "No public price. Default: factory integration costs the same as the site scope the POD "
+                             "replaces (shell, row power, manifolds, cabling), so nothing is counted "
+                             "twice; enter the POD maker's quote in the overrides."),
             _row("Delivery", "POD lead time", "Assumed to arrive when the site is ready", ASSUMPTION,
                  "No public lead time. Default: ordered to arrive at site-ready, so it does not set the date; enter "
                  "the POD maker's committed lead time in the overrides."),
