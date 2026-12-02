@@ -85,7 +85,7 @@ def test_default_worked_example_numbers():
     assert v["cool_tons"] == pytest.approx(30_024, abs=5)
     assert v["tcs_lps"] == pytest.approx(2252, abs=3)
     assert v["busway_rating"] == 3000
-    assert d["facility_per_mw"] == pytest.approx(19.84e6, rel=0.005)
+    assert d["facility_per_mw"] == pytest.approx(21.03e6, rel=0.005)   # 15% contingency (was 19.84e6 at 8%)
     assert abs(sum(d["lines"].values()) - d["capex"]) < 1
 
 
@@ -214,7 +214,7 @@ def test_resilience_ordering():
 
 def test_contingency_and_fuel_move_cost():
     base = gf()["design"]["capex"]
-    assert gf(contingency=0.15)["design"]["capex"] > base
+    assert gf(contingency=0.20)["design"]["capex"] > base
     assert gf(fuel_hours=96)["design"]["capex"] > base
 
 

@@ -312,7 +312,9 @@ with st.sidebar:
         st.markdown("**Cost**")
         if gf:
             inputs["contingency"] = st.slider("Contingency", 0.0, 0.25, D["contingency"], 0.01,
-                                              help="Design and pricing contingency at planning stage.")
+                                              help="Design and pricing contingency at planning stage. Default 15%: the cost-engineering "
+                                                   "profession's risk guide gives 20%, 15% and 10% as simple example "
+                                                   "contingencies for early, feasibility and budget-stage estimates.")
             inputs["owner_pct"] = st.slider("Owner costs", 0.0, 0.10, D["owner_pct"], 0.005,
                                             help="Permits, owner's team, builder's risk insurance.")
             land = float(st.number_input("Land $/acre (0 = location default)", 0.0, 50e6, 0.0, step=50_000.0,

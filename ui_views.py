@@ -828,10 +828,13 @@ SOURCES = [
     ("US government energy statistics, 2026", "US industrial electricity about 9 cents/kWh"),
     ("2025 transformer supply-chain study and 2026 procurement surveys", "Large power transformers: 128 weeks average (Q2 2025), waitlists about 162 weeks (Oct 2026, planning midpoint); "
      "MV switchgear 52-104 weeks; large diesel gensets 50-110 weeks"),
-    ("Public GPU rental trackers, Nov 30, 2026", "Per GPU-hr, spot to on-demand: H100 $1.54-11.06; H200 $2.29-10.60; "
-     "B200 $4.09-14.24; GB300 on-demand $15-18. Model defaults use the lowest 3-year commitment price"),
+    ("Public GPU price tracker (providers' own pricing pages), updated Dec 1, 2026", "Model defaults, one basis for "
+     "every platform: median 3-year reserved price per GPU-hr. H100 $2.24, H200 $2.37, B200 $3.98, GB300 $5.10; GB200 "
+     "(no 3-year price listed), Vera Rubin, Kyber and ASIC are labelled estimates"),
+    ("Public GPU rental trackers, Dec 2, 2026", "Per GPU-hr, lowest spot or reserved to highest on-demand: H100 "
+     "$1.18-11.06; H200 $2.00-10.60; B200 $3.15-14.24; GB200 $3.63-27.04 (deal to hyperscaler list); GB300 $4.62-18.00"),
     ("Public GPU contract-price tracker, rows dated Oct 2026", "GB300 3-year contracts about $4.62-7.15/GPU-hr; "
-     "GB200 large-cloud 3-year $11.90, neocloud on-demand $10.50"),
+     "GB200 large-cloud 3-year $11.90; reported 3-year GB200 NVL72 deal $3.63 (Jun 2026)"),
     ("US government diesel price survey, week of Nov 30, 2026", "US on-highway diesel about $5.47/gal"),
     ("Power-sector research, Oct 30, 2026", "Virginia grid wait 54 months at best, Ohio 84; heavy-frame gas turbine "
      "waitlist 278 weeks; transformer waitlist 162 weeks; circuit breakers 137 weeks"),
@@ -858,7 +861,8 @@ def tab_assumptions(res):
     _mk("**Main assumptions** (change them in the sidebar under Advanced and Financial)")
     x = res["design"] if res["mode"] == "greenfield" else res["future"]
     rows = [("Location factor", f"{E.REGIONS[i['region']]['factor']:.2f} vs N. Virginia", "Market cost indices; assumption"),
-            ("Contingency", f"{cont:.0%}", "Planning stage; assumption. Applied once: the cost basis holds 4%, only the difference is added; the Monte Carlo replaces it rather than adding to it"),
+            ("Contingency", f"{cont:.0%}", E.CONTINGENCY_NOTE if abs(cont - E.CONTINGENCY_DEFAULT) < 1e-9 else
+             "Your entry (default " + f"{E.CONTINGENCY_DEFAULT:.0%}" + "). " + E.CONTINGENCY_NOTE.split(". ", 1)[1]),
             ("Escalation", f"{float(i.get('escalation') or 0):.0%}/yr to construction mid-point", "Assumption; 2026 cost index: North America up 13% this year, 6-10% expected next year"),
             ("Power price", f"${x['power_cost']:.3f}/kWh", "Regional default; US government energy statistics"),
             ("GPU rental", f"${x['gpu_price']:.2f}/GPU-hr at {i['utilization']:.0%} utilization",

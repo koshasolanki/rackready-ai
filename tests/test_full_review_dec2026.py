@@ -7,6 +7,7 @@ import pytest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import engine as E  # noqa: E402
 import llm  # noqa: E402
+import platforms as PL  # noqa: E402
 
 
 # ------------------------------------------------------------------ security: owner's key never leaves the owner's endpoint
@@ -122,7 +123,41 @@ def test_rack_footprint_note_mentions_seismic_and_point_loads():
 # ------------------------------------------------------------------ data: rental-rate caveats
 def test_rate_caveats_shown_unless_user_enters_rate():
     w = " ".join(E.run_model({"platform": "GB200 NVL72"})["warnings"])
-    assert "only public 3-year GB200 list price" in w
+    assert "ESTIMATE" in w and "no 3-year GB200 price" in w
     assert not any("3-year GB200" in x for x in E.run_model({"platform": "GB200 NVL72", "gpu_price": 5.0})["warnings"])
-    assert "assumption" in " ".join(E.run_model({"platform": "Vera Rubin NVL72"})["warnings"])
+    assert "ESTIMATE" in " ".join(E.run_model({"platform": "Vera Rubin NVL72"})["warnings"])
+    assert not any("rental rate" in x.lower() for x in E.run_model({"platform": "H200 HGX"})["warnings"])  # sourced
     assert E.run_model({})["warnings"] == []          # default GB300 first screen unchanged
+
+
+# ------------------------------------------------------------------ one GPU rate basis, contingency 15% (Dec 2, 2026)
+def test_contingency_default_15pct_sourced():
+    assert E.DEFAULT_INPUTS["contingency"] == E.CONTINGENCY_DEFAULT == 0.15
+    assert "AACE" in E.CONTINGENCY_NOTE
+    for name, p in E.PRESETS.items():
+        r = E.run_model(p)
+        if r["mode"] == "greenfield":
+            assert r["design"]["cost"]["contingency_pct"] == 0.15, name
+    lo = E.run_model({"contingency": 0.08})["design"]["cost_lines"]["total"]
+    hi = E.run_model({})["design"]["cost_lines"]["total"]
+    assert hi > lo
+
+
+def test_gpu_rates_one_basis():
+    for n, rate in PL.RATE_3YR_MEDIAN.items():
+        assert PL.PLATFORMS[n]["gpu_hr"] == rate and "median 3-year" in PL.PLATFORMS[n]["rate_note"], n
+    for n in ("GB200 NVL72", "Vera Rubin NVL72", "Kyber NVL144 (Vera Rubin Ultra)", "ASIC rack (estimated)"):
+        note = PL.PLATFORMS[n]["rate_note"]
+        assert "ESTIMATE" in note and (" x " in note), n
+    assert PL.GB200_RATE_EST == round(6.04 * PL.GB200_3YR_FACTOR, 2) == 4.73
+    every = [n for n in PL.PLATFORMS if n in PL.RATE_3YR_MEDIAN or "ESTIMATE" in PL.PLATFORMS[n]["rate_note"]]
+    assert set(every) == set(PL.PLATFORMS)
+
+
+def test_gpu_rate_ordering_sensible():
+    g = {n: PL.PLATFORMS[n]["gpu_hr"] for n in PL.PLATFORMS}
+    # per GPU, newer NVIDIA generations rent for more on the one basis (Kyber is priced per die, so per package x2)
+    seq = [g["H100 HGX"], g["H200 HGX"], g["B200 HGX"], g["GB200 NVL72"], g["GB300 NVL72"], g["Vera Rubin NVL72"]]
+    assert seq == sorted(seq)
+    assert 2 * g["Kyber NVL144 (Vera Rubin Ultra)"] > g["GB300 NVL72"]
+

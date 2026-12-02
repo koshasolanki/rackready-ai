@@ -171,4 +171,4 @@ def test_sample_narrative_future_paths_match_model():
     f = E.run_model()["future"]
     for x in f["paths"]:
         assert f"present cost {R.money(x['pv_total'])}" in txt, x["path"]
-    assert "516 psf, against 507 psf" in txt and round(f["provisions_cost"] / 1e6) == 505
+    assert "516 psf, against 507 psf" in txt and round(f["provisions_cost"] / 1e6) == 535   # 15% contingency (was 505 at 8%)

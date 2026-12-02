@@ -186,6 +186,18 @@ OPEX = {"maintenance_pct": 0.02, "insurance_pct": 0.003, "property_tax_pct": 0.0
 LONG_LEAD = [(name, lo, hi, basis) for _k, name, lo, hi, _t, basis in CX.LEAD_TIMES]
 TRANSFORMER_WEEKS = 162   # planning midpoint (Oct 2026 waitlists); 128 = Q2 2025 average
 
+# Default planning contingency 15% (was 8%). Basis: AACE International PGD 02, Guide to Quantitative Risk Analysis
+# (https://library.aacei.org/pgd02/pgd02.shtml, read 2 Dec 2026) gives "20, 15, and 10 percent for Class 5, 4 and 3"
+# as an example of simple predetermined percentages (and warns they are generally not recommended over a risk
+# analysis); AACE RP 119R-21 (Rev. 28 Nov 2022, https://web.aacei.org/docs/default-source/toc/toc_119r-21.pdf) notes
+# a Class 5-style +50/-30% range goes with a contingency of about 25%. This early estimate is labelled +/-30-50%
+# (Class 5-like), so 15% is a planning ASSUMPTION at the low end of those references; the Monte Carlo tab shows P50/P80.
+CONTINGENCY_DEFAULT = 0.15
+CONTINGENCY_NOTE = ("15% planning assumption (was 8%). The cost-engineering profession's risk guide (AACE International) "
+                    "gives 20%, 15% and 10% as simple example contingencies for early, feasibility and budget-stage "
+                    "estimates, and ties a +50/-30% accuracy range to about 25%. Applied once: the cost basis holds "
+                    "4%, only the difference is added; the Monte Carlo replaces it rather than adding to it")
+
 DEFAULT_INPUTS = {
     "project_type": GREENFIELD, "project_name": "AI campus - 100 MW",
     "size_by": "IT MW", "it_mw": 100.0, "racks": 200,
@@ -198,7 +210,7 @@ DEFAULT_INPUTS = {
     "power_cost": None, "utilization": 0.80, "years": 10, "gpu_price": None, "price_change": -0.08,
     "include_it": True, "include_fabric": True,
     # cost options
-    "contingency": 0.08, "owner_pct": 0.03, "escalation": 0.06, "land_per_acre": None,
+    "contingency": CONTINGENCY_DEFAULT, "owner_pct": 0.03, "escalation": 0.06, "land_per_acre": None,
     "interconnect": None, "months_to_power": 54,   # fallback only; the region default (GRID_WAIT) applies when unset
     "scale_adjust": True,
     "design_months": 9, "construction_months": None,
@@ -862,8 +874,8 @@ def _warnings(res):
                  "confirm with the platform and system makers before committing budget.")
     if p.get("timing_note"):
         w.append(f"{p['label']}: {p['timing_note']}")
-    if p.get("rate_note") and not i.get("gpu_price"):
-        w.append(f"{p['label']}: {p['rate_note']}")
+    if p.get("rate_note") and "ESTIMATE" in p["rate_note"] and not i.get("gpu_price"):
+        w.append(f"{p['label']}: {p['rate_note']}")     # estimated rental rates only; sourced rates sit in Assumptions
     if p.get("status") == "speculative":
         w.append(f"{p['kw']:,.0f} kW/rack is beyond announced products: the cost basis is speculative.")
     if p.get("status") == "estimated":
@@ -917,18 +929,20 @@ RANGES = {
                                     "128 weeks"),
     "wue": (0.0, 2.6, "WUE L/kWh: dry/closed loop about 0-0.5; evaporative towers about 1.8-2.4"),
 }
-# (low, high) $/GPU-hr across spot, reserved and on-demand. Re-read 30 Nov - 1 Dec 2026:
-# H100/H200/B200: public GPU cloud price brief, lowest spot to highest on-demand, 14 providers, 30 Nov 2026
-#   (https://gpu.gl/market/): H100 SXM 1.54-11.06, H200 SXM 2.29-10.60, B200 4.09-14.24 (was 1.30-4.50, 2.09-5.40, 3.69-8.60).
-# GB200: public contract-price tracker, neocloud on-demand $10.50 to hyperscaler-region 1-year $17.31, rows dated
-#   30 Oct 2026 (https://computemarketprice.com/contracts/) (was 6.00-16.00; the brief lists one on-demand price, $16.00).
-# GB300: 3-year list low $4.62 (contract tracker, rows dated Oct 2026) to on-demand high $18.00
-#   (https://gpu.gl/market/, 30 Nov 2026).
+# (low, high) $/GPU-hr across spot, reserved and on-demand. Re-read 2 Dec 2026 (was 30 Nov 2026):
+# low = lowest public spot or reserved price on either tracker below; high = highest on-demand list price.
+#   H100 SXM 1.18-11.06, H200 2.00-10.60, B200 3.15-14.24: amcompute.com GPU price pages (updated 1 Dec 2026; spot /
+#   3-year lows) and the gpu.gl market brief dated 2 Dec 2026 (https://gpu.gl/market/; on-demand highs).
+# GB200 NVL72 3.63-27.04: reported 3-year deal (HIVE -> Cohere, Jun 2026, https://computemarketprice.com/contracts/) to
+#   Azure West US 3 on-demand list (https://gpueconomy.com/providers/azure/gb200, read 2 Dec 2026). The lowest LISTED
+#   GB200 price is $6.04 (1-year, amcompute.com), so the app's $4.73 estimate sits between deal and list prices.
+# GB300 4.62-18.00: lowest 3-year list (amcompute.com / computemarketprice.com) to highest on-demand (gpu.gl, 2 Dec 2026).
+# The DEFAULT rates use one basis for every platform: platforms.RATE_BASIS.
 GPU_MARKET = {
-    "H100 HGX": (1.54, 11.06), "H200 HGX": (2.29, 10.60), "B200 HGX": (4.09, 14.24), "GB200 NVL72": (10.50, 17.31),
+    "H100 HGX": (1.18, 11.06), "H200 HGX": (2.00, 10.60), "B200 HGX": (3.15, 14.24), "GB200 NVL72": (3.63, 27.04),
     "GB300 NVL72": (4.62, 18.00),
 }
-GPU_MARKET_DATE = "30 Nov 2026"
+GPU_MARKET_DATE = "2 Dec 2026"
 GPU_CONTRACT_RANGE = {"GB300 NVL72": (4.62, 7.15)}   # 3-year list range; tracker rows dated Oct 2026
 
 
@@ -954,7 +968,8 @@ def benchmark_checks(res):
     if name in GPU_MARKET:
         lo, hi = GPU_MARKET[name]
         out.append({"check": "gpu_price", "value": price, "low": lo, "high": hi, "ok": lo <= price <= hi,
-                    "source": f"{name} rental $/GPU-hr, public trackers read {GPU_MARKET_DATE} (spot to on-demand)"})
+                    "source": f"{name} rental $/GPU-hr, public trackers read {GPU_MARKET_DATE} (lowest spot or reserved to "
+                              f"highest on-demand); default = {PL.RATE_BASIS}"})
     return out
 
 

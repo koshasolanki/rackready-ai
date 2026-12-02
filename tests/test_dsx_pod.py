@@ -161,7 +161,8 @@ def test_no_company_names_in_dsx_outputs(kw):
 
 
 # Totals with DSX off, pinned after stacking on PR #2 (benchmark update: diesel $5.47, 13% size factor below 20 MW)
-PINNED = {"100 MW AI campus": 2367916484.34, "10 MW edge AI hall": 215066978.66}
+# Dec 2, 2026: default contingency 15% (was 8%: 2367916484.34 / 215066978.66)
+PINNED = {"100 MW AI campus": 2504234546.38, "10 MW edge AI hall": 227536173.91}
 
 
 @pytest.mark.parametrize("name", list(PINNED))
