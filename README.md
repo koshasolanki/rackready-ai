@@ -35,8 +35,8 @@ full Markdown report, CSV tables and an Excel file with every table.
 
 | Preset | Design | Total | Per MW IT | Every line ticked | Payback | Ready for IT | Verdict |
 |---|---|---|---|---|---|---|---|
-| 100 MW AI campus | GB300 NVL72, 741 racks, D2C, PUE 1.20 | $2.37B | $23.7M | $6.12B | 3.9 years | about 59–62 months from start (54-month N. Virginia utility wait) | Build today + future-ready provisions |
-| 10 MW edge AI hall | H200 HGX, 239 racks, rear-door hybrid, PUE 1.35 | $215.1M | $21.5M | $588.6M | 3.2 years | about 25–38 months from start | Build today + future-ready provisions |
+| 100 MW AI campus | GB300 NVL72, 741 racks, D2C, PUE 1.20 | $2.50B | $25.0M | $6.25B | 6.5 years | about 59–62 months from start (54-month N. Virginia utility wait) | Build today + future-ready provisions |
+| 10 MW edge AI hall | H200 HGX, 239 racks, rear-door hybrid, PUE 1.35 | $227.5M | $22.8M | $601.0M | none within the 10-year analysis at $2.37/GPU-hr (NPV −$203M) | about 25–38 months from start | Build today + future-ready provisions |
 
 ## Try it
 
@@ -196,6 +196,12 @@ rackready_ai/
 ![Future-ready tab: present cost of the three paths and the provisions to build in](docs/future_ready.png)
 
 ## Changelog
+
+### Round 7 (Dec 2026): contingency 15%, one GPU rate basis, PR #3 merged in
+- **Default contingency 15% (was 8%).** The cost-engineering profession's risk-analysis guide gives 20%, 15% and 10% as simple example contingencies for early, feasibility and budget-stage estimates, and ties a +50/-30% accuracy range to about 25% (sources and links in docs/VERIFICATION.md). 15% is a planning assumption at the low end; the Monte Carlo tab still replaces it rather than adding to it.
+- **One rental-rate basis for every GPU:** the median 3-year reserved price across providers on one public tracker (AM Compute, updated Dec 1, 2026): H100 $2.24, H200 $2.37, B200 $3.98, GB300 $5.10. GB200 ($4.73), Vera Rubin ($10.84), Kyber ($3.35 per die) and the ASIC rack ($2.29) have no 3-year price there and are labelled estimates with the derivation shown. The older GB200 no longer out-earns GB300.
+- **Headline changes:** 100 MW total $2.37B → $2.50B ($23.7M → $25.0M per MW), NPV from ready for IT $2.47B → $838M, from today $1.25B → $109M, payback 3.8 → 6.5 years. 10 MW total $215.1M → $227.5M, NPV $413M → −$203M, no payback within the 10-year analysis period: H200 3-year rates ($2.37) do not cover a new 10 MW build. Most of the swing is the GPU rate, not the contingency.
+- Build early and wait for power stays the default; the later-start alternative's extra escalation (now about $328M at 100 MW, was $309M at 8% contingency) is shown, not added.
 
 ### Round 6 (Dec 2026): independent expert review
 The full review (10 lenses, with severity, evidence and fix for each finding) is in docs/EXPERT_REVIEW.md. Verified fixes:

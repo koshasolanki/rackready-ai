@@ -27,13 +27,13 @@ Roadmap weights, prices and rental rates for Rubin, Kyber and the ASIC rack are 
 
 | Item | Value used | Range | Status | Source |
 |---|---|---|---|---|
-| Air-cooled facility (15 kW/rack) | $12.0M/MW (+8% contingency -> $12.4M) | $10-15M/MW | Verified | 2026 global data center outlook (real-estate advisor): $11.3M/MW average shell & core (air-cooled); 2026 cost guide: US & Canada $17.6M/MW all-in |
+| Air-cooled facility (15 kW/rack) | $12.0M/MW (+15% contingency -> $13.2M) | $10-15M/MW | Verified | 2026 global data center outlook (real-estate advisor): $11.3M/MW average shell & core (air-cooled); 2026 cost guide: US & Canada $17.6M/MW all-in |
 | H100 HGX facility | $17.0M/MW | $15-25M+/MW | Verified range | 2026 outlook: AI fit-out up to $25M/MW; 2026 cost index: US AI-ready builds about +10%, advanced AI sites $14-16/W |
-| GB300 NVL72 facility | $19.2M/MW basis -> $19.8M/MW at 8% contingency | $15-25M+/MW | Verified range | as above |
+| GB300 NVL72 facility | $19.2M/MW basis -> $21.1M/MW at 15% contingency | $15-25M+/MW | Verified range | as above |
 | Vera Rubin facility | $21.6M/MW | $15-25M+/MW | Derived; estimate | interpolated on the density ladder |
 | Kyber 600 kW facility | $30.3M/MW | above $25M/MW | **Estimate** | no public cost data yet for 600 kW halls |
 | Cost growth | escalation 6%/yr to construction mid-point | 6-13%/yr | Verified (low end of the outlook) | 2026 cost index: North America +13% in 2026, global 6%, 6-10% expected next year; 2026 cost guide (+21% since Q4 2024) |
-| Contingency | 8% (planning) | 5-15% | Assumption | standard planning practice |
+| Contingency | 15% (planning; was 8%) | 10-25%+ for Class 5-4 | Assumption, referenced | AACE International PGD 02, Guide to Quantitative Risk Analysis (https://library.aacei.org/pgd02/pgd02.shtml, read 2 Dec 2026): "20, 15, and 10 percent for Class 5, 4 and 3" as an example of simple predetermined percentages, which AACE says are generally not recommended over a risk analysis. AACE RP 119R-21 (Rev. 28 Nov 2022, https://web.aacei.org/docs/default-source/toc/toc_119r-21.pdf): a +50/-30% range goes with a contingency of about 25%. The app's ±30-50% label is Class 5-like, so 15% is at the low end; the Monte Carlo tab gives P50/P80. |
 | Owner costs | 3% | 2-5% | Assumption | |
 | Location factors (N. Virginia = 1.00) | Dallas 0.92, Phoenix 0.90, NY/NJ 1.12, Dublin 0.90, Nordics 1.07, Singapore 1.26, Mumbai 0.58 | ratios of public $/W indices | Derived | 2025-26 cost index ($/W: Singapore 14.5, NJ 12.9, Stockholm 12.3, Dublin 10.0, Phoenix 9.8, Mumbai 6.6); 2026 market ranges |
 | Utility interconnection | $80k per MW of service | highly site-specific | Assumption | |
@@ -62,16 +62,28 @@ widened for Blackwell (below).
 | Insurance / property tax | 0.3% / 0.5% of facility cost | site-specific | Assumption | |
 | Cloud operations overhead | 15% of revenue | 10-20% | Assumption | |
 
-## 4. GPU rental prices (re-read 30 Nov - 1 Dec 2026)
+## 4. GPU rental prices: one basis (re-read 2 Dec 2026)
 
-| Platform | Default $/GPU-hr | Public range (spot to on-demand) | Status | Source |
-|---|---|---|---|---|
-| H100 | $2.97 (was $2.50) | $1.54-11.06 (lowest spot to highest on-demand, 14 providers; 3-year commitment low $2.97) | Verified | https://gpu.gl/market/ (30 Nov 2026) |
-| H200 | $4.65 (was $3.25) | $2.29-10.60 (was $2.09-5.40); default = 3-year commitment low, same method as the GB300 default | Verified | https://gpu.gl/market/ (30 Nov 2026) |
-| B200 | $7.09 (was $4.50) | $4.09-14.24 (was $3.69-8.60); default = 3-year commitment low | Verified | https://gpu.gl/market/ (30 Nov 2026) |
-| GB200 NVL72 | $11.90 (was $6.00) | $10.50-17.31 (was $6-16): neocloud on-demand to large-cloud 1-year; default = large-cloud 3-year list | Verified | https://computemarketprice.com/contracts/ (rows dated 30 Oct 2026); the price brief lists one on-demand price, $16.00 |
-| GB300 NVL72 | $5.90 | on-demand $15.01-18.00 (30 Nov 2026); 3-year list prices $4.62-7.15 (rows dated Oct 2026, re-read 1 Dec 2026); default set to the mid-market contract rate | Verified | https://gpu.gl/market/ ; https://computemarketprice.com/contracts/ |
-| Vera Rubin / Kyber / ASIC rack | $9.00 / $3.00 / $3.00 | no market yet | **Estimate** | |
+Every default rate uses ONE basis: the **median 3-year reserved price across providers** on one public tracker,
+AM Compute's GPU cloud price pages (https://www.amcompute.com/gpu-cloud-prices/, prices read from each provider's own
+pricing page, page "Updated December 1, 2026", re-read 2 Dec 2026; each provider counted once at its lowest 3-year
+price). Median, not lowest, so one outlier seller does not set the rate. Where that tracker has no 3-year price the
+rate is an **estimate** and the derivation is stated (also shown as a warning in the app).
+
+| Platform | Default $/GPU-hr | Was | Basis / derivation | Status | Public range (lowest spot or reserved to highest on-demand) |
+|---|---|---|---|---|---|
+| H100 HGX | $2.24 | $2.97 (gpu.gl 3-yr low) | 3-yr median, 3 providers (lowest $2.13); 1-yr median $2.58 | Verified | $1.18-11.06 |
+| H200 HGX | $2.37 | $4.65 (gpu.gl 3-yr low, one listing above its own 1-yr price) | 3-yr median, 3 providers (lowest $2.00); 1-yr median $3.01 | Verified | $2.00-10.60 |
+| B200 HGX | $3.98 | $7.09 (gpu.gl 3-yr low) | 3-yr median, 5 providers (lowest $3.50); 1-yr median $4.68 | Verified | $3.15-14.24 |
+| GB200 NVL72 | $4.73 | $11.90 (one hyperscaler 3-yr list) | **Estimate**: no 3-yr price on the tracker; 1-yr median $6.04 (one provider) x 0.783 = average 3-yr/1-yr ratio of H100, H200, B200, GB300 on the same tracker. Cross-checks: reported 3-yr GB200 NVL72 deal $3.63 (Jun 2026) and Azure West US 3 3-yr list $11.90 (https://computemarketprice.com/contracts/, re-read 2 Dec 2026) | Estimate | $3.63-27.04 (deal to Azure on-demand list, https://gpueconomy.com/providers/azure/gb200, 2 Dec 2026) |
+| GB300 NVL72 | $5.10 | $5.90 (mid-market pick) | 3-yr median, 3 providers ($4.62, $5.10, $5.95); 1-yr median $8.17 | Verified | $4.62-18.00 |
+| Vera Rubin NVL72 | $10.84 | $9.00 (assumption) | **Estimate**: GB300 $5.10 x IT hardware cost per GPU ratio ($8.5M/72 vs $4.0M/72, the app's estimates) = same rental per hardware dollar | Estimate | no market yet |
+| Kyber NVL144 | $3.35 per die ($6.69 per package) | $3.00 (assumption) | **Estimate**: GB300 $5.10 x ($21M/576 vs $4.0M/72) | Estimate | no market yet |
+| ASIC rack | $2.29 | $3.00 (assumption) | **Estimate**: GB300 $5.10 x ($1.6M/64 vs $4.0M/72) | Estimate | no market |
+
+Ordering on this basis is sensible per GPU: H100 < H200 < B200 < GB200 (est.) < GB300 < Vera Rubin (est.); Kyber is
+counted per die, so its per-package rate is about $6.69. Ranges: lows from AM Compute (spot / 3-year) and highs from the
+gpu.gl market brief dated 2 Dec 2026 (https://gpu.gl/market/). Snapshots of the source pages are kept outside the repo.
 
 The original "$2-4/GPU-hr" sanity range only holds for Hopper (H100/H200). Blackwell rents for more, so the test
 checks each platform against its own public range. Rental price change is -8%/yr between hardware refreshes
@@ -394,7 +406,7 @@ multinational with no category-specific US source; two makers whose sources cove
 | Phased delivery | Auto phases = ceil(IT MW / 250 MW); each phase scheduled at phase MW; phase k ready for IT = phase 1 + (k - 1) x stagger (default 6 months); escalation mid-point = NTP + phase build / 2 + (N - 1) x stagger / 2 | Phase size and stagger are planning assumptions | `tests/test_review_fixes.py` |
 | Monte Carlo risk | 5,000 iterations, fixed seed; base ready-for-IT triangular(low, typical, high); each active risk occurs with an assumed probability, delay triangular(low, low + (high - low)/3, high); pre-construction design/permit/site risks first use the float to the utility date; largest delay in full + 30% of the others; cost = ticked non-IT x triangular(0.90, 1.00, 1.20) + IT x triangular(0.90, 1.00, 1.10) + delay x (0.5% of facility per month + half-year escalation share) | Probabilities, overlap and cost spreads are generic planning assumptions, editable in the app | `tests/test_review_fixes.py` |
 | ROI sensitivity | One driver at a time: GPU rate ±20%, utilization ±10 pts, construction ±20%, IT hardware ±20%, power ±25%, rental price change ±6 pts | Ranges are assumptions | `tests/test_review_fixes.py` |
-| GB300 rental default | $5.90/GPU-hr, mid-market 3-year contract; public contract range $4.62-7.15 (Dec 2026) | Verified range; default is a choice inside it | `tests/test_rackready.py`, `tests/test_review_fixes.py` |
+| GB300 rental default | $5.10/GPU-hr, median 3-year reserved price (one basis for every platform, Dec 2026); public contract range $4.62-7.15 | Verified; same basis as every platform | `tests/test_rackready.py`, `tests/test_review_fixes.py` |
 | Earned value | PV spread evenly between planned start and finish per ticked cost line; standard SPI, CPI, EAC = BAC / CPI and AC + (BAC - EV) / (CPI x SPI) | Standard formulas | `tests/test_review_fixes.py` |
 | Schedule export | MS Project XML and XER; months x 30.4375 days from a user start date; links reproduce the app's months | Check the import in your scheduling tool | `tests/test_review_fixes.py` |
 
