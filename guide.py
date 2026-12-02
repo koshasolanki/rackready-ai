@@ -35,8 +35,8 @@ DELAYS = [
      "Water use is a leading objection and some utilities cannot commit supply or discharge capacity.",
      "Dry or closed-loop cooling with little or no evaporation; reclaimed water; on-site treatment and reuse."),
     ("Equipment supply",
-     "Large transformers average about 2.5 years; big generators and MV switchgear 1-2 years (2025-26 studies "
-     "and procurement surveys).",
+     "Large power transformers 128-210 weeks (2025 average 128; late-2026 waitlists about 162, the model's plan); "
+     "big generators and MV switchgear 1-2 years (2025-26 studies and procurement surveys).",
      "Early equipment reservations with slot deposits (makers commonly ask 10-30%); frame agreements; "
      "specify by rating, not by brand, so several makers can bid."),
     ("Gas pipelines (for on-site power)",

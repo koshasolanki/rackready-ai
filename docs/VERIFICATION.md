@@ -117,8 +117,11 @@ latest). Substantial completion follows the integrated systems test; final compl
 Escalation runs to the construction mid-point (NTP + build / 2).
 
 **Estimate accuracy.** The app calls its output an "early budget estimate (±30–50%)". For reference only (this
-term is not shown in the app): this corresponds to AACE International Recommended Practice 18R-97 Class 5 (0-2% project
-definition; typical accuracy -20% to -50% low and +30% to +100% high). Later stage gates use "updated budget estimate
+term is not shown in the app): the closest AACE International Recommended Practice 18R-97 class is Class 5 (0-2% project
+definition; typical accuracy -20% to -50% low and +30% to +100% high). Note the label is narrower than Class 5
+on the high side: "±30–50%" matches the outer bounds of Class 4 (-15% to -30% low, +20% to +50% high), and a
+Class 5 result can land up to about +100%. Read the label as "about -30% to +50%, possibly more on the high side"
+(expert review, 2 Dec 2026). Later stage gates use "updated budget estimate
 (about ±20–30%)" (18R-97 Class 4/3) and "control budget (about ±10–20%)" (Class 3/2).
 
 ## 6. Engineering formulas (checked by tests)
@@ -252,6 +255,9 @@ spares, the interconnect allowance, land and (for HGX-type platforms) racks and 
 |---|---|---|
 | NFPA 70 (NEC) | 2026 | https://www.nfpa.org/codes-and-standards/nfpa-70-standard-development/70 |
 | NFPA 70E | 2027 | https://www.nfpa.org/codes-and-standards/nfpa-70e-standard-development/70e |
+| ASCE/SEI 7 | 7-22 (7-28 scheduled 31 Dec 2027; re-read 2 Dec 2026) | https://www.asce.org/publications-and-news/asce-7 |
+| ACI 318 | 318-25 (released 22 Jan 2025; re-read 2 Dec 2026) | https://www.concrete.org/newsandevents/news/newsdetail.aspx?f=51745596 |
+| UL 2877 (outline of investigation, MV power supplies) | Ed. 5, 28 Apr 2025; UL certification program for MV solid-state power units 24 Sep 2026 (re-read 2 Dec 2026) | https://webstore.ansi.org/standards/ul/ul2877ed2025 ; https://www.ul.com/news/ul-solutions-launches-certification-program-emerging-power-technology-supporting-ai-data |
 | NFPA 110 | 2025 | https://www.nfpa.org/codes-and-standards/nfpa-110-standard-development/110 |
 | NFPA 111 | 2025 | https://www.nfpa.org/codes-and-standards/nfpa-111-standard-development/111 |
 | NFPA 13 | 2025 | https://www.nfpa.org/codes-and-standards/nfpa-13-standard-development/13 |

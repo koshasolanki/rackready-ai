@@ -25,10 +25,16 @@ CODES = [
     ("NEC Article 645", "Information Technology Equipment (within NFPA 70)", "NFPA 70-2026", "NFPA",
      "Optional rules for IT rooms (disconnect, under-floor wiring) that apply only when every 645.4 condition, "
      "including NFPA 75 protection, is met; otherwise the general NEC chapters apply.", "Electrical"),
-    ("800 VDC distribution", "NEC Art. 712 (DC microgrids) and Art. 480 (batteries); UL 2877 or listed DC gear",
+    ("800 VDC distribution", "NEC Art. 712 (DC microgrids) and Art. 480 (batteries); listed DC gear",
      "NFPA 70-2026; listings emerging", "NFPA / UL Standards & Engagement",
      "MW-class rack DC power is new: listed equipment is limited, so expect field evaluation and AHJ approval; "
-     "arc-flash, shock and labelling need DC-specific studies.", "Electrical"),
+     "arc-flash, shock and labelling need DC-specific studies (NFPA 70E-2027 expands its DC and battery rules).",
+     "Electrical"),
+    ("UL 2877", "Outline of Investigation for Power Supplies, Medium Voltage", "Ed. 5 (Apr 2025)",
+     "UL Standards & Engagement",
+     "Medium-voltage-input power electronics (above 1,000 V in, up to 38 kV), e.g. solid-state transformers feeding "
+     "800 VDC; a UL certification program on this basis opened Sep 2026. An outline, not a consensus standard.",
+     "Electrical"),
     ("IEEE C57 series", "Power and distribution transformers (e.g. C57.12.00 general requirements)", "C57.12.00-2021",
      "IEEE", "Ratings, construction and testing of liquid-immersed transformers.", "Electrical"),
     ("NESC (IEEE C2)", "National Electrical Safety Code", "2023", "IEEE",
@@ -62,6 +68,11 @@ CODES = [
      "Fire and life safety"),
     ("IBC", "International Building Code", "2027 (first printing Sept 2026)", "ICC",
      "Construction type, height and area, structure, fire-resistance and egress.", "Building codes"),
+    ("ASCE/SEI 7", "Minimum Design Loads and Associated Criteria for Buildings and Other Structures", "7-22 (with supplements)",
+     "ASCE", "Dead, live, roof, wind, snow and seismic loads, including anchorage of racks, CDUs, pipe and electrical "
+     "gear (Chapter 13). The 2024 IBC references 7-22; ASCE 7-28 is scheduled for end-2027.", "Building codes"),
+    ("ACI 318", "Building Code Requirements for Structural Concrete", "318-25", "ACI",
+     "Slab, foundation and anchor design for heavy racks, transformers and generator pads.", "Building codes"),
     ("IFC", "International Fire Code", "2027 (first printing Sept 2026)", "ICC",
      "Fire department access, fire protection systems, batteries and hazardous materials in use.", "Building codes"),
     ("IMC", "International Mechanical Code", "2027 (digital since Aug 2026)", "ICC",
