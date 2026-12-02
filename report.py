@@ -14,6 +14,7 @@ import pandas as pd
 import buildcx as CX
 import codes as CD
 import costlines as CL
+import delivery as DV
 import engine as E
 import guide as G
 import platforms as PL
@@ -341,7 +342,7 @@ def all_tables(res) -> dict[str, pd.DataFrame]:
         t["roi_sensitivity"] = sensitivity_table(res)
         t.update(monte_carlo_tables(res))
         d = res["design"]
-        t["core_and_shell_check"] = pd.DataFrame(d["core_shell"])
+        t["core_and_shell_check"] = DV.core_shell_table(d["core_shell"])
         t["power_architecture"] = pd.DataFrame(d["power_arch"]["steps"] + [("Choice", d["power_arch"]["arch"])]
                                                + [("Note", n) for n in d["power_arch"]["notes"]]
                                                + [("Cost", d["power_arch"]["cost_note"])], columns=["Item", "Value"])

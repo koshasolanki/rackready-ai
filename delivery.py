@@ -171,6 +171,17 @@ def core_shell(day1: dict, targets: dict) -> list[dict]:
     return rows
 
 
+def _fmt(x):
+    if isinstance(x, str):
+        return x
+    return f"{x:,.0f}" if float(x).is_integer() else f"{x:,.2f}"
+
+
+def core_shell_table(rows: list[dict]):
+    import pandas as pd
+    return pd.DataFrame([{**r, "Day one": _fmt(r["Day one"]), "Target": _fmt(r["Target"])} for r in rows])
+
+
 def target_designs(i: dict, it_mw: float, design_fn) -> dict:
     out = {}
     for n in TARGETS:

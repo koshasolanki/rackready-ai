@@ -209,7 +209,7 @@ def core_shell_section(res):
     fails = sum(r["Result"] == "Fail" for r in rows)
     _mk("**Core and shell: is the building ready for the next racks?** Day-one design vs Vera Rubin NVL72 and "
         "Kyber NVL144 racks at the same IT MW (announced platforms; rack weights and power are estimates).")
-    _df(pd.DataFrame(rows))
+    _df(DV.core_shell_table(rows))
     if fails:
         st.error(esc_md(f"{fails} 'must be right now' check(s) fail: the day-one structure cannot carry the future racks. "
             "Structure, slab, shell and clear height cannot be fixed later; power equipment and more CDUs can be "
