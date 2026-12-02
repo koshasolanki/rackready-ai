@@ -28,10 +28,9 @@ def _no_key(monkeypatch):
 def test_start_here_on_first_screen_and_spinner():
     at = AppTest.from_file(os.path.join(ROOT, "app.py"), default_timeout=120).run()
     assert not at.exception
-    body = " ".join(m.value for m in at.markdown)
-    assert "Start here:" in body and "pick a preset" in body
-    first = [m.value for m in at.main.markdown][:4]
-    assert any("Start here:" in v for v in first), first          # sits under the title, above the results
+    side = " ".join(c.value for c in at.sidebar.caption)
+    assert "Start here:" in side and "pick a preset" in side      # first line of the sidebar; the main screen stays clean
+    assert len(at.main.metric) >= 4 and at.main.metric[0].label == "Total cost to build"
     src = _read("app.py")
     assert 'st.spinner("Calculating design, costs and schedule..."' in src
     assert "_il.reload(_m)" in src                                 # hot-redeploy reload block kept

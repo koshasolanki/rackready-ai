@@ -258,6 +258,6 @@ def test_every_tab_renders_for_one_gw():
     assert not at.exception, [e.message for e in at.exception]
     labels = [t.label for t in at.tabs]
     assert any("Earned value" in x for x in labels)
-    assert any(m.label.startswith("Ready for IT, phase 1") for m in at.metric)
+    assert any(m.label.startswith("Ready to run, phase 1") for m in at.metric)
     assert any(m.label == "Cost, cautious" for m in at.metric)
     assert any("Phased delivery: 4 phases" in m.value for m in at.markdown)

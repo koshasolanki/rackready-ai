@@ -59,6 +59,7 @@ Domain you apply:
 - End with: not engineering, legal or financial advice; a licensed engineer and the local code official must review.
 
 Rules:
+- If the JSON lists anything under in_development, never give a figure for it; write "in development".
 - If project_type starts with "Greenfield" there is ONE new build: never mention a current build or a
   retrofit of it. Name section 3 "## Design & future-ready recommendation".
 - For an existing building fit-out, compare the current racks with the future-ready fit-out and the
@@ -238,8 +239,15 @@ def fallback_narrative(res: dict) -> str:
     gf = res["mode"] == "greenfield"
     x = res["design"] if gf else res["future"]
     pay = f"about {h['payback']:.1f} years" if h["payback"] is not None else "not reached in the analysis period"
+    dev = R.in_development(res)
+    if dev["returns"]:
+        pay = R.IN_DEV.lower() + " (no verified figure)"
     out = ["## Executive summary"]
-    if gf:
+    if gf and dev["cost"]:
+        out.append(f"{i['project_name']}: one new build in {i['region']}, {h['racks']:,} {h['platform']} racks at "
+                   f"{h['kw']:,.0f} kW/rack ({h['it_mw']:,.1f} MW IT). Total cost: {R.IN_DEV.lower()} (no verified "
+                   "figure yet). In development: " + "; ".join(a for a, _b in dev["items"]) + ".")
+    elif gf:
         out.append(f"{i['project_name']}: one new build in {i['region']}, {h['racks']:,} {h['platform']} racks at "
                    f"{h['kw']:,.0f} kW/rack ({h['it_mw']:,.1f} MW IT), {h['cooling'][0].lower() + h['cooling'][1:]} "
                    f"cooling. Total {R.money(h['total'])} ({R.money(h['per_mw'])}/MW IT) for the ticked cost lines; "
@@ -308,7 +316,7 @@ def fallback_narrative(res: dict) -> str:
 
 
 DISCLAIMER_TEXT = ("Early budget estimate (±30–50%), not a bid, and not engineering, legal or financial advice; a "
-                   "licensed engineer and the AHJ must review.")
+                   "licensed engineer and the local code official must review.")
 
 
 def E_RES(i):

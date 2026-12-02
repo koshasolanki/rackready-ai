@@ -233,7 +233,7 @@ TAG_ICON = {A.SOURCED: "🟢 Sourced", A.ESTIMATE: "🟡 Estimate", A.ASSUMPTION
 inputs: dict = {}
 with st.sidebar:
     st.markdown("### ⚡ RackReady AI")
-    st.caption("Pick the six basics. Everything else is chosen for you so it fits together, with the reason shown.")
+    st.caption(G.START_HERE)
     st.markdown("**Basics**")
     st.selectbox("Start from a preset", [n for n, p in E.PRESETS.items() if p.get("project_type") != E.FITOUT],
                  key="w_preset", on_change=_on_preset,
@@ -333,7 +333,7 @@ with st.sidebar:
             st.markdown("**DSX POD**")
             inputs["dsx_assume_defaults"] = st.toggle(
                 "Use labelled defaults for POD price and lead time", key="w_dsx_defaults",
-                help="No public figures exist. On: integration cost-neutral with the building shell each POD "
+                help="No public figures exist. On: factory integration costs the same as the site work each POD "
                      "replaces, and PODs arrive when the site is ready (both tagged Assumption). Off: enter quotes.")
             c1, c2 = st.columns(2)
             v_ = float(c1.number_input("Integration per POD ($, 0 = default)", 0.0, 1e10, step=1e5, key="w_dsx_int",
@@ -484,12 +484,8 @@ regen = False
 V.init_include_state()
 inputs["include"] = V.include_from_state()
 st.markdown("# ⚡ RackReady AI")
-st.markdown('<div class="rr-sub"><b>What this is:</b> a planning model that works backward from the rack to the '
-            'cost, the power date and the critical path, from today\'s 227 kW Vera Rubin racks to tomorrow\'s 600 kW Kyber racks.</div>'
-            '<div class="rr-dev">Still in progress: an early prototype. Results are indicative, not a quote.</div>',
-            unsafe_allow_html=True)
-st.markdown(f'<div class="rr-start">{G.START_HERE.replace("**Start here:**", "<b>Start here:</b>")}</div>',
-            unsafe_allow_html=True)
+st.markdown('<div class="rr-sub">Cost, power date and return for an AI data center, worked out from the rack: '
+            'today\'s 227 kW Vera Rubin racks to tomorrow\'s 600 kW Kyber racks.</div>', unsafe_allow_html=True)
 try:
     with st.spinner("Calculating design, costs and schedule..."):
         res = E.run_model(inputs)
@@ -500,8 +496,8 @@ except Exception as e:  # clear error, never a stack trace
     st.stop()
 
 h = R.headline(res)
-badges = [h["platform"], f"{h['kw']:,.0f} kW/rack", f"{h['racks']:,} racks", f"{h['it_mw']:,.1f} MW IT",
-          inputs["region"], E.RESILIENCE[inputs["resilience"]].split(" (")[0], f"Horizon: {inputs['horizon']}"]
+badges = [h["platform"], f"{h['racks']:,} racks x {h['kw']:,.0f} kW", f"{h['it_mw']:,.0f} MW of IT load",
+          inputs["region"].replace("US - ", ""), E.RESILIENCE[inputs["resilience"]].split(" (")[0]]
 if inputs.get("delivery_method") != DV.STICK:
     badges.append(inputs["delivery_method"].split(" (")[0])
 st.markdown("".join(f'<span class="rr-badge">{b}</span>' for b in badges), unsafe_allow_html=True)

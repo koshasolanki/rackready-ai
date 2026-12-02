@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from datetime import date
 
+import dsx_pod as DX
+import dsx_pod as DX_MOD
 import io
 import re
 
@@ -26,6 +28,8 @@ M = 1e6
 def money(x) -> str:
     if x is None:
         return "n/a"
+    if x < 0:
+        return "-" + money(-x)
     a = abs(x)
     if a >= 1e9:
         return f"${x / 1e9:,.2f}B"
@@ -353,12 +357,14 @@ def dsx_tables(res) -> dict[str, pd.DataFrame]:
             ("MW per POD", f"{z['mw_per_pod']:,.3f}" + (" (your override)" if z["mw_override"] else "")),
             ("Racks / GPUs", f"{z['racks']:,} / {z['gpus']:,}"), ("IT MW", f"{z['it_mw']:,.1f}"),
             ("Power to the POD", x["feed"]), ("800 VDC conversion", x["conversion"]), ("Heat rejection", x["heat"]),
-            ("GPU racks + POD integration (IT line)", f"{money(it['total'])}: {it['basis']}"),
+            ("GPU racks (IT line)", f"{money(it['total'])}: {it['basis']}"),
             ("First token", f"month {S['first_token_month']:.1f} ({S['saving_months']:+.1f} months vs stick-built)"),
             ("Status", x["status"])] + [("Note", n) for n in x["notes"]]
     cost = pd.DataFrame(x["cost_rows"])
     if not cost.empty:
         cost["Amount"] = cost["Amount"].map(lambda v: money(v) if v else "$0 (in basis)")
+        cost = cost.drop(columns=[c for c in ("Moved",) if c in cost.columns])
+        cost = cost.rename(columns={"Tag": "Basis"})
     return {"dsx_pod_summary": pd.DataFrame(summ, columns=["Item", "Value"]),
             "dsx_pod_cost_buildup": cost,
             "dsx_pod_clock": pd.DataFrame(S["steps"], columns=["Step", "Calculation"]),
@@ -471,18 +477,25 @@ def _num(v):
 def markdown_report(res, narrative: str = "", narrative_src: str = "") -> str:
     i, h = res["inputs"], headline(res)
     rec = res["recommendation"]
+    dev = in_development(res)
     out = [f"# RackReady AI report: {i['project_name']}",
-           f"_Generated {date.today().isoformat()} · {E.ESTIMATE_NOTE} 2026 US dollars._",
+           f"_Generated {date.today().isoformat()} · {E.ESTIMATE_NOTE} 2026 US dollars. "
+           f"Sources last checked {E.SOURCES_CHECKED}._",
            "## Summary",
            f"- **Project:** {i['project_type']}, {i['region']}, {E.RESILIENCE[i['resilience']]}",
            f"- **Design:** {h['platform']}, {h['kw']:,.0f} kW/rack, {h['racks']:,} racks, {h['it_mw']:,.1f} MW IT, {h['cooling']}",
-           f"- **{h['label_total']}:** {money(h['total'])} ({money(h['per_mw'])} per MW IT); every line ticked: "
-           f"{money(h['total_all'])}",
+           (f"- **{h['label_total']}:** {IN_DEV} (no verified figure; working lines below are estimates)"
+            if dev["cost"] else
+            f"- **{h['label_total']}:** {money(h['total'])} ({money(h['per_mw'])} per MW IT); every line ticked: "
+            f"{money(h['total_all'])}"),
            "- **Not in the total (unticked):** " + (", ".join(h["excluded"]) if h["excluded"] else "none"),
-           f"- **Payback (incl. IT, from ready-for-service):** {yrs(h['payback'])}; NPV {money(h['npv'])}",
+           (f"- **Payback and value:** {IN_DEV}" if dev["returns"] else
+            f"- **Payback (incl. IT, from ready-for-service):** {yrs(h['payback'])}; NPV {money(h['npv'])}"),
            f"- **Ready for IT:** {h['rfs_text']}",
            f"- **Verdict:** {rec['headline']}. {rec['detail']}",
            f"- **Key design:** {key_design_line(res)}"]
+    if dev["items"]:
+        out.append(f"**{IN_DEV}** (not in the totals or headlines)\n\n" + "\n".join(f"- {a}: {b}" for a, b in dev["items"]))
     if res["warnings"]:
         out.append("**Warnings**\n\n" + "\n".join(f"- {w}" for w in res["warnings"]))
     out += ["## Costs (end to end; the total is the sum of the ticked lines)", _md(cost_table(res))]
@@ -492,7 +505,9 @@ def markdown_report(res, narrative: str = "", narrative_src: str = "") -> str:
         if dt:
             out += ["## NVIDIA DSX POD", "Tags: Sourced = public figure; Estimate = derived with the stated method; "
                     "Claim = vendor statement; Input = no public basis, you enter it.",
-                    dt["dsx_pod_summary"].to_markdown(index=False), "### Cost build-up (changes to the CSI divisions)",
+                    dt["dsx_pod_summary"].to_markdown(index=False), "### What the POD includes",
+                    pd.DataFrame(DX.SCOPE, columns=["Item", "Scope", "Basis"]).to_markdown(index=False),
+                    "### Cost changes",
                     dt["dsx_pod_cost_buildup"].to_markdown(index=False), "### POD clock (the last mile)",
                     dt["dsx_pod_clock"].to_markdown(index=False), "### Ten site checks",
                     dt["dsx_pod_site_checks"].to_markdown(index=False), "### Facts vs estimates",
@@ -587,109 +602,116 @@ def _latin(s: str) -> str:
 
 
 def pdf_report(res) -> bytes:
+    """One-page summary: headline numbers, how the money is made, what moves it, key assumptions, sources, date."""
     from fpdf import FPDF
+    from ui_common import plain
 
     i, h = res["inputs"], headline(res)
+    dev = in_development(res)
+    x = res["design"] if res["mode"] == "greenfield" else res["future"]
+    p = res["design"]["platform"] if res["mode"] == "greenfield" else res["platform"]
     pdf = FPDF(orientation="P", unit="mm", format="Letter")
+    pdf.set_compression(False)          # small file; keeps the text searchable by simple tools and the tests
     pdf.set_auto_page_break(False)
-    pdf.set_margins(12, 10, 12)
+    pdf.set_margins(14, 12, 14)
     pdf.add_page()
-    W = pdf.w - 24
+    W = pdf.w - 28
 
-    def text(s, size=8, style="", h_=3.8, color=(30, 30, 30)):
+    def text(s, size=8.5, style="", h_=4.2, color=(30, 30, 30)):
         pdf.set_font("Helvetica", style, size)
         pdf.set_text_color(*color)
-        pdf.multi_cell(W, h_, _latin(s), new_x="LMARGIN", new_y="NEXT")
+        pdf.multi_cell(W, h_, _latin(plain(s)), new_x="LMARGIN", new_y="NEXT")
 
     def head(s):
-        pdf.ln(1.2)
-        pdf.set_font("Helvetica", "B", 9.5)
+        pdf.ln(1.5)
+        pdf.set_font("Helvetica", "B", 10.5)
         pdf.set_text_color(70, 120, 0)
-        pdf.cell(W, 4.8, _latin(s), new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(W, 5.5, _latin(s), new_x="LMARGIN", new_y="NEXT")
         pdf.set_draw_color(118, 185, 0)
-        pdf.line(12, pdf.get_y(), 12 + W, pdf.get_y())
-        pdf.ln(0.8)
+        pdf.line(14, pdf.get_y(), 14 + W, pdf.get_y())
+        pdf.ln(1)
 
-    def table(rows, widths, size=7.2, bold_first=True):
+    def table(rows, widths, size=8, bold_first=True):
         pdf.set_text_color(30, 30, 30)
         for r_i, r in enumerate(rows):
             pdf.set_font("Helvetica", "B" if (bold_first and r_i == 0) else "", size)
             for c_i, (cell, w) in enumerate(zip(r, widths)):
-                pdf.cell(w, 3.7, _latin(str(cell))[:int(w * 0.62)], border=0, align="L" if c_i == 0 else "R")
-            pdf.ln(3.7)
+                pdf.cell(w, 4.4, _latin(plain(str(cell)))[:int(w * 0.68)], border=0, align="L")
+            pdf.ln(4.4)
 
-    pdf.set_font("Helvetica", "B", 15)
+    pdf.set_font("Helvetica", "B", 16)
     pdf.set_text_color(20, 20, 20)
-    pdf.cell(W, 7, _latin(f"RackReady AI - {i['project_name']}"), new_x="LMARGIN", new_y="NEXT")
-    text(f"{i['project_type']} | {i['region']} | {E.RESILIENCE[i['resilience']]} | {date.today().isoformat()} | "
-         f"{E.ESTIMATE_NOTE}", 7.5, color=(90, 90, 90))
-    head("Summary")
-    rec = res["recommendation"]
-    table([["Total (ticked lines)", "Per MW IT", "Every line ticked", "Payback (incl. IT)", "Ready for IT"],
-           [money(h["total"]), money(h["per_mw"]), money(h["total_all"]), yrs(h["payback"]),
-            h["rfs_text"].replace(" from start", "")]],
-          [W / 5] * 5, size=8.5)
-    text(f"Design: {h['platform']}, {h['kw']:,.0f} kW/rack, {h['racks']:,} racks, {h['it_mw']:,.1f} MW IT, {h['cooling']}.")
+    pdf.cell(W, 8, _latin(f"RackReady AI - {i['project_name']}"), new_x="LMARGIN", new_y="NEXT")
+    text(f"{p['label']} | {h['racks']:,} racks | {h['it_mw']:,.0f} MW of IT load | {i['region']} | "
+         f"generated {date.today().strftime('%d %B %Y')}", 8, color=(90, 90, 90))
+    text(E.DISCLAIMER, 8, style="I", color=(90, 90, 90))
+    head("Headline numbers")
+    ready = h["rfs_text"].replace(" from start", "")
     dx = res["design"].get("dsx") if res["mode"] == "greenfield" else None
     if dx and dx.get("active"):
-        S_ = dx["schedule"]
-        text(f"NVIDIA DSX POD: {dx['sizing']['pods']:,} PODs x {dx['sizing']['racks_per_pod']} racks; first token "
-             f"month {S_['first_token_month']:.1f} (14-day install is a vendor claim); {dx['heat']}; status "
-             f"{dx['status']}.", 7.0)
-    text(f"Verdict: {rec['headline']}. {rec['detail']}", style="B")
-    head("Costs ($M; total = ticked lines)")
-    cl = cost_lines(res)
-    rows = [["Cost line (ticked)", "$M", "$M/MW"]]
-    for r in cl["rows"]:
-        if r["included"]:
-            rows.append([r["label"], f"{r['amount'] / M:,.1f}", f"{r['amount'] / M / h['it_mw']:,.2f}"])
-    rows.append(["Total project cost (ticked lines)", f"{cl['total'] / M:,.1f}", f"{cl['per_mw'] / M:,.2f}"])
-    table(rows, [W * 0.70, W * 0.15, W * 0.15], size=6.9)
-    off = [f"{r['label'].split(' (')[0]} {money(r['amount'])}" for r in cl["rows"] if not r["included"]]
-    if off:
-        text("Not included (untick/tick in the app): " + "; ".join(off) + ".", 6.8, color=(90, 90, 90), h_=3.2)
-    f = horizon(res)
-    head("Future-ready horizon")
-    if f.get("active"):
-        text(f"{f['horizon']}: {f['horizon_text']} {E.target_sentence(f)} "
-             f"(probability {f['probability']:.0%}, assumption).", 7.5)
-        rows = [["Path", "Day one $M", "Later $M", "Downtime mo", "Present cost $M"]] + [
-            [("> " if x["path"] == f["best"] else "") + x["path"], f"{x['day1'] / M:,.0f}", f"{x['later_nominal'] / M:,.0f}",
-             f"{x['downtime_months']:.0f}", f"{x['pv_total'] / M:,.0f}"] for x in f["paths"]]
-        table(rows, [W * 0.44, W * 0.14, W * 0.14, W * 0.13, W * 0.15])
+        ready = IN_DEV if dev["first"] else f"month {dx['schedule']['first_token_month']:.0f} (first computing)"
+    table([["Total cost to build", "Cost per megawatt", "Ready to run", "Pays back in"],
+           [IN_DEV if dev["cost"] else money(h["total"]), IN_DEV if dev["cost"] else money(h["per_mw"]), ready,
+            IN_DEV if dev["returns"] else yrs(h["payback"])]], [W / 4] * 4, size=9.5)
+    if not dev["cost"] and h["excluded"]:
+        text("Total excludes: " + "; ".join(h["excluded"]) + ".", 7.5, color=(90, 90, 90), h_=3.6)
+    head("How the money is made")
+    if dev["returns"]:
+        text("In development: no verified payback or value for this case.")
     else:
-        text(f["reason"], 7.5)
-    head("Key design calculations")
-    v = main_design(res)["v"]
-    keys = ["it_kw", "fac_peak_kw", "pue", "service_mva", "main_tx", "gens", "fuel_gal", "ups_modules", "battery_kwh",
-            "rack_amps", "busway_rating", "cool_tons", "cdus", "tcs_lps", "reject_kw", "wue", "gross_sf", "rack_psf",
-            "land_acres"]
-    steps = {s["key"]: s for s in main_design(res)["steps"]}
-    items = [steps[k] for k in keys if k in steps]
-    half = (len(items) + 1) // 2
-    pdf.set_font("Helvetica", "", 7)
-    for a, b in zip(items[:half], items[half:] + [None]):
-        for s in (a, b):
-            if s is None:
-                continue
-            pdf.set_font("Helvetica", "", 7)
-            pdf.cell(W * 0.30, 3.6, _latin(s["item"])[:52])
-            pdf.set_font("Helvetica", "B", 7)
-            pdf.cell(W * 0.20, 3.6, _latin(val(s))[:30], align="R")
-        pdf.ln(3.6)
-    x = res["design"] if res["mode"] == "greenfield" else res["future"]
-    head("Operations & schedule")
-    sch = res["design"]["schedule"] if res["mode"] == "greenfield" else res["schedule"]
-    text(f"Operating cost {money(x['opex'])}/yr; revenue year 1 {money(x['revenue'])} at ${x['gpu_price']:.2f}/GPU-hr, "
-         f"{i['utilization']:.0%} utilization; NPV {money(x['npv'])} over {i['years']} years at 8%. "
-         f"Critical path: {sch['critical_path']}; ready for IT {res['cx']['schedule']['range_text']}. "
-         + _order_line(res), 7.5)
-    head("Checks & warnings")
-    ok = sum(c["ok"] for c in res["checks"])
-    text(f"{ok}/{len(res['checks'])} benchmark checks in range (public cost guides, industry surveys, government energy "
-         f"data, supply-chain studies, platform specifications). " + " ".join(res["warnings"][:3]), 7.2)
-    pdf.set_y(-14)
-    text(f"{G.LEGAL} {G.TRADEMARKS} Terms of use: TERMS.md in the project repository.", 5.8, color=(110, 110, 110), h_=2.6)
+        rows = [["View", "Revenue, year 1", "Payback", "Net present value"],
+                [f"Renting GPUs at ${x['gpu_price']:.2f} per GPU-hour", money(x["revenue"]), yrs(x["payback"]),
+                 money(x["npv"])]]
+        L = x.get("lease")
+        if L:
+            rows.append([f"Facility only, leased at ${L['rate']:.2f} per kW per month", money(L["revenue"]),
+                         yrs(L["payback"]), money(L["npv"])])
+        t = x.get("token") or {}
+        if t.get("status") == "Sourced":
+            rows.append(["Selling tokens (DeepSeek R1, ceiling)", money(t["revenue"]), yrs(t["payback"]),
+                         money(t["npv"])])
+        elif t:
+            rows.append(["Selling tokens (DeepSeek R1)", IN_DEV, IN_DEV, IN_DEV])
+        table(rows, [W * 0.43, W * 0.19, W * 0.17, W * 0.21])
+        b = x.get("breakeven") or {}
+        if b.get("rate_life_payback"):
+            text(f"What has to be true: ${b['rate_life_payback']:.2f} per GPU-hour to pay back within the "
+                 f"{b['life_years']}-year hardware life" + (f"; ${b['rate_3yr_payback']:.2f} for 3 years"
+                                                           if b.get("rate_3yr_payback") else "")
+                 + f" (today ${x['gpu_price']:.2f}).", 8)
+        rows = E.payback_drivers(res)
+        if rows:
+            head("What moves the return most (change in years to pay back)")
+            def chg(v, base):
+                if v is None:
+                    return "does not pay back"
+                return "no change" if base is None or abs(v - base) < 0.05 else f"{v - base:+.1f} years"
+            table([["Driver", "Worse", "Better"]] +
+                  [[r["driver"], f"{r['worse_label']}: {chg(r['worse'], r['base'])}",
+                    f"{r['better_label']}: {chg(r['better'], r['base'])}"] for r in rows], [W * 0.36, W * 0.32, W * 0.32])
+    head("Key assumptions")
+    for line in [
+        f"Rack: {p['label']}, {p['kw']:,.0f} kW, {p['gpus']} GPUs. {p.get('rate_note', '')}",
+        f"Power price ${x['power_cost']:.3f} per kWh; {i['utilization']:.0%} of GPU-hours sold; rental rate held for "
+        f"each 3-year contract, then {float(i.get('price_change') or 0):+.0%} a year; hardware refreshed every 5 "
+        "years at 70% of its price; 8% discount rate.",
+        f"Contingency {float(i.get('contingency') or 0):.0%} of construction, applied once; cost growth "
+        f"{float(i.get('escalation') or 0):.0%} a year to the middle of construction; owner costs "
+        f"{float(i.get('owner_pct') or 0):.0%}.",
+    ]:
+        text("- " + line, 7.6, h_=3.7)
+    if dev["items"]:
+        head("In development (not in the totals or headlines)")
+        for a, b_ in dev["items"]:
+            text(f"- {a}: {b_}", 7.6, h_=3.7)
+    head("Sources (last checked " + E.SOURCES_CHECKED + ")")
+    text("NVIDIA Vera Rubin NVL72 reference architecture (docs.nvidia.com); NVIDIA DSX POD technical blog "
+         "(developer.nvidia.com, 21 Oct 2026); GPU rental prices: amcompute.com, runware.ai/compute, stninc.com/pricing; "
+         "rack prices: Morgan Stanley (May 2026) and Bernstein (Jun 2026) as reported; lease rates and power prices: "
+         "CBRE North America Data Center Trends H1 2026; token throughput: SemiAnalysis InferenceX; token prices: "
+         "OpenRouter; contingency: AACE International. Full list with links: docs/VERIFICATION.md.", 7.2, h_=3.5)
+    pdf.set_y(-13)
+    text(f"{G.LEGAL} {G.TRADEMARKS}", 6, color=(110, 110, 110), h_=2.7)
     return bytes(pdf.output())
 
 
@@ -787,3 +809,37 @@ def checklist_pdf(res) -> bytes:
             box(f"{r['category']} (impact {r['impact_low']}-{r['impact_high']} months; owner {r['owner']}; "
                 f"{r['phase']}): trigger {r['trigger']}. Mitigation: {r['mitigation']}")
     return bytes(pdf.output())
+
+
+# ------------------------------------------------------------------ outputs still in development
+IN_DEV = "In development"
+
+
+def in_development(res) -> dict:
+    """Outputs with no verifiable source or sound derivation: shown as 'In development', kept out of headlines."""
+    items = []
+    p = res["design"]["platform"] if res["mode"] == "greenfield" else res["platform"]
+    status = p.get("status")
+    cost = ret = first = False
+    if status in ("announced", "estimated"):
+        cost = ret = True
+        items.append(("Cost, cost per megawatt, payback and value for " + p["label"],
+                      "rack price, facility cost and rental price have no public figure for this platform"))
+    x = res["design"] if res["mode"] == "greenfield" else res["future"]
+    t = x.get("token") or {}
+    if t.get("status") == IN_DEV:
+        items.append(("Token revenue view for " + p["label"], t.get("why", "")))
+    dx = res["design"].get("dsx") if res["mode"] == "greenfield" else None
+    if dx and dx.get("active"):
+        if dx["it"].get("assumed"):
+            cost = ret = True
+            items.append(("NVIDIA DSX POD total cost, payback and value",
+                          "no public POD integration price; enter the POD maker's quote to show them"))
+        if dx["schedule"].get("lead_assumed") or not dx["schedule"].get("lead_given"):
+            first = True
+            items.append(("NVIDIA DSX POD first computing date",
+                          "no public POD lead time; enter the POD maker's lead time to show it"))
+        for name, _scope, basis in getattr(DX_MOD, "SCOPE", []):
+            if _scope == IN_DEV:
+                items.append((f"DSX POD scope: {name}", "not stated by NVIDIA"))
+    return {"cost": cost, "returns": ret, "first": first, "items": items}

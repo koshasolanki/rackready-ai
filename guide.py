@@ -5,8 +5,8 @@ No project, company or person names. Sources by type here; full URLs in docs/VER
 """
 from __future__ import annotations
 
-LEGAL = ("Not engineering, legal or financial advice. A licensed professional engineer and the authority having "
-         "jurisdiction (AHJ) must review any design before it is used.")
+LEGAL = ("Not engineering, legal or financial advice. A licensed professional engineer and the local code official "
+         "must review any design before it is used.")
 TRADEMARKS = ("NVIDIA, Nebius and product names such as GB300, Vera Rubin and Nemotron are trademarks of their "
               "owners, used only to identify platforms. RackReady AI is not affiliated with or endorsed by them.")
 
@@ -142,8 +142,8 @@ def terms_markdown() -> str:
                        + [f"**{h}.** {t}" for h, t in TERMS]) + "\n"
 
 # ----------------------------------------------------------------- first screen, AI purpose, limitations
-START_HERE = ("**Start here:** pick a preset, or set the MW and GPU platform in the sidebar. Read the verdict, "
-              "then open the tabs for costs, schedule and design calculations.")
+START_HERE = ("**Start here:** pick a preset or set the size. Everything else is chosen for you so it fits "
+              "together, with the reason shown.")
 
 
 def ai_purpose(model: str) -> str:
