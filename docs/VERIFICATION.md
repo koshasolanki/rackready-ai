@@ -8,6 +8,90 @@ advice: a licensed professional engineer and the authority having jurisdiction (
 Status: **Verified** = matches a public 2025-2026 source. **Derived** = computed from verified inputs with a
 standard formula. **Assumption** = planning judgement with no single public source; you can change it.
 
+## 0. Fact check of 2 December 2026 (Vera Rubin default, DSX POD scope, returns)
+
+Status: **Verified** = read on the primary or cited page on the date shown. **Sourced, indicative** = published
+but a pre-order or "from" price. **Estimate** = derived, method shown. **Assumption** = planning judgement.
+
+| Item | Value used | Source | Date read | Status |
+|---|---|---|---|---|
+| Vera Rubin NVL72 GPUs and CPUs per rack | 72 GPUs (packages), 36 CPUs | [NVIDIA reference architecture, system hardware](https://docs.nvidia.com/reference-architectures/vera-rubin-nvl72-ai-factory/system-hardware) | 2 Dec 2026 | Verified |
+| Vera Rubin NVL72 rack power | up to 227 kW thermal design power; four 110 kW power shelves | same page | 2 Dec 2026 | Verified |
+| Vera Rubin NVL72 leak detection | tray-level and rack-level, integrated | same page | 2 Dec 2026 | Verified |
+| Vera Rubin NVL72 rack price | $7.85M without the scale-out network (was $8.5M) | Morgan Stanley $7.80M ([Tom's Hardware, 21 May 2026](https://www.tomshardware.com/tech-industry/artificial-intelligence/nvidias-memory-costs-soar-485-percent-latest-ai-systems-now-cost-usd7-8-million-to-build-memory-now-comprises-25-percent-of-the-total-cost-rubin-gpus-a-mere-usd50-000-apiece)); Bernstein $9.1M including about $1.2M networking ([Investing.com, 12 Jun 2026](https://www.investing.com/news/technology-news/what-it-costs-to-deploy-1gw-of-nvidia-vera-rubin-infrastructure-4740730)) | 2 Dec 2026 | Sourced (analyst estimates) |
+| Vera Rubin scale-out network | $1.2M per rack ($5.29M per MW at 227 kW) | Bernstein, same article | 2 Dec 2026 | Sourced (analyst estimate) |
+| Vera Rubin rental rate | $7.35 per GPU-hour, 3-year reserved (was $10.84 estimate) | median of [Runware](https://runware.ai/compute) $7.25 (3 years, 50% upfront) and [STN](https://www.stninc.com/pricing) $7.45 (3 years, indicative; "GPUs are counted as packages") | 2 Dec 2026 | Sourced, indicative (pre-orders for 2027 capacity; two providers) |
+| GB300 NVL72 rental rate | $5.10 per GPU-hour, 3-year reserved median | [AM Compute GB300 page](https://www.amcompute.com/gpu-cloud-prices/gb300): $4.62, $5.10, $5.95 | 2 Dec 2026 | Verified |
+| H100 / H200 / B200 rental rates | $2.24 / $2.37 / $3.98, 3-year reserved medians | [AM Compute](https://www.amcompute.com/gpu-cloud-prices/), "Reserved vs on-demand" table | 2 Dec 2026 | Verified |
+| Wholesale lease rate (facility-only view) | $172.50 per kW per month, Northern Virginia (midpoint of $160-185, 10 MW and up); Phoenix $145; elsewhere $165.31 primary-market average | [CBRE North America Data Center Trends H1 2026](https://www.cbre.com/insights/books/north-america-data-center-trends-h1-2026), bands as tabulated by [Data Center Scouts](https://datacenterscouts.com/data-center-lease-rates/) | 2 Dec 2026 | Sourced (asking rents) |
+| Power price, Phoenix | $0.065 per kWh (was $0.080) | CBRE H1 2026: $0.06-0.07 | 2 Dec 2026 | Sourced |
+| Power price, Northern Virginia / Dallas | $0.085 / $0.075 per kWh | CBRE H1 2026: $0.07-0.10 / $0.07-0.085 | 2 Dec 2026 | Sourced (inside the band) |
+| DSX POD racks | 7 Vera Rubin NVL72 racks per POD (504 GPUs) | NVIDIA DSX POD press release and GTC material, 21 Oct 2026 | 2 Dec 2026 | Verified |
+| DSX POD power | 800-volt DC input, protection, distribution, grounding, rack connections, controls, telemetry inside the POD; upstream generation and conversion by partners for the site | [NVIDIA DSX POD technical blog](https://developer.nvidia.com/blog/achieve-productive-ai-capacity-faster-and-more-predictably-with-nvidia-dsx-pod/), 21 Oct 2026 | 2 Dec 2026 | Verified |
+| DSX POD liquid cooling | inside the POD: manifolds, isolation, instrumentation, leak detection, flushed and pressure-tested at the factory; at the site: "prepared water and heat-rejection infrastructure" | same blog | 2 Dec 2026 | Verified |
+| DSX POD dry coolers | **not on the POD**: heat rejection is site infrastructure ("It does not eliminate the supporting facility infrastructure") | same blog | 2 Dec 2026 | Verified |
+| DSX POD coolant distribution units | kept in the site scope | NVIDIA does not say; Schneider Electric's DSX-ready modular reference design puts liquid-to-liquid units in the facility | 2 Dec 2026 | Estimate |
+| DSX POD fire suppression | In development: kept in the site cost (no credit) | not stated by NVIDIA | 2 Dec 2026 | In development |
+| DSX POD cabling | rack-to-rack network, power and control wiring done in the factory | same blog | 2 Dec 2026 | Verified |
+| DSX POD integration price | equal to the site scope it replaces (building shell, row power, manifolds, cabling) | no public price | 2 Dec 2026 | Assumption |
+| Contingency | 15% of hard cost, applied once (4% inside the cost basis + 11%) | AACE International PGD 02 and RP 119R-21 (see section 2) | 2 Dec 2026 | Assumption, referenced |
+
+### Token economics (the "Selling tokens" view, 2 Dec 2026)
+
+Workload: DeepSeek R1 0528, 8,000 input / 1,000 output tokens, 50 tokens per second per user (interactive), from
+[SemiAnalysis InferenceX](https://inferencex.semianalysis.com/inference). Price: median of the published DeepSeek R1
+0528 provider prices on [OpenRouter](https://openrouter.ai/deepseek/deepseek-r1-0528/providers): $0.50 per million
+input and $2.18 per million output tokens, so $0.687 per million at the 8:1 mix. Revenue per GPU-hour = tokens per
+second x 3,600 x $0.687 / 1,000,000 (tested). It is a ceiling: it assumes every token is sold at today's price.
+
+| Platform | Tokens/s per GPU | Run dates | Revenue per GPU-hour | Status |
+|---|---|---|---|---|
+| H100 | 148 | 8-13 Feb 2026 | $0.37 | Verified (benchmark) |
+| H200 | 1,196 | 15 Dec 2025 - 22 Oct 2026 | $2.96 | Verified (benchmark) |
+| B200 | 7,343 | 29 Jan - 16 Sep 2026 | $18.15 | Verified (benchmark) |
+| GB200 | 6,069 | 5 Feb - 23 Mar 2026 | $15.00 | Verified (benchmark) |
+| GB300 | 6,079 | 3 Feb - 17 Jun 2026 | $15.03 | Verified (benchmark) |
+| Vera Rubin NVL72 | none on this benchmark | - | - | In development (MLPerf Inference v6.1 has a vendor preview on a different benchmark: 1,175,890 tokens/s on 72 GPUs, not mixed in) |
+| Kyber NVL144, ASIC rack | none | - | - | In development |
+
+Why tokens and rental differ: renting earns the published GPU-hour price whatever the tenant runs; selling tokens
+earns the benchmark ceiling only if demand fills every GPU at today's token price. Token prices fall fast and real
+fleets serve many models at lower batch efficiency, so the token view is an upper bound, not a forecast.
+
+### In development (shown as "In development"; left out of totals and headlines)
+
+| Item | Why |
+|---|---|
+| Kyber NVL144 cost, payback and value | announced, not shipping; rack power, price and rental rate are estimates |
+| ASIC rack cost, payback and value | no public per-rack specification or price |
+| Token view for Vera Rubin, Kyber and ASIC | no InferenceX run on the shared benchmark |
+| DSX POD total cost, payback and value with default inputs | no public integration price (assumed equal to the site work it replaces) until you enter a quote |
+| DSX POD first computing date with default inputs | no published lead time until you enter one |
+| Fire detection and suppression inside the DSX POD | not stated by NVIDIA; kept in the site cost |
+
+### Cross-checks that disagree (open)
+
+| Item | RackReady | Other source | Note |
+|---|---|---|---|
+| Facility cost per MW, Vera Rubin | $23.7M/MW before escalation and land ($28.1M all-in) | Bernstein: about $15B of physical infrastructure per GW for Vera Rubin (12 Jun 2026); 2026 cost guide: $17.6M/MW all-in, US and Canada | RackReady's Vera Rubin basis ($21.6M/MW) is interpolated on a density ladder; it may be high. Not changed: no single source states a Vera Rubin facility cost by trade. |
+| Facility residual value | not counted (10-year analysis) | buildings last 20-30 years | Conservative: understates net present value; payback is unaffected. |
+
+### Double-count audit (tests/test_reconciliation.py)
+
+| Check | Result |
+|---|---|
+| Cost lines add to the total, each line once | Pass |
+| Facility carve (site, fiber, security, commissioning, design, racks, substation, contingency, core) adds back to the facility cost exactly | Pass |
+| Contingency 15% once; escalation on facility + owner once; owner 3% once | Pass |
+| IT hardware and network counted once in the return, ticked or not | Pass |
+| Vera Rubin network: was counted partly twice ($8.5M rack price included part of the network and the fabric line added $1.36M per rack); now $7.85M + $1.2M | **Fixed** |
+| Energy cost = facility energy = IT energy x power usage effectiveness | Pass |
+| Revenue = GPUs x rate x share sold x 8,760 h; energy uses the same share | Pass |
+| GPU rental revenue with the GPU cost switched off | **Fixed**: switching IT hardware off now uses the facility lease view (tenant pays electricity) |
+| 3-year reserved rate cut every year | **Fixed**: held for each 3-year contract, re-priced at renewal |
+| DSX POD scope removed from the site once and charged once as factory integration; no reduction capped away | Pass |
+| Risk simulation vs the estimate's contingency | Pass (contingency removed before the simulation, PR #3) |
+
 ## 1. GPU platforms (rack level)
 
 | Platform | Value used | Public range / spec | Status | Source |
@@ -77,7 +161,7 @@ rate is an **estimate** and the derivation is stated (also shown as a warning in
 | B200 HGX | $3.98 | $7.09 (gpu.gl 3-yr low) | 3-yr median, 5 providers (lowest $3.50); 1-yr median $4.68 | Verified | $3.15-14.24 |
 | GB200 NVL72 | $4.73 | $11.90 (one hyperscaler 3-yr list) | **Estimate**: no 3-yr price on the tracker; 1-yr median $6.04 (one provider) x 0.783 = average 3-yr/1-yr ratio of H100, H200, B200, GB300 on the same tracker. Cross-checks: reported 3-yr GB200 NVL72 deal $3.63 (Jun 2026) and Azure West US 3 3-yr list $11.90 (https://computemarketprice.com/contracts/, re-read 2 Dec 2026) | Estimate | $3.63-27.04 (deal to Azure on-demand list, https://gpueconomy.com/providers/azure/gb200, 2 Dec 2026) |
 | GB300 NVL72 | $5.10 | $5.90 (mid-market pick) | 3-yr median, 3 providers ($4.62, $5.10, $5.95); 1-yr median $8.17 | Verified | $4.62-18.00 |
-| Vera Rubin NVL72 | $10.84 | $9.00 (assumption) | **Estimate**: GB300 $5.10 x IT hardware cost per GPU ratio ($8.5M/72 vs $4.0M/72, the app's estimates) = same rental per hardware dollar | Estimate | no market yet |
+| Vera Rubin NVL72 | $7.35 | $10.84 (estimate) | median of two published 3-year reserved prices: Runware $7.25, STN $7.45 (indicative), read 2 Dec 2026 | Sourced, indicative | pre-orders for 2027 capacity |
 | Kyber NVL144 | $3.35 per die ($6.69 per package) | $3.00 (assumption) | **Estimate**: GB300 $5.10 x ($21M/576 vs $4.0M/72) | Estimate | no market yet |
 | ASIC rack | $2.29 | $3.00 (assumption) | **Estimate**: GB300 $5.10 x ($1.6M/64 vs $4.0M/72) | Estimate | no market |
 

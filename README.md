@@ -35,8 +35,14 @@ full Markdown report, CSV tables and an Excel file with every table.
 
 | Preset | Design | Total | Per MW IT | Every line ticked | Payback | Ready for IT | Verdict |
 |---|---|---|---|---|---|---|---|
-| 100 MW AI campus | GB300 NVL72, 741 racks, D2C, PUE 1.20 | $2.50B | $25.0M | $6.25B | 6.5 years | about 59–62 months from start (54-month N. Virginia utility wait) | Build today + future-ready provisions |
-| 10 MW edge AI hall | H200 HGX, 239 racks, rear-door hybrid, PUE 1.35 | $227.5M | $22.8M | $601.0M | none within the 10-year analysis at $2.37/GPU-hr (NPV −$203M) | about 25–38 months from start | Build today + future-ready provisions |
+| 100 MW AI campus | Vera Rubin NVL72, 441 racks, direct-to-chip liquid | $2.81B | $28.1M | $7.08B | 8.3 years after it starts running at $7.35/GPU-hr (value from ready −$1.08B); pays back in 5 years only at $10.33/GPU-hr | about 59–62 months from start (54-month N. Virginia utility wait) | Build today + future-ready provisions |
+| 10 MW edge AI hall | Vera Rubin NVL72, 45 racks, direct-to-chip liquid | $279.8M | $28.0M | $714.3M | 8.2 years at $7.35/GPU-hr (value from ready −$102.5M) | about 39–40 months from start | Full future build on day one |
+
+Vera Rubin numbers use the median of two published 3-year pre-order prices ($7.25 and $7.45 per GPU-hour, read 2 Dec
+2026) and a $7.85M rack plus $1.2M networking (analyst estimates as reported). For comparison GB300 NVL72 at the
+published $5.10 median pays back in 6.1 years. Anything without a verified figure (Kyber, ASIC racks, the Vera Rubin
+token view, default DSX POD pricing) shows "In development" and is left out of totals and headlines. Sources last
+checked 2 December 2026; see [docs/VERIFICATION.md](docs/VERIFICATION.md) section 0.
 
 ## Try it
 
