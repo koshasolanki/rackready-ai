@@ -32,7 +32,7 @@ Roadmap weights, prices and rental rates for Rubin, Kyber and the ASIC rack are 
 | GB300 NVL72 facility | $19.2M/MW basis -> $19.8M/MW at 8% contingency | $15-25M+/MW | Verified range | as above |
 | Vera Rubin facility | $21.6M/MW | $15-25M+/MW | Derived; estimate | interpolated on the density ladder |
 | Kyber 600 kW facility | $30.3M/MW | above $25M/MW | **Estimate** | no public cost data yet for 600 kW halls |
-| Cost growth | escalation 5%/yr to construction mid-point | 5-13%/yr | Assumption (low side) | 2026 cost index: North America +13% in 2026, global 6%, 6-10% expected next year; 2026 cost guide (+21% since Q4 2024) |
+| Cost growth | escalation 6%/yr to construction mid-point | 6-13%/yr | Verified (low end of the outlook) | 2026 cost index: North America +13% in 2026, global 6%, 6-10% expected next year; 2026 cost guide (+21% since Q4 2024) |
 | Contingency | 8% (planning) | 5-15% | Assumption | standard planning practice |
 | Owner costs | 3% | 2-5% | Assumption | |
 | Location factors (N. Virginia = 1.00) | Dallas 0.92, Phoenix 0.90, NY/NJ 1.12, Dublin 0.90, Nordics 1.07, Singapore 1.26, Mumbai 0.58 | ratios of public $/W indices | Derived | 2025-26 cost index ($/W: Singapore 14.5, NJ 12.9, Stockholm 12.3, Dublin 10.0, Phoenix 9.8, Mumbai 6.6); 2026 market ranges |
@@ -83,7 +83,7 @@ Lead time = released for manufacture (approved submittals) to delivery, incl. fa
 
 | Item | Typical (weeks) | Range (weeks) | Status | Source |
 |---|---|---|---|---|
-| Large power transformers (>50 MVA) | 162 (planning midpoint) | 128-180 | Verified | Oct 30, 2026 industry note: transformer waitlists about 162 weeks; Q2 2025 supply-chain study average 128 weeks; 180 is the long-end assumption |
+| Large power transformers (>50 MVA) | 162 (planning midpoint) | 128-210 | Verified | Oct 30, 2026 industry note: transformer waitlists about 162 weeks; Q2 2025 supply-chain study average 128 weeks; 2024 published range for large units 80-210 weeks |
 | Substation transformers (5-50 MVA) | 88 | 65-110 | Verified | 2026 procurement surveys |
 | MV switchgear, 38 kV / 15 kV class | 91 / 66 | 78-104 / 52-80 | Verified | 2026 procurement surveys |
 | Unit-substation transformers (2.5-5 MVA) | 52 | 40-65 | Verified | 2026 procurement surveys (pad-mount 0-5 MVA) |
@@ -93,7 +93,7 @@ Lead time = released for manufacture (approved submittals) to delivery, incl. fa
 | Chillers / CDUs / busway | 55 / 40 / 26 | 40-70 / 30-50 / 16-40 | Verified range | 2026 surveys; busway depends on rating |
 | Fire pumps and pre-action valves; carrier fiber laterals | 28; 52 | 20-36; 26-78 | Assumption | confirm with suppliers and carriers |
 | Gas turbines (bridging / on-site) | aeroderivative about 40 months; heavy-duty mostly sold out to about 2030 | | Verified | 2026 market reporting |
-| Months to utility power (greenfield default) | 36 months | 18 to 48+ | Verified range | 2026 market outlooks |
+| Months to utility power (greenfield default, N. Virginia) | 54 months | 18 to 84 | Verified | Oct 30, 2026 industry note: Virginia 54 months at best, Ohio 84; 2026 outlook: primary-market waits above 4 years |
 
 **Procurement chain per item (reverse schedule):** specification and RFQ 6 wk + bids 6 + award/PO 3 + submittal
 preparation 5 + review 8 + quoted lead + staging 1.5, plus a 15% buffer on submittals and lead (planning practice:
@@ -103,7 +103,7 @@ chillers 1 month before, CDUs during energization, busway and fire equipment dur
 commissioning. Send RFQ (months after start) = need - (chain + buffer); "Order it N months before you need it" with
 N = need - max(RFQ month, 0); "Order before NTP" when the PO month falls before notice to proceed. No calendar dates
 are shown. The ready-for-IT range runs from the short lead times with no weather allowance to the long lead times with
-10% more weather allowance (100 MW default: about 43–55 months from start, typical 51).
+10% more weather allowance (100 MW default with the 54-month N. Virginia utility wait: about 59–62 months from start, typical 60; with a 36-month wait: about 43–62).
 
 **Phase model (assumptions, editable):** auto build = 12 + 12 x sqrt(MW/100) months (greenfield, 12-40):
 24 months at 100 MW agrees with the public 18-30 month NTP-to-completion range
@@ -243,8 +243,8 @@ spares, the interconnect allowance, land and (for HGX-type platforms) racks and 
 
 | Preset | Default ticks | Per MW | Every line ticked | Per MW |
 |---|---|---|---|---|
-| 100 MW GB300 NVL72 greenfield | $2,328.2M | $23.28M | $6,076.2M | $60.76M |
-| 10 MW H200 HGX greenfield | $188.1M | $18.81M | $561.6M | $56.16M |
+| 100 MW GB300 NVL72 greenfield | $2,368.1M | $23.68M | $6,116.2M | $61.16M |
+| 10 MW H200 HGX greenfield | $190.5M | $19.05M | $564.0M | $56.40M |
 
 ## 10. Codes and standards: editions checked on the publishers' sites (October 2026)
 
@@ -376,7 +376,7 @@ multinational with no category-specific US source; two makers whose sources cove
 | One verdict wording | "Verdict" on the first screen, PDF, Markdown and narrative; payback shown once; the narrative uses the price-change input instead of a fixed value | `tests/test_app.py`, `tests/test_dsx_800vdc_coreshell.py` |
 | Disclaimer | Once on the first screen, once in the footer, in the Terms of use and in every export; no repeated warnings | `tests/test_app.py::test_first_screen_terms_and_no_nagging` |
 | Terms of use | TERMS.md identical to the in-app text and covers every required point | `tests/test_terms.py` |
-| Preset totals after QA | 100 MW GB300: $2,328.2M ($23.28M/MW; $6,076.2M all lines) · 10 MW H200: $188.1M ($18.81M/MW; $561.6M) | `tests/test_dsx_800vdc_coreshell.py` |
+| Preset totals after QA | 100 MW GB300: $2,368.1M ($23.68M/MW; $6,116.2M all lines) · 10 MW H200: $190.5M ($19.05M/MW; $564.0M) | `tests/test_round3.py` |
 | Future target wording | The horizon is the planning window; the target racks go in earlier, in year 3, 5 or 8 after ready for IT (5, 10, 15-year horizons; editable). Every output says e.g. "a 600 kW/rack target installed in year 5 after ready for IT" | `tests/test_round3.py::test_target_wording_every_horizon` |
 | Day-one density vs roadmap | The Future-ready roadmap starts with the selected platform's own day-one density (e.g. GB300 NVL72 about 135 kW/rack, H200 HGX about 42 kW/rack) and labels 40-60 kW as typical enterprise and earlier AI racks | `tests/test_round3.py::test_roadmap_day_one_density` |
 
@@ -395,7 +395,7 @@ multinational with no category-specific US source; two makers whose sources cove
 
 | Method | Formula / rule | Basis | Tests |
 |---|---|---|---|
-| Transformer lead | Planning midpoint 162 weeks; range 128 (Q2 2025 average) to 180 (long-end assumption); RFQ month = need - (chain + buffer) as before | Oct 30, 2026 industry note: waitlists about 162 weeks | `tests/test_dsx_800vdc_coreshell.py` |
+| Transformer lead | Planning midpoint 162 weeks; range 128 (Q2 2025 average) to 210 (top of the 2024 published range); RFQ month = need - (chain + buffer) as before | Oct 30, 2026 industry note: waitlists about 162 weeks | `tests/test_dsx_800vdc_coreshell.py` |
 | Factory-integrated pods | Pod IT MW = pods x (MW per pod, or racks per pod x kW/rack); clock (a) prepared site = month the power chain is energized (schedule); clock (b) = delivery-to-first-token days / 30.44; first token = (a) + (b). Site-readiness checklist (power, water, cooling plant, network, pads) must be ticked or the result is FAIL. Pod size and price are user inputs only; price is shown on its own, never added to the cost lines | Default 14 days = NVIDIA "as little as 14 days" vendor claim on a prepared site (upper-end) | `tests/test_dsx_800vdc_coreshell.py` |
 | Power architecture | AC: I = P_peak / (sqrt3 x V x PF); 800 VDC: I = P_peak / 800 V. Warning when a rack of 500 kW or more stays on AC. No cost adder; optional user $/MW is shown on its own | NVIDIA technical blog, Oct 13, 2025 (800 VDC for 1 MW-class racks, from 2027 with Kyber) | `tests/test_dsx_800vdc_coreshell.py` |
 | Core-and-shell check | Full design run at Vera Rubin NVL72 and Kyber NVL144 for the same IT MW; floor q = W / A_footprint, caster = W / 4, CDUs, utility MVA; Pass when the target is within the day-one value. Floor, slab, clear height = must be right now; CDU space and transformer/busway capacity = can be added later if space is reserved. Clear height is not modeled (confirm) | Platform weights and footprints are estimates (see platform table) | `tests/test_dsx_800vdc_coreshell.py` |
@@ -415,5 +415,8 @@ Primary pages reopened Dec 1, 2026. Corrections made:
 | PUE survey | "new large sites 1.44" | 20 MW+ sites 1.44; built in last 5 years 1.48 | 2025 global survey |
 | GPU rental trackers | Oct 2026 figures | Dec 1, 2026 index; GB300 on-demand $15-18 | public GPU index, GB300 price page (Nov 30, 2026) |
 | LV switchgear lead | 18-54 weeks | 18-50 weeks | maker lead-time guide, Sep 2026 |
-| Transformer long end | "180 (assumption)" | wording: 180 is a planning assumption; 2024 published ranges for large units reached 210 weeks | 2024 industry range quoted in the June 2024 national advisory council report |
+| Transformer long end | 180 weeks (assumption) | 210 weeks (top of the published range for large units) | 2024 industry range quoted in the June 2024 national advisory council report |
 | IECC 2027 | "2027" | "2027 (ICC release due Dec 2026)" | ICC |
+| Utility wait default | 36 months | 54 months for Northern Virginia ("54 months at best") | Oct 30, 2026 industry note |
+| Escalation default | 5%/yr | 6%/yr, low end of the 6-10% next-year outlook (North America +13% in 2026) | 2026 cost index |
+| Generator lead | 62-110 weeks | 50-110 weeks (1.5-4.5 MW) | 2026 contractor-published slot data |

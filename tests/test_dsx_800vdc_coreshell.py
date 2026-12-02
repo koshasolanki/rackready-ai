@@ -36,9 +36,14 @@ def test_transformer_planning_midpoint_162(base):
     lo, hi, typ, basis = lt["main_tx"]
     assert (lo, typ) == (128, 162) and hi >= 162 and E.TRANSFORMER_WEEKS == 162
     assert "162" in basis and "128" in basis
-    tx = next(x for x in base["cx"]["schedule"]["items"] if x["key"] == "main_tx")
+    assert hi == 210 and "210" in basis
+    r36 = E.run_model({"months_to_power": 36})
+    tx = next(x for x in r36["cx"]["schedule"]["items"] if x["key"] == "main_tx")
     assert tx["lead_typ"] == 162 and tx["rfq"] < 0 and tx["flag"].startswith("Critical")
-    assert base["cx"]["schedule"]["range_text"] == "about 43–55 months from start"
+    assert r36["cx"]["schedule"]["range_text"] == "about 43–62 months from start"
+    # default = Northern Virginia, 54 months to utility power (Oct 2026: "54 months at best")
+    assert E.DEFAULT_INPUTS["months_to_power"] == 54
+    assert base["cx"]["schedule"]["range_text"] == "about 59–62 months from start"
 
 
 # ------------------------------------------------------------------ naming
@@ -166,4 +171,4 @@ def test_sample_narrative_future_paths_match_model():
     f = E.run_model()["future"]
     for x in f["paths"]:
         assert f"present cost {R.money(x['pv_total'])}" in txt, x["path"]
-    assert "($505M now, $962M later)" in txt and round(f["provisions_cost"] / 1e6) == 505
+    assert "516 psf, against 507 psf" in txt and round(f["provisions_cost"] / 1e6) == 505

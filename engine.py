@@ -140,8 +140,9 @@ DEFAULT_INPUTS = {
     "power_cost": None, "utilization": 0.80, "years": 10, "gpu_price": None, "price_change": -0.08,
     "include_it": True, "include_fabric": True,
     # cost options
-    "contingency": 0.08, "owner_pct": 0.03, "escalation": 0.05, "land_per_acre": None,
-    "interconnect": None, "months_to_power": 36, "design_months": 9, "construction_months": None,
+    "contingency": 0.08, "owner_pct": 0.03, "escalation": 0.06, "land_per_acre": None,
+    "interconnect": None, "months_to_power": 54,   # N. Virginia: 54 months at best (Oct 2026)
+    "design_months": 9, "construction_months": None,
     # phased delivery: phases None/0 = auto (one phase per 250 MW); months between phase energizations
     "phases": None, "phase_stagger_months": 6.0,
     # sensitivity multipliers (1.0 = as estimated); used by the tornado chart
@@ -740,7 +741,7 @@ RANGES = {
                                        "Kyber-class above)"),
     "pue": (1.10, 1.55, "PUE: 2025 industry survey average 1.54; sites of 20 MW or more 1.44; liquid-cooled about 1.1-1.25"),
     "power_cost": (0.05, 0.20, "Power $/kWh: US government data, industrial 2026 YTD about $0.09/kWh; Europe/Asia higher"),
-    "transformer_weeks": (128, 180, "Large power transformer lead time: Oct 2026 waitlists about 162 weeks; Q2 2025 industry supply-chain study average "
+    "transformer_weeks": (128, 210, "Large power transformer lead time: Oct 2026 waitlists about 162 weeks; Q2 2025 industry supply-chain study average "
                                     "128 weeks"),
     "wue": (0.0, 2.6, "WUE L/kWh: dry/closed loop about 0-0.5; evaporative towers about 1.8-2.4"),
 }

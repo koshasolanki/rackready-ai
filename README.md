@@ -33,8 +33,8 @@ full Markdown report, CSV tables and an Excel file with every table.
 
 | Preset | Design | Total | Per MW IT | Every line ticked | Payback | Ready for IT | Verdict |
 |---|---|---|---|---|---|---|---|
-| 100 MW AI campus | GB300 NVL72, 741 racks, D2C, PUE 1.20 | $2.33B | $23.3M | $6.08B | 3.9 years | about 43–55 months from start | Build today + future-ready provisions |
-| 10 MW edge AI hall | H200 HGX, 239 racks, rear-door hybrid, PUE 1.35 | $188.1M | $18.8M | $561.6M | 6.7 years | about 26–38 months from start | Build today + future-ready provisions |
+| 100 MW AI campus | GB300 NVL72, 741 racks, D2C, PUE 1.20 | $2.37B | $23.7M | $6.12B | 3.9 years | about 59–62 months from start (54-month N. Virginia utility wait) | Build today + future-ready provisions |
+| 10 MW edge AI hall | H200 HGX, 239 racks, rear-door hybrid, PUE 1.35 | $190.5M | $19.0M | $564.0M | 6.8 years | about 25–38 months from start | Build today + future-ready provisions |
 
 ## Try it
 

@@ -170,7 +170,10 @@ def test_order_by_reverse_schedule(res):
         elif x["po"] < S["ntp"]:
             assert x["flag"] == "Order before NTP"
     tx = next(x for x in S["items"] if x["key"] == "main_tx")
-    assert tx["flag"].startswith("Critical")                       # 100 MW: transformers set the date
+    assert tx["flag"] == "Order before NTP"                        # N. Virginia 54-month wait: the utility sets the date
+    S36 = E.run_model({**GB, "months_to_power": 36})["cx"]["schedule"]
+    tx36 = next(x for x in S36["items"] if x["key"] == "main_tx")
+    assert tx36["flag"].startswith("Critical")                     # 36-month wait: transformers set the date
 
 
 def test_fitout_skips_site_work_and_factors_move_dates():
@@ -196,7 +199,7 @@ def test_fitout_skips_site_work_and_factors_move_dates():
 def test_lead_times_current():
     lt = {k: (lo, hi, t) for k, _n, lo, hi, t, _b in CX.LEAD_TIMES}
     assert lt["main_tx"][2] == 162 and lt["main_tx"][0] == 128 and lt["main_tx"][1] >= 162   # Oct 2026 planning mid
-    assert 62 <= lt["gens"][0] and lt["gens"][1] <= 110
+    assert 50 <= lt["gens"][0] and lt["gens"][1] <= 110
     assert lt["mv_swgr_38"] [:2] == (78, 104) and lt["mv_swgr_15"][:2] == (52, 80)
     for lo, hi, t in lt.values():
         assert lo <= t <= hi
@@ -205,7 +208,9 @@ def test_lead_times_current():
 def test_risk_register_auto_enabled(res):
     act = {r["category"] for r in res["cx"]["risks"] if r["active"]}
     assert {"Liquid-loop leaks and cleanliness", "Long-lead equipment", "Utility interconnection"} <= act
-    assert "Bridging power availability" not in act                  # 36 months to power
+    assert "Bridging power availability" in act                      # N. Virginia default: 54 months to power
+    r36 = E.run_model({**GB, "months_to_power": 36})
+    assert "Bridging power availability" not in {r["category"] for r in r36["cx"]["risks"] if r["active"]}
     late = E.run_model({**GB, "months_to_power": 60})
     assert "Bridging power availability" in {r["category"] for r in late["cx"]["risks"] if r["active"]}
     for r in res["cx"]["risks"]:

@@ -73,7 +73,7 @@ def test_one_gw_is_four_phases_with_staggered_ready_for_it(gw, base):
     assert P["count"] == 4 and P["phase_mw"] == pytest.approx(250)
     rows = P["phases"]
     for a, b in zip(rows, rows[1:]):
-        assert b["rfi"] - a["rfi"] == pytest.approx(6.0) and b["rfi_low"] < b["rfi"] < b["rfi_high"] + 1e-9
+        assert b["rfi"] - a["rfi"] == pytest.approx(6.0) and b["rfi_low"] <= b["rfi"] <= b["rfi_high"] + 1e-9
     S = gw["cx"]["schedule"]
     assert S["build_months"] < 40                     # each phase is sized at 250 MW, not capped at 40
     assert P["campus_range_text"].endswith("months from start")
@@ -81,7 +81,7 @@ def test_one_gw_is_four_phases_with_staggered_ready_for_it(gw, base):
     assert len(R.phase_table(gw)) == 4
     # 100 MW stays a single phase with unchanged results
     assert base["cx"]["schedule"]["phased"]["count"] == 1
-    assert base["cx"]["schedule"]["range_text"] == "about 43–55 months from start"   # 162-week transformer midpoint
+    assert base["cx"]["schedule"]["range_text"] == "about 59–62 months from start"   # 54-month N. Virginia utility wait
 
 
 def test_phase_input_and_stagger():
@@ -200,7 +200,9 @@ def test_utility_wait_48_months_option():
     at.selectbox(key="w_wait").set_value("48 months (primary market, grid waits above 4 years)").run()
     assert not at.exception and at.number_input(key="w_mtp").value == 48
     r48 = E.run_model({"months_to_power": 48})
-    assert r48["cx"]["schedule"]["sc"] > E.run_model()["cx"]["schedule"]["sc"]
+    assert r48["cx"]["schedule"]["sc"] > E.run_model({"months_to_power": 36})["cx"]["schedule"]["sc"]
+    at.selectbox(key="w_wait").set_value("54 months (Northern Virginia, best case in late 2026)").run()
+    assert not at.exception and at.number_input(key="w_mtp").value == 54
 
 
 # ------------------------------------------------------------------ 7. named sources (owner decision)

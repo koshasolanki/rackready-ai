@@ -623,7 +623,7 @@ def tab_assumptions(res):
             ("Land", f"${R._land(i):,.0f}/acre", "Indicative powered-land price; assumption"),
             ("Discount rate", "8%", "Assumption"),
             ("Cooling rule", "Direct-to-chip liquid above 45 kW/rack", "Air about 30 kW, rear-door about 45 kW practical limits"),
-            ("Transformer lead", f"{E.TRANSFORMER_WEEKS} weeks planning midpoint (range 128-180)",
+            ("Transformer lead", f"{E.TRANSFORMER_WEEKS} weeks planning midpoint (range 128-210)",
              "Waitlists about 162 weeks (Oct 2026); Q2 2025 average 128 weeks"),
             ("Power architecture", res["design"]["power_arch"]["arch"] if res["mode"] == "greenfield" else "AC",
              DV.ARCH_SOURCE + " No cost adder assumed."),

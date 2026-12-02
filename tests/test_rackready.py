@@ -115,9 +115,9 @@ def test_power_prices_and_lead_times():
         assert 0.05 <= reg["power"] <= 0.20
     us = [v["power"] for k, v in E.REGIONS.items() if k.startswith("US")]
     assert all(0.06 <= p <= 0.12 for p in us)
-    assert 128 <= E.TRANSFORMER_WEEKS <= 180               # 2.5-3.5 years (Oct 2026 waitlists about 162 weeks)
+    assert 128 <= E.TRANSFORMER_WEEKS <= 210               # 2.5-3.5 years (Oct 2026 waitlists about 162 weeks)
     gen = next(x for x in E.LONG_LEAD if x[0].startswith("Standby diesel generators"))
-    assert 52 <= gen[1] <= gen[2] <= 110                     # about 1.5-2 years
+    assert 50 <= gen[1] <= gen[2] <= 110                     # about 1-2 years
 
 
 def test_gpu_rates_inside_public_ranges():

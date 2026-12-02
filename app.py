@@ -96,7 +96,8 @@ def _load_preset(name: str):
 
 
 UTILITY_WAITS = {"Type the months below": None, "18 months (power already at or near the site)": 18,
-                 "36 months (typical new large load)": 36, "48 months (primary market, grid waits above 4 years)": 48}
+                 "36 months (typical new large load)": 36, "48 months (primary market, grid waits above 4 years)": 48,
+                 "54 months (Northern Virginia, best case in late 2026)": 54}
 
 
 def _on_wait():
