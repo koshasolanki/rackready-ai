@@ -32,7 +32,7 @@ ESTIMATE_LABEL = ("Early budget estimate (±30–50%), not a bid: built from per
 # the 2025 transformer supply study; confirm with the market at order time.
 LEAD_TIMES = [
     ("main_tx", "Large power transformers (HV/MV, >50 MVA)", 128, 210, 162,
-     "Planning midpoint 162 weeks (Oct 2026 industry read: transformer waitlists about 162 weeks); short end = Q2 "
+     "Planning midpoint 162 weeks (Oct 30, 2026 industry note: transformer waitlists about 162 weeks); short end = Q2 "
      "2025 power-transformer average of 128 weeks; long end = 210 weeks, the top of the published range for large "
      "substation and step-up units"),
     ("sub_tx", "Substation transformers (5-50 MVA, service upgrade)", 65, 110, 88,
@@ -44,7 +44,7 @@ LEAD_TIMES = [
     ("gens", "Standby diesel generators (2.5-3.5 MW)", 50, 110, 82,
      "2026 contractor-published slot data: 50-110 weeks for 1.5-4.5 MW gensets; large units at the long end"),
     ("ups", "UPS modules and batteries", 30, 60, 44, "2026 procurement surveys: 30-48 weeks (500-1,500 kVA), 40-60 modular"),
-    ("chillers", "Chillers / dry or adiabatic coolers", 40, 70, 55, "2026 consultant survey: chillers 40-70 weeks"),
+    ("chillers", "Chillers / dry or adiabatic coolers", 40, 70, 55, "2026 consultant survey: chillers 40-70 weeks; dry/adiabatic coolers assumed in the same range (no separate public survey)"),
     ("cdus", "Coolant distribution units (CDUs)", 30, 50, 40, "2026 consultant survey: 30-50 weeks"),
     ("busway", "High-amp busway and tap-off units", 16, 40, 26, "2026 manufacturer schedules: about 6-40 weeks; high-amp runs and tap-offs at the long end (16-40 used)"),
     ("fire", "Fire pumps and pre-action valve assemblies", 20, 36, 28, "Typical 2026 quotes: fire pumps 20-36 weeks, valves 14-24"),

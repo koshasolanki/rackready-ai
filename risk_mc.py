@@ -13,7 +13,8 @@ Method (every step is shown in the app):
      transmission and power-supply risks delay the power date directly and get no float.
   4. Delays overlap: the largest occurring delay counts in full and each other occurring delay counts at
      OVERLAP (30%), because several risks hit the same months.
-  5. Base cost: the ticked non-IT lines x triangular(0.90, 1.00, 1.20) (pricing spread at this stage, skewed
+  5. Base cost: the ticked non-IT lines WITHOUT the planning contingency (contingency is applied once: the run
+     replaces it) x triangular(0.90, 1.00, 1.20) (pricing spread at this stage, skewed
      high), plus the ticked IT lines x triangular(0.90, 1.00, 1.10).
   6. Cost of delay: each month of delay adds TIME_COST_PCT of the facility cost (extended site overheads, owner
      team, insurance, standby) plus escalation on the half of the works not yet bought.
@@ -86,6 +87,11 @@ def simulate(res, rows: list[dict] | None = None, n: int = ITERATIONS, seed: int
     i = res["inputs"]
     it_ticked = sum(r["amount"] for r in cl["rows"] if r["included"] and r["key"] in ("gpu", "fabric"))
     non_it = cl["total"] - it_ticked
+    # Contingency is applied once: the planning contingency in the estimate is the deterministic allowance for
+    # the same pricing and delay risks this run simulates, so the run starts from the estimate WITHOUT it.
+    cont_in = (cl.get("carve", {}).get("contingency", 0.0)
+               if any(r["key"] == "contingency" and r["included"] for r in cl["rows"]) else 0.0)
+    non_it -= cont_in
     facility = d["cost"]["facility"]
     esc = float(i.get("escalation") or 0)
     per_month = facility * TIME_COST_PCT + facility * 0.5 * esc / 12
@@ -116,7 +122,8 @@ def simulate(res, rows: list[dict] | None = None, n: int = ITERATIONS, seed: int
     contrib.sort(key=lambda x: -x["Expected delay (months)"])
     net_month = (d["revenue"] - d["opex"]) / 12
     return {
-        "iterations": n, "seed": seed, "base_cost": cl["total"], "float_months": flt, "base_rfi": S["sc"],
+        "iterations": n, "seed": seed, "base_cost": cl["total"], "contingency_in_estimate": cont_in,
+        "base_cost_ex_contingency": cl["total"] - cont_in, "float_months": flt, "base_rfi": S["sc"],
         "cost_p10": pct(cost, 10), "cost_p50": pct(cost, 50), "cost_p80": pct(cost, 80), "cost_p90": pct(cost, 90),
         "rfi_p10": pct(t, 10), "rfi_p50": pct(t, 50), "rfi_p80": pct(t, 80), "rfi_p90": pct(t, 90),
         "delay_p50": pct(delay, 50), "delay_p80": pct(delay, 80), "cost_per_month_delay": per_month,
@@ -127,7 +134,10 @@ def simulate(res, rows: list[dict] | None = None, n: int = ITERATIONS, seed: int
             f"Float before pre-construction delays reach ready for IT: {flt:.1f} months (design, permits and "
             "site risks only; utility and power-supply risks get none)",
             f"Overlap: largest delay in full + {OVERLAP:.0%} of each other occurring delay",
-            f"Base cost: ticked non-IT lines ${non_it / 1e6:,.0f}M x triangular{COST_SPREAD}"
+            f"Contingency applied once: the estimate's planning contingency (${cont_in / 1e6:,.0f}M) is taken out and "
+            "replaced by the simulated pricing spread and delay cost; P80 minus the estimate shows whether the "
+            "planning contingency is enough",
+            f"Base cost: ticked non-IT lines excluding contingency ${non_it / 1e6:,.0f}M x triangular{COST_SPREAD}"
             + (f" + IT lines ${it_ticked / 1e6:,.0f}M x triangular{IT_SPREAD}" if it_ticked else ""),
             f"Cost of delay per month = facility ${facility / 1e6:,.0f}M x {TIME_COST_PCT:.1%} + escalation "
             f"{esc:.1%}/yr / 12 x 50% of facility = ${per_month / 1e6:,.1f}M",

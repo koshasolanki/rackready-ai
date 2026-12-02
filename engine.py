@@ -51,13 +51,13 @@ RESILIENCE = {
 HORIZONS = {
     "Today only": None,
     "5 years": 230.0,     # Vera Rubin NVL72 class (shipping; up to 227 kW TDP per NVIDIA, rounded up)
-    "10 years": 600.0,    # Kyber NVL144 rack, Vera Rubin Ultra (announced, about 600 kW, 2H 2027)
+    "10 years": 600.0,    # Kyber NVL144 rack, Vera Rubin Ultra (announced, about 600 kW; Jul 2026 report: 2028)
     "15 years": 1000.0,   # 1 MW-class racks (industry direction, speculative)
 }
 HORIZON_TEXT = {
     "Today only": "No future-proofing: design only for the day-one platform.",
-    "5 years": "Vera Rubin NVL72 class (earlier called NVL144), about 230 kW/rack (shipping; NVIDIA lists up to 227 kW).",
-    "10 years": "Kyber NVL144 rack with Vera Rubin Ultra, about 600 kW/rack with 800 VDC (announced for 2H 2027; estimate).",
+    "5 years": "Vera Rubin NVL72 class (earlier called NVL144), up to 227 kW/rack (shipping).",
+    "10 years": "Kyber NVL144 rack with Vera Rubin Ultra, about 600 kW/rack with 800 VDC (announced; an analyst report in Jul 2026 says 2028; estimate).",
     "15 years": "1 MW-class racks (NVIDIA 800 VDC roadmap); speculative.",
 }
 HORIZON_ARRIVAL = {"5 years": 3, "10 years": 5, "15 years": 8}   # year the target racks go in
@@ -245,6 +245,10 @@ PRESETS = {
         "project_type": FITOUT, "project_name": "Existing hall - 200 racks", "size_by": "Racks", "racks": 200,
         "platform": "GB300 NVL72", "region": "US - Northern Virginia", "resilience": "N+1",
         "horizon": "5 years", "current_kw": 15.0, "current_cooling": AIR},
+    "1 GW AI campus (phased)": {
+        "project_type": GREENFIELD, "project_name": "AI campus - 1 GW", "size_by": "IT MW", "it_mw": 1000.0,
+        "platform": "GB300 NVL72", "region": "US - Northern Virginia", "resilience": "N+1",
+        "horizon": "10 years"},
 }
 DEFAULT_PRESET = next(iter(PRESETS))
 
