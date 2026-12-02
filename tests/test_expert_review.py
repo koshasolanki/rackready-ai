@@ -39,3 +39,18 @@ def test_app_uses_safe_endpoint():
     assert "safe_endpoint(bool(env_or_secret), base_url, model)" in src
 
 
+# ------------------------------------------------------------------ input validation
+@pytest.mark.parametrize("bad", [{"it_mw": 0}, {"it_mw": -5}, {"size_by": "Racks", "racks": 0}, {"region": "Mars"},
+                                 {"utilization": 0}, {"utilization": 1.5}, {"years": 0}, {"contingency": -0.1},
+                                 {"escalation": 2.0}, {"power_cost": -0.01}, {"resilience": "3N"},
+                                 {"platform": "Custom density", "custom_kw": 5000}])
+def test_invalid_inputs_rejected(bad):
+    with pytest.raises(ValueError, match="Invalid inputs"):
+        E.run_model(bad)
+
+
+def test_months_to_power_zero_warns():
+    w = " ".join(E.run_model({"months_to_power": 0})["warnings"])
+    assert "below 18 is optimistic" in w
+
+

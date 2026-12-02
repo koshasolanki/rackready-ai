@@ -834,7 +834,7 @@ def _warnings(res):
             w.append(f"Facility basis raised {sf - 1:.0%} for a project below {SCALE['large_mw']:.0f} MW "
                      f"({SCALE['source']})." + (" Below 5 MW no public figure was found; the 5-19.9 MW ratio is "
                                                 "used." if res["design"]["it_mw"] < SCALE["medium_mw"] else ""))
-        if float(i.get("months_to_power") or 36) < 18:
+        if i.get("months_to_power") is not None and float(i["months_to_power"]) < 18:
             w.append("Months to utility power below 18 is optimistic for new large loads; 2026 market reports show average "
                      "grid-connection waits above 4 years in primary markets. Use the utility's committed timing.")
         pa, pod = res["design"]["power_arch"], res["design"]["pods"]
@@ -1014,8 +1014,46 @@ def sensitivity(res: dict) -> list[dict]:
     return rows
 
 
+def validate(i: dict) -> None:
+    """Reject inputs the model cannot price meaningfully (the app's widgets already enforce these ranges; this
+    protects the engine API, exports and tests). Raises ValueError with a plain-English message."""
+    def num(k, default=None):
+        v = i.get(k, default)
+        return None if v is None else float(v)
+    errs = []
+    if i.get("region") not in REGIONS:
+        errs.append(f"unknown region {i.get('region')!r}")
+    if i.get("resilience") not in RESILIENCE:
+        errs.append(f"unknown resilience {i.get('resilience')!r}")
+    if i.get("platform") not in PL.PLATFORMS and i.get("platform") != PL.CUSTOM:
+        errs.append(f"unknown platform {i.get('platform')!r}")
+    if i.get("platform") == PL.CUSTOM and not (1.0 <= (num("custom_kw") or 135.0) <= 2_000.0):
+        errs.append("custom density must be 1-2,000 kW/rack")
+    if str(i.get("size_by", "IT MW")).lower().startswith("rack"):
+        if (num("racks") or 0) < 1:
+            errs.append("racks must be at least 1")
+    elif not (num("it_mw") or 0) > 0:
+        errs.append("IT MW must be above zero")
+    u = num("utilization")
+    if u is None or not 0 < u <= 1:
+        errs.append("utilization must be above 0% and at most 100%")
+    if int(num("years") or 0) < 1:
+        errs.append("analysis period must be at least 1 year")
+    for k in ("contingency", "owner_pct", "escalation", "overhead_pct", "spare_utility_pct"):
+        v = num(k)
+        if v is not None and not 0 <= v <= 1:
+            errs.append(f"{k} must be between 0 and 1 (a fraction, e.g. 0.08 for 8%)")
+    for k in ("power_cost", "gpu_price", "land_per_acre", "interconnect", "months_to_power"):
+        v = num(k)
+        if v is not None and v < 0:
+            errs.append(f"{k} cannot be negative")
+    if errs:
+        raise ValueError("Invalid inputs: " + "; ".join(errs) + ".")
+
+
 def run_model(inp: dict | None = None) -> dict:
     i = merged(inp)
+    validate(i)
     return run_greenfield(i) if is_greenfield(i) else run_fitout(i)
 
 
