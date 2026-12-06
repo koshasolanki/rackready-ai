@@ -333,3 +333,52 @@ def test_twin_dsx_elements_follow_scope_table():
     assert "per announced reference" in text                                 # coolant units kept on site, labelled
     assert "800-volt DC input (NVIDIA)" in text
     assert "Dry coolers (closed loop, in the yard)" in text
+
+
+def test_auto_note_never_shows_zero_pods_next_to_real_count():
+    import align as A
+    lines = A.changes({"dsx_pods": None, "pod_days": 30.0}, {"dsx_pods": 0, "pod_days": 14.0})
+    assert "Number of PODs: worked out from the size" in lines
+    assert "Delivery to running (days): 30 -> 14" in lines
+    assert not any(l.endswith(": 0") for l in lines)
+
+
+def test_plain_wording_drops_division_ranges_cleanly():
+    from ui_common import plain
+    assert plain("Structure, shell & fit-out (Div 02-14) is the largest") == "Structure, shell & fit-out is the largest"
+    assert plain("Fire, security & controls (Div 21, 25, 28)") == "Fire, security & controls"
+    assert "trade group-" not in plain("see Div 02-14")
+
+
+def test_dsx_on_800v_never_counts_ups_for_the_gpu_racks():
+    """NVIDIA DSX facilities design: UPS 'Not provided for primary GPU compute loads'. The 800 VDC conversion
+    line already nets the UPS out, so a higher tier must not add UPS modules back, and the wording says so."""
+    for tier in ("N+1", "2N"):
+        r = _run(resilience=tier)
+        assert DX.no_rack_ups(r["inputs"])
+        assert not any("UPS modules" in a for a, _, _ in r["design"]["cost"]["changes"]), tier
+        line = R.key_design_line(r)
+        assert "UPS modules" not in line and "no UPS for the GPU racks" in line
+    ac = _run(dsx_feed=DX.FEED_AC, resilience="2N")
+    assert not DX.no_rack_ups(ac["inputs"])
+    assert "UPS modules" in R.key_design_line(ac)
+    s = _stick(platform=DX.DEFAULT_PLATFORM, resilience="2N")
+    assert any("UPS modules" in a for a, _, _ in s["design"]["cost"]["changes"])
+    assert "UPS modules" in R.key_design_line(s)
+
+
+def test_narrative_payload_has_no_cost_figures_when_cost_is_in_development():
+    import json
+    r = _run()
+    assert R.in_development(r)["cost"]
+    pl = E.summary_for_llm(r)
+    assert pl["total_capex_usd"].startswith("In development")
+    assert pl["facility_usd_per_mw_it"].startswith("In development")
+    assert all("usd" not in c for c in pl["cost_lines"])
+    assert isinstance(pl["design_calculations"]["ups_modules"], str)
+    txt = json.dumps(pl, default=str)
+    assert f"{round(r['design']['cost_lines']['total'])}" not in txt
+    import llm
+    llm._fingerprint(pl)  # does not crash on the text value
+    s = E.summary_for_llm(_stick(platform=DX.DEFAULT_PLATFORM))
+    assert isinstance(s["total_capex_usd"], int) and isinstance(s["design_calculations"]["ups_modules"], int)

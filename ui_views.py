@@ -377,7 +377,9 @@ def tab_design(res):
          "Sized with standard engineering formulas; every step shown below.")
     mrow([("Utility service", f"{v['service_mva']:,.0f} MVA", f"{v.get('main_tx', 0):,} main transformers"
                                                                 if v.get("main_tx") else "utility MV service"),
-          ("Generators / UPS", f"{v['gens']:,} / {v['ups_modules']:,}", "3 MW generators / 1 MW battery backup modules"),
+          (("Generators", f"{v['gens']:,}", "3 MW generators; no UPS for the GPU racks (NVIDIA DSX design)")
+           if gf and DX.no_rack_ups(res["inputs"]) else
+           ("Generators / UPS", f"{v['gens']:,} / {v['ups_modules']:,}", "3 MW generators / 1 MW battery backup modules")),
           ("Cooling", f"{v['cool_tons']:,.0f} tons", f"{v.get('cdus', 0):,} CDUs" if v.get("cdus") else "air"),
           ("Building", f"{v['gross_sf']:,.0f} sf", f"{v['land_acres']:,.1f} acres of land")])
     pa = res["design"]["power_arch"] if gf else None
@@ -404,7 +406,13 @@ def tab_design(res):
     dz = options[pick]
     _cp("Formula, inputs and result for each step, US units with SI alongside. Standard relations: "
         "I = P / (sqrt3 x V x PF), Q = P / (rho x cp x dT), 1 ton = 3.517 kW, PUE as an annual energy ratio. "
-        "Rules: no fixed 'IT x 2' sizing, liquid never captures 100%, air sized only for the residual heat.")
+        "Rules: no fixed 'IT x 2' sizing, air sized only for the residual heat; "
+        + ("in a DSX POD the Vera Rubin racks are 100% liquid-cooled (NVIDIA), so no rack heat goes to room air."
+           if _dsx(res) else "liquid never captures 100% in a stick-built hall."))
+    if _dsx(res) and DX.no_rack_ups(res["inputs"]):
+        _cp("DSX POD: NVIDIA's DSX facilities design provides no UPS for the GPU racks (\"Not provided for primary "
+            "GPU compute loads\"). The UPS steps below (modules and battery energy) are the stick-built basis that the 800 VDC "
+            "conversion line takes out of the cost; they are not built or counted for the POD.")
     df = R.design_table(dz)
     for sec, g in df.groupby("Section", sort=False):
         with fold(f"{sec} ({len(g)} steps)"):

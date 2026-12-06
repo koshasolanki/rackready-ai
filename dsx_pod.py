@@ -220,6 +220,12 @@ def heat(i: dict) -> str:
 
 
 # ------------------------------------------------------------------ cost
+def no_rack_ups(i: dict) -> bool:
+    """True for a DSX POD fed at 800 VDC: NVIDIA's DSX facilities design has no UPS for the GPU racks
+    ("Not provided for primary GPU compute loads"); the conversion line nets the UPS out of the cost."""
+    return i.get("delivery_method") == DSX and (i.get("dsx_feed") or FEED_DC) == FEED_DC
+
+
 def dc_net_per_mw(i: dict) -> tuple[float, str]:
     if (i.get("dsx_feed") or FEED_DC) == FEED_AC:
         return 0.0, "Input"

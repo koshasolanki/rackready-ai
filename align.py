@@ -238,10 +238,17 @@ def changes(old: dict | None, new: dict) -> list[str]:
     """Plain lines for the 'auto-set because' note."""
     if not old:
         return []
+    def _v(k, v):
+        if k in ("dsx_pods", "pod_count") and v == 0:
+            return "worked out from the size"
+        if isinstance(v, float) and v.is_integer():
+            return f"{v:.0f}"
+        return v
     out = []
     for k, label in LABELS.items():
         if k in new and old.get(k) != new.get(k) and new.get(k) is not None:
-            out.append(f"{label}: {old[k]} -> {new[k]}" if old.get(k) is not None else f"{label}: {new[k]}")
+            out.append(f"{label}: {_v(k, old[k])} -> {_v(k, new[k])}" if old.get(k) is not None
+                       else f"{label}: {_v(k, new[k])}")
     return out
 
 

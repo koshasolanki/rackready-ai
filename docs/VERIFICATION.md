@@ -195,6 +195,27 @@ blog, 16 Mar 2026, Figure 5) shows 41 C facility water feeding 45 C coolant, so 
 generous. Stick-built Vera Rubin still uses a 95% liquid share (NVIDIA says 100%); left for a separate decision
 because stick-built results must not move in this change.
 
+QA/QC fixes found while checking the app screens (5 December 2026):
+
+- 2N or N+2 tier with a DSX POD on 800 VDC: the tier step added extra UPS modules (for 2N, 130 -> 208 modules,
+  +$63.5M before location, owner and escalation) while the 800 VDC conversion line already takes the UPS out and
+  NVIDIA's DSX facilities design provides no UPS for the GPU racks ("Not provided for primary GPU compute loads").
+  That was a double count. It is removed for a DSX POD on 800 VDC only (`dsx_pod.no_rack_ups`). 100 MW Vera Rubin
+  DSX POD, Northern Virginia, 2N: $2,847.3M ($28.44M per MW) before, $2,776.5M ($27.74M per MW) after. The N+1
+  default and every stick-built case are unchanged (tested).
+- The day-one design line (first screen, PDF, report, narrative) said "130 x 1 MW UPS modules" for a DSX POD; it
+  now says no UPS for the GPU racks, with the 800 VDC conversion in its place. The design-calculations tab notes
+  that its UPS steps are the stick-built basis the conversion line credits.
+- The design-calculations rules said "liquid never captures 100%"; for a DSX POD it now says the racks are 100%
+  liquid-cooled (NVIDIA).
+- The sidebar note showed "Number of PODs: 0" next to "63 PODs"; 0 now reads "worked out from the size".
+- Plain-English wording turned "(Div 02-14)" into "(trade group-14)" in the biggest-cost-driver line; ranges and
+  lists of divisions are now dropped cleanly.
+
+Flagged, not changed: the on-site schedule reference still orders UPS modules for a DSX POD. The DSX first-computing
+date shows In development, so no date in the app depends on it, and the UPS lead time is not on the critical path
+for the 100 MW case (large power transformers are).
+
 ## 1. GPU platforms (rack level)
 
 | Platform | Value used | Public range / spec | Status | Source |

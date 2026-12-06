@@ -131,7 +131,9 @@ def bottleneck(res) -> dict:
 def key_design_line(res) -> str:
     v = main_design(res)["v"]
     return (f"{v['service_mva']:,.0f} MVA utility service · {v['gens']:,.0f} x 3 MW generators · "
-            f"{v['ups_modules']:,.0f} x 1 MW UPS modules · {v['cool_tons']:,.0f} tons cooling"
+            + ("no UPS for the GPU racks (NVIDIA DSX design; the 800 VDC conversion takes its place) · "
+               if DX.no_rack_ups(res["inputs"]) else f"{v['ups_modules']:,.0f} x 1 MW UPS modules · ")
+            + f"{v['cool_tons']:,.0f} tons cooling"
             + (f" ({v['cdus']:,.0f} CDUs)" if v.get("cdus") else "") +
             f" · {v['gross_sf']:,.0f} sf building · PUE {v['pue']:.2f}")
 
