@@ -34,10 +34,17 @@ but a pre-order or "from" price. **Estimate** = derived, method shown. **Assumpt
 | DSX POD power | 800-volt DC input, protection, distribution, grounding, rack connections, controls, telemetry inside the POD; upstream generation and conversion by partners for the site | [NVIDIA DSX POD technical blog](https://developer.nvidia.com/blog/achieve-productive-ai-capacity-faster-and-more-predictably-with-nvidia-dsx-pod/), 21 Oct 2026 | 2 Dec 2026 | Verified |
 | DSX POD liquid cooling | inside the POD: manifolds, isolation, instrumentation, leak detection, flushed and pressure-tested at the factory; at the site: "prepared water and heat-rejection infrastructure" | same blog | 2 Dec 2026 | Verified |
 | DSX POD dry coolers | **not on the POD**: heat rejection is site infrastructure ("It does not eliminate the supporting facility infrastructure") | same blog | 2 Dec 2026 | Verified |
-| DSX POD coolant distribution units | kept in the site scope | NVIDIA does not say; Schneider Electric's DSX-ready modular reference design puts liquid-to-liquid units in the facility | 2 Dec 2026 | Estimate |
+| DSX POD coolant distribution units | kept in the site cost: not removed, not added | NVIDIA does not say whether the POD carries them; [NVIDIA DSX facilities reference design](https://docs.nvidia.com/dsx/facilities-infra/reference-design-overview) puts them in a mechanical gallery: "CDUs receive high-temperature facility water from the CUB" | 5 Dec 2026 | Per announced reference (unconfirmed for the POD) |
 | DSX POD fire suppression | In development: kept in the site cost (no credit) | not stated by NVIDIA | 2 Dec 2026 | In development |
 | DSX POD cabling | rack-to-rack network, power and control wiring done in the factory | same blog | 2 Dec 2026 | Verified |
-| DSX POD integration price | equal to the site scope it replaces (building shell, row power, manifolds, cabling) | no public price | 2 Dec 2026 | Assumption |
+| DSX POD integration price | equal to the site scope it replaces (building shell for the rack room, row power distribution, manifolds, rack-room air handling, cabling) | no public price | 5 Dec 2026 | Assumption |
+| DSX POD 800-volt DC input | Verified for the POD: "a standard input 800 VDC power design that begins with the electrical input to the core containers"; the conversion upstream is site scope ("Partners then engineer the upstream generation, conversion, and regional electrical solution") | [NVIDIA DSX POD technical blog](https://developer.nvidia.com/blog/achieve-productive-ai-capacity-faster-and-more-predictably-with-nvidia-dsx-pod/), 21 Oct 2026 | 5 Dec 2026 | Verified (conversion price is an Estimate) |
+| DSX POD backup batteries (UPS) | none for the GPU racks; the 800-volt conversion line is priced net of the UPS it replaces | [NVIDIA DSX facilities reference design](https://docs.nvidia.com/dsx/facilities-infra/reference-design-overview): UPS "Not provided for primary GPU compute loads" | 5 Dec 2026 | Verified (DSX building design; applied to the POD) |
+| DSX POD rack energy storage | inside each Vera Rubin rack (priced with the rack); no longer added again in the solid-state transformer option (was +$200k per MW, a double count) | [NVIDIA technical blog, Vera Rubin POD](https://developer.nvidia.com/blog/nvidia-vera-rubin-pod-seven-chips-five-rack-scale-systems-one-ai-supercomputer/), 16 Mar 2026: "6x more rack-level energy storage" | 5 Dec 2026 | Verified |
+| DSX POD liquid share | 100% of rack heat to liquid inside the POD (was the platform default 95%); stick-built keeps 95% (flagged for review) | [NVIDIA blog](https://blogs.nvidia.com/blog/liquid-cooling-ai-factories/), 21 Jun 2026: Rubin is "the world's first to achieve 100% liquid cooling" | 5 Dec 2026 | Verified |
+| DSX POD rack-room air handling | moved into the POD with the container ($350 per kW trade rate, priced back as factory integration) | NVIDIA DSX POD technical blog: the compute container design covers "airflow and liquid-cooling access" | 5 Dec 2026 | Verified scope; rate is the RackReady trade rate |
+| DSX POD site battery storage | site option, not in the cost (same as stick-built) | NVIDIA DSX facilities reference design: "BESS applicability and sizing: deployment-specific and evaluated case-by-case" | 5 Dec 2026 | Verified |
+| DSX POD hot-day cooling | already in the cooling cost (trim chillers in the liquid-cooling rate); nothing added | NVIDIA newsroom, 21 Oct 2026: "Local climate determines whether supplemental mechanical cooling is needed during the hottest periods" | 5 Dec 2026 | Verified |
 | Contingency | 15% of hard cost, applied once (4% inside the cost basis + 11%) | AACE International PGD 02 and RP 119R-21 (see section 2) | 2 Dec 2026 | Assumption, referenced |
 
 ### Token economics (the "Selling tokens" view, 2 Dec 2026)
@@ -132,6 +139,61 @@ Other platforms on the same 3-year contract basis (100 MW, published medians): H
 | 3-year reserved rate cut every year | **Fixed**: held for each 3-year contract, re-priced at renewal |
 | DSX POD scope removed from the site once and charged once as factory integration; no reduction capped away | Pass |
 | Risk simulation vs the estimate's contingency | Pass (contingency removed before the simulation, PR #3) |
+
+### DSX POD scope review of 5 December 2026: what the POD includes and what the site provides
+
+Every DSX POD cost line, check and auto-selection follows this table (`dsx_pod.SCOPE`). Included in POD = removed
+from the site cost and priced once as POD factory integration. Site provides = stays in the site cost.
+
+| Item | Scope | NVIDIA source and quote |
+|---|---|---|
+| Seven Vera Rubin NVL72 racks, with power shelves, cold plates and in-rack energy storage | Included in POD (priced in the GPU racks line) | [GTC Washington blog](https://blogs.nvidia.com/blog/ian-buck-gtc-dc-26/): "Packed with seven liquid-cooled Vera Rubin racks, fully cabled and factory tested"; [Vera Rubin POD blog](https://developer.nvidia.com/blog/nvidia-vera-rubin-pod-seven-chips-five-rack-scale-systems-one-ai-supercomputer/): "6x more rack-level energy storage" |
+| Rack-to-rack network, power and control cabling | Included in POD | [DSX POD technical blog](https://developer.nvidia.com/blog/achieve-productive-ai-capacity-faster-and-more-predictably-with-nvidia-dsx-pod/): "moving rack-to-rack network cabling, power wiring, control wiring, and sensor integration into the factory wherever practical" |
+| Scale-out switches, network cards, optics | In development (who supplies them is not stated); kept in the network fabric line, outside the build total | same blog: "The design defines the connectivity required within a compute container, between containers, and from the modular system to the customer's external network" |
+| In-POD liquid loop: routing, manifolds, isolation, instruments, leak detection | Included in POD | same blog: "Within the container, the design covers the plumbing that connects racks to the container cooling interface, including routing, manifolds, isolation, instrumentation, leak detection" |
+| Coolant distribution units | Site provides; per announced reference (not stated for the POD) | [DSX facilities reference design](https://docs.nvidia.com/dsx/facilities-infra/reference-design-overview) (building design): "CDUs receive high-temperature facility water from the CUB" |
+| Facility water and heat rejection (dry coolers in the yard, not on the POD) | Site provides | same blog: "At the site, they connect the container to prepared water and heat-rejection infrastructure"; "It does not eliminate the supporting facility infrastructure" |
+| Extra mechanical cooling on the hottest days | Site provides, only where the climate needs it (already in the cooling cost) | [NVIDIA newsroom](https://nvidianews.nvidia.com/news/european-ecosystem-builds-worlds-most-efficient-ai-factories-with-nvidia-dsx): "Local climate determines whether supplemental mechanical cooling is needed during the hottest periods" |
+| In-POD power: 800-volt DC input, protection, distribution (busway), grounding, rack connections | Included in POD | technical blog: "a standard input 800 VDC power design that begins with the electrical input to the core containers and continues through protection, distribution, grounding, rack connections, controls, and telemetry" |
+| Conversion to 800-volt DC and power generation upstream | Site provides | technical blog: "Partners then engineer the upstream generation, conversion, and regional electrical solution for the customer site" |
+| Backup batteries (UPS) for the GPU racks | Not needed (credited in the conversion line) | DSX facilities reference design: UPS "Not provided for primary GPU compute loads" |
+| Site battery storage | Site option, not in the cost | DSX facilities reference design: "BESS applicability and sizing: deployment-specific and evaluated case-by-case" |
+| Controls, sensors, telemetry inside the POD | Included in POD (site controls and monitoring stay) | technical blog (power and cabling sections quoted above) |
+| Container structure and its airflow | Included in POD (replaces the rack-room shell and air handling) | technical blog: the design covers "structural support, weight distribution, equipment restraint, service clearances, airflow and liquid-cooling access" |
+| Fire detection and suppression inside the POD | In development; kept in the site cost | not stated by NVIDIA |
+| Pads, foundations, crane and delivery route | Site provides | technical blog: "Site teams can prepare land, foundations, power, and external connectivity" |
+| External network, storage and service containers | Site provides | [DSX POD page](https://www.nvidia.com/en-us/data-center/products/dsx/pod/): "Customers still need a prepared site and connections to site power, facility water, cooling, and network infrastructure" |
+| Final commissioning of the complete loop | Site provides | technical blog: "commission the complete loop, and verify performance under operating conditions" |
+
+**Bridge, 100 MW Vera Rubin, Northern Virginia, defaults** (`report.dsx_bridge`, rows add up exactly;
+`tests/test_dsx_pod.py::test_bridge_adds_up_total_and_per_megawatt`). Amounts include the location factor and
+escalation to the middle of construction.
+
+| Step | Type | Amount | Cost per megawatt |
+|---|---|---|---|
+| Stick-built total (100.000 MW) | Start | $2,402.4M | $24.02M |
+| IT load from whole PODs (100.107 MW, same 441 racks) | Unchanged method | +$2.6M | +$0.0003M |
+| Building shell for the rack room | Removed (inside the POD) | -$28.0M | -$0.28M |
+| Row power distribution (busway, tap-offs) | Removed (inside the POD) | -$50.2M | -$0.50M |
+| Row manifolds, valves, leak detection | Removed (inside the POD) | -$14.8M | -$0.15M |
+| Rack-room air handling (fan walls) | Removed (inside the POD) | -$39.1M | -$0.39M |
+| Rack-to-rack network and power cabling | Removed (inside the POD) | -$20.1M | -$0.20M |
+| POD factory integration (same cost as the work above; no public price) | Added | +$152.1M | +$1.52M |
+| 63 POD pads | Added | +$1.4M | +$0.01M |
+| Oversize freight | Added | +$1.0M | +$0.01M |
+| Crane setting | Added | +$0.6M | +$0.01M |
+| 800-volt conversion, net of the UPS and low-voltage gear it replaces | Added | +$33.5M | +$0.33M |
+| Land and design effects of the POD layout | Recalculated | -$0.04M | -$0.0004M |
+| DSX POD total (100.107 MW) | End | $2,441.4M | $24.39M |
+
+Before this review the DSX POD total was $2,441.5M ($24.39M per MW). The $41k change comes from the 100% liquid
+design (a slightly smaller land area). Moving scope into the POD does not lower the total until a POD maker
+publishes a price. The first screen keeps showing DSX POD total cost as In development.
+
+Flagged, not changed: the design-day dry-cooler check passes at 45 C, but NVIDIA's example schematic (technical
+blog, 16 Mar 2026, Figure 5) shows 41 C facility water feeding 45 C coolant, so the check may be a few degrees too
+generous. Stick-built Vera Rubin still uses a 95% liquid share (NVIDIA says 100%); left for a separate decision
+because stick-built results must not move in this change.
 
 ## 1. GPU platforms (rack level)
 

@@ -472,6 +472,7 @@ def run_greenfield(i: dict) -> dict:
         # DSX POD: whole PODs (count x racks per POD x rack kW, or your per-POD MW)
         sz = DX.sizing(i, p, it_mw, racks)
         it_mw, racks = sz["it_mw"], sz["racks"]
+        p = DX.pod_platform(i, p)             # Vera Rubin inside the POD: 100% of rack heat to liquid
     land_price = _land_price(i)
     # IT MW is kept exact; the design uses the exact (fractional) rack count, positions are whole racks
     dz = _design(p, it_mw * 1000 / kw, cooling, i, land_price)

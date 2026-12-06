@@ -699,6 +699,13 @@ def dsx_cost_section(res):
     _mk("**NVIDIA DSX POD cost changes** (today's dollars, before the location factor)")
     _df(t["dsx_pod_cost_buildup"])
     _cp(f"GPU racks (IT line): {R.money(x['it']['total'])}: {x['it']['basis']}.")
+    b = t.get("dsx_pod_bridge")
+    if b is not None and not b.empty:
+        _mk("**From stick-built to DSX POD, step by step** (same inputs; rows add up to the DSX POD total)")
+        _df(b)
+        _cp("Until a POD maker publishes a price, the factory is assumed to cost the same as the site work it replaces, "
+            "so moving work into the POD does not lower the total. NVIDIA: the POD \"changes where integration occurs. "
+            "It does not eliminate the supporting facility infrastructure.\"")
 
 
 def dsx_clock_section(res):

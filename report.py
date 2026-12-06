@@ -363,13 +363,63 @@ def dsx_tables(res) -> dict[str, pd.DataFrame]:
     cost = pd.DataFrame(x["cost_rows"])
     if not cost.empty:
         cost["Amount"] = cost["Amount"].map(lambda v: money(v) if v else "$0 (in basis)")
-        cost = cost.drop(columns=[c for c in ("Moved",) if c in cost.columns])
+        cost = cost.drop(columns=[c for c in ("Moved", "Carve") if c in cost.columns])
         cost = cost.rename(columns={"Tag": "Basis"})
     return {"dsx_pod_summary": pd.DataFrame(summ, columns=["Item", "Value"]),
             "dsx_pod_cost_buildup": cost,
             "dsx_pod_clock": pd.DataFrame(S["steps"], columns=["Step", "Calculation"]),
             "dsx_pod_site_checks": pd.DataFrame(x["checks"]),
-            "dsx_pod_facts_vs_estimates": pd.DataFrame(x["facts"])}
+            "dsx_pod_facts_vs_estimates": pd.DataFrame(x["facts"]),
+            "dsx_pod_bridge": _bridge_fmt(dsx_bridge(res))}
+
+
+def _bridge_fmt(df):
+    if df is None:
+        return pd.DataFrame()
+    out = df.copy()
+    out["Amount"] = df["Amount"].map(money)
+    out["Cost per megawatt change"] = df["Cost per megawatt change"].map(lambda v: money(v) + " per MW")
+    out = out.rename(columns={"Cost per megawatt change": "Cost per megawatt (start, change, end)"})
+    return out
+
+
+def dsx_bridge(res) -> pd.DataFrame | None:
+    """Step-by-step bridge from the stick-built total to the DSX POD total for the same inputs. Every row is worked out
+    from the model, and the rows add up exactly to the DSX POD total (the last row is checked in the tests)."""
+    x = res["design"].get("dsx") if res["mode"] == "greenfield" else None
+    if not x or not x.get("active"):
+        return None
+    from copy import deepcopy
+    i = {k: v for k, v in deepcopy(res["inputs"]).items() if not str(k).startswith("_")}
+    i["delivery_method"] = E.DV.STICK
+    stick = E.run_model(i)
+    d = res["design"]
+    i2 = {**i, "size_by": "MW", "it_mw": d["it_mw"]}
+    stick2 = E.run_model(i2)
+    c = d["cost"]
+    e = d["escalation"] / max(c["facility"] + c["owner"], 1e-9)
+    mult = c["region_factor"] * (1 + float(i.get("owner_pct") or 0)) * (1 + e)
+    s0, s1, t = stick["design"]["capex"], stick2["design"]["capex"], d["capex"]
+    mw0, mw1 = stick["design"]["it_mw"], d["it_mw"]
+    rows = [("Stick-built total", "Start", s0, s0 / mw0)]
+    rows.append((f"IT load from whole PODs ({mw0:,.3f} -> {mw1:,.3f} MW, same {d['racks']:,} racks)", "Unchanged method",
+                 s1 - s0, s1 / mw1 - s0 / mw0))
+    run = s1
+    for name, _code, amt in c["changes"]:
+        if not name.startswith("DSX POD: "):
+            continue
+        v = amt * mult
+        kind = "Removed (inside the POD)" if amt < 0 else "Added"
+        rows.append((name.replace("DSX POD: ", ""), kind, v, v / mw1))
+        run += v
+    rest = t - run
+    rows.append(("Other effects of the POD layout (land area, 100% liquid design, escalation timing)", "Recalculated",
+                 rest, rest / mw1))
+    rows.append(("DSX POD total", "End", t, t / mw1))
+    df = pd.DataFrame(rows, columns=["Step", "Type", "Amount", "Cost per megawatt change"])
+    df.attrs["check"] = abs(s0 + df["Amount"].iloc[1:-1].sum() - t)
+    df.attrs["check_per_mw"] = abs(s0 / mw0 + df["Cost per megawatt change"].iloc[1:-1].sum() - t / mw1)
+    return df
 
 
 def contract_table(res) -> pd.DataFrame:
@@ -534,7 +584,8 @@ def markdown_report(res, narrative: str = "", narrative_src: str = "") -> str:
                     dt["dsx_pod_cost_buildup"].to_markdown(index=False), "### POD clock (the last mile)",
                     dt["dsx_pod_clock"].to_markdown(index=False), "### Ten site checks",
                     dt["dsx_pod_site_checks"].to_markdown(index=False), "### Facts vs estimates",
-                    dt["dsx_pod_facts_vs_estimates"].to_markdown(index=False)]
+                    dt["dsx_pod_facts_vs_estimates"].to_markdown(index=False),
+                    "### From stick-built to DSX POD, step by step", dt["dsx_pod_bridge"].to_markdown(index=False)]
     else:
         out += ["### Current vs future-ready (like-for-like construction cost)", _md(fitout_compare_table(res))]
     f = horizon(res)
@@ -737,7 +788,8 @@ def pdf_report(res) -> bytes:
     head("Sources (last checked " + E.SOURCES_CHECKED + ")")
     text("NVIDIA Vera Rubin NVL72 reference architecture (docs.nvidia.com); operating costs: epoch.ai (14 May 2026); "
          "overhead: CoreWeave 2025 results; facility basis: Bernstein (Jun 2026) as reported; "
-         + ("NVIDIA DSX POD technical blog (developer.nvidia.com, 21 Oct 2026); " if x_dsx else "") +
+         + ("NVIDIA DSX POD technical blog (developer.nvidia.com, 21 Oct 2026), DSX facilities reference design "
+            "(docs.nvidia.com) and DSX newsroom releases (21 Oct 2026); " if x_dsx else "") +
          "GPU rental prices: amcompute.com, runware.ai/compute, stninc.com/pricing; "
          "rack prices: Morgan Stanley (May 2026) and Bernstein (Jun 2026) as reported; lease rates and power prices: "
          "CBRE North America Data Center Trends H1 2026; token throughput: SemiAnalysis InferenceX; token prices: "

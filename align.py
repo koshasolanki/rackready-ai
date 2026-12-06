@@ -84,9 +84,16 @@ def derive(basics: dict, preset: dict | None = None) -> dict:
         vals["cooling"] = D2C
         locks["cooling"] = (f"{kw:,.0f} kW/rack is above {D2C_AUTO_KW:.0f} kW/rack: air (about "
                             f"{MAX_KW[AIR]:.0f} kW) and rear-door (about {MAX_KW[HYBRID]:.0f} kW) cannot remove the heat.")
-        rows.append(_row("Cooling", "Cooling", f"Direct-to-chip liquid, about {p['liquid']:.0%} of heat to liquid",
-                         p_tag, "Above 45 kW/rack every design uses direct-to-chip liquid (air tops out near 30 kW, "
-                                "rear-door near 45 kW); liquid share from the platform spec."))
+        if dsx and plat == DX.DEFAULT_PLATFORM:
+            rows.append(_row("Cooling", "Cooling", "Liquid cooling built into the POD: racks 100% liquid-cooled", SOURCED,
+                             "Vera Rubin racks are 100% liquid-cooled (NVIDIA). The POD's internal loop is piped and "
+                             "pressure-tested at the factory; the site brings warm facility water, coolant distribution "
+                             "units and closed-loop dry coolers, with extra mechanical cooling only where the climate "
+                             "needs it in the hottest periods."))
+        else:
+            rows.append(_row("Cooling", "Cooling", f"Direct-to-chip liquid, about {p['liquid']:.0%} of heat to liquid",
+                             p_tag, "Above 45 kW/rack every design uses direct-to-chip liquid (air tops out near 30 kW, "
+                                    "rear-door near 45 kW); liquid share from the platform spec."))
     else:
         vals["cooling"] = pre.get("cooling") or HYBRID
         rows.append(_row("Cooling", "Cooling", vals["cooling"], ASSUMPTION,
@@ -94,8 +101,8 @@ def derive(basics: dict, preset: dict | None = None) -> dict:
                          "you can choose air or D2C in the overrides."))
     if dsx:
         vals["dsx_heat"] = DX.HEAT_DRY
-        rows.append(_row("Cooling", "Heat rejection", DX.HEAT_DRY, ASSUMPTION,
-                         f"NVIDIA's Vera Rubin racks take coolant up to {DX.COOLANT_C:.0f} C, so closed-loop dry coolers can cut "
+        rows.append(_row("Cooling", "Heat rejection", DX.HEAT_DRY, SOURCED,
+                         f"Warm-water facility supply: NVIDIA's Vera Rubin racks take coolant up to {DX.COOLANT_C:.0f} C, so closed-loop dry coolers can cut "
                          "cooling water to near zero. Where the local climate needs it, extra mechanical cooling covers "
                          "the hottest periods. "
                          "Check the site's design dry-bulb in the site checks."))

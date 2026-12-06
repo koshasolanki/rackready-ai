@@ -29,6 +29,7 @@ RACKS_PER_POD = 7               # Sourced: NVIDIA GTC Washington blog, 1 Dec 202
 POD_MASS_KG = 28_000            # Per announced reference: NVIDIA figure as reported by business press (not on NVIDIA pages)
 POD_L_M, POD_W_M = 12.19, 2.44  # Estimate: ISO 40 ft container footprint assumed; NVIDIA has not published it
 INSTALL_DAYS = 14.0             # Claim: NVIDIA "as little as 14 days" delivery to running, prepared site
+LIQUID_SHARE_POD = 1.0          # Sourced: NVIDIA, Rubin is "the world's first to achieve 100% liquid cooling" (blog, 21 Jun 2026)
 COOLANT_C = 45.0                # Sourced: NVIDIA, Vera Rubin coolant temperatures "of up to 45 degrees Celsius" (a maximum)
 DRY_COOLER_M2_PER_MW = 1000 / 57   # Estimate: cooler maker's 57 kW of rejection per m2 of plot (vendor figure)
 RACK_PRICE_RANGE = (7_800_000, 9_100_000)   # Sourced: two investment-bank estimates, May and Jun 2026
@@ -46,10 +47,12 @@ RPC_DELIVERED_PER_MW = 900_000   # Sourced range $600-1,200/kW delivered (market
 SST_PER_MW = 1_250_000           # Sourced range $1.0-1.5M/MW (industry analysis, May 2026); midpoint
 RACK_BATTERY_PER_MW = 200_000    # Sourced: about $200/kW rack-level storage (industry note, Oct 2026); weakest figure
 LV_DISPLACED_PER_MW = 550_000    # Sourced: LV switchgear/transformers displaced by an SST (industry analysis, May 2026)
+# Rack-level energy storage is not added for the POD: each Vera Rubin rack already carries it ("6x more rack-level
+# energy storage", NVIDIA technical blog, 16 Mar 2026) and the rack price covers it, so adding it would count it twice.
 DC_NET = {CONV_RPC: RPC_DELIVERED_PER_MW - UPS_CREDIT_PER_MW,
-          CONV_SST: SST_PER_MW + RACK_BATTERY_PER_MW - UPS_CREDIT_PER_MW - LV_DISPLACED_PER_MW}
+          CONV_SST: SST_PER_MW - UPS_CREDIT_PER_MW - LV_DISPLACED_PER_MW}
 
-HEAT_DRY = "Dry-cooler yard (closed loop)"
+HEAT_DRY = "Dry coolers in the yard, extra cooling on the hottest days where the climate needs it (closed loop)"
 HEAT_TOWER = "Cooling tower (open loop, uses water)"
 HEATS = [HEAT_DRY, HEAT_TOWER]
 DRY_PER_KW_TH = 160.0           # Sourced: dry-cooler order >$800M for 5 GW (cooler maker, Oct 2026) = $160/kW
@@ -86,7 +89,9 @@ FACTS = [
      "NVIDIA newsroom, 21 Oct 2026: dry-cooler designs cut cooling water to near zero; \"Local climate determines "
      "whether supplemental mechanical cooling is needed during the hottest periods\". No share of the year is "
      "published. Dry coolers stay site equipment, not part of the POD"),
-    ("POD power input", "800 VDC", "Sourced", "NVIDIA 800 VDC architecture"),
+    ("POD power input", "800 VDC", "Sourced",
+     "NVIDIA DSX POD technical blog, 21 Oct 2026: \"a standard input 800 VDC power design that begins with the "
+     "electrical input to the core containers\"; partners engineer the upstream conversion for the site"),
     ("Rack power", "227 kW (Vera Rubin NVL72)", "Sourced", "NVIDIA reference architecture"),
     ("Rack price (GPUs and rack, without the scale-out network)", "$7.85M", "Sourced",
      "Two investment-bank estimates: $7.8M (May 2026) and $9.1M including $1.2M of networking (Jun 2026)"),
@@ -97,8 +102,9 @@ FACTS = [
     ("800 VDC rectifier power center, net", f"${DC_NET[CONV_RPC]/1e3:,.0f}k/MW IT", "Estimate",
      "$900k/MW delivered (midpoint of $600-1,200/kW, market report Oct 2026) minus RackReady's $600k/MW UPS"),
     ("800 VDC solid-state transformer, net", f"${DC_NET[CONV_SST]/1e3:,.0f}k/MW IT", "Estimate",
-     "$1.25M/MW SST (midpoint $1.0-1.5M, industry analysis May 2026) + $200k/MW rack storage - $600k UPS - "
-     "$550k displaced LV gear. A bank note (Oct 2026) puts SSTs at $100-350k/MW: conflicting, so override it"),
+     "$1.25M/MW solid-state transformer (midpoint $1.0-1.5M, industry analysis May 2026) - $600k UPS - $550k "
+     "displaced low-voltage gear. Rack energy storage is not added: it comes inside each Vera Rubin rack. A bank note "
+     "(Oct 2026) puts these transformers at $100-350k/MW: conflicting, so override it"),
     ("Dry coolers", f"${DRY_PER_KW_TH:,.0f}/kW of heat, +{DRY_INSTALL:.0%} install", "Sourced",
      "Cooler maker's >$800M order for 5 GW, Oct 2026; install share is an estimate"),
     ("Cooling towers", f"${TOWER_PER_TON:,.0f}/ton installed", "Sourced", "National-lab cooling cost study, 2026"),
@@ -117,36 +123,63 @@ FACTS = [
      "The container replaces the white space; grey space (power, mechanical) is still built"),
     ("Network fabric", "RackReady platform default", "Sourced",
      "Cross-check: about $1.2M/rack networking (investment-bank estimate, Jun 2026)"),
-    ("Coolant distribution units", "Site scope (kept in the facility cost)", "Estimate",
-     "NVIDIA does not say where they sit; a power-equipment maker's DSX-ready 10-20 MW modular reference design "
-     "(2026) puts liquid-to-liquid units in the facility, so they stay in the site scope"),
+    ("Coolant distribution units", "Site scope (kept in the facility cost)", "Claim",
+     "Per announced reference: NVIDIA does not say whether the POD carries them; NVIDIA's DSX building design puts "
+     "them in a mechanical gallery fed by facility water, so they stay in the site cost (not removed, not added)"),
+    ("Backup power (UPS) for the GPU racks", "Not provided in NVIDIA's DSX design", "Sourced",
+     "NVIDIA DSX facilities reference design: UPS \"Not provided for primary GPU compute loads\"; the network core "
+     "and indoor mechanical equipment keep UPS. The 800-volt conversion line is priced net of the UPS it replaces"),
+    ("Liquid share of rack heat", "100% (no fans in the racks)", "Sourced",
+     "NVIDIA blog, 21 Jun 2026: Rubin is \"the world's first to achieve 100% liquid cooling\"; the POD design uses "
+     "100% (the stick-built design keeps the platform default)"),
 ]
 
 # What a DSX POD includes and what the site still provides (NVIDIA DSX POD technical blog and press release,
 # 21 Oct 2026; NVIDIA DSX POD product page). Items marked Included in POD are removed from the site cost.
 SCOPE = [
-    ("Seven Vera Rubin NVL72 racks with their power shelves and in-rack cold plates", "Included in POD", "Sourced"),
-    ("Rack-to-rack networking and cabling, installed and tested", "Included in POD", "Sourced"),
-    ("800-volt DC input, protection, distribution, grounding and rack connections", "Included in POD", "Sourced"),
-    ("Controls, sensors and telemetry inside the POD", "Included in POD", "Sourced"),
+    ("Seven Vera Rubin NVL72 racks, 100% liquid-cooled, with their power shelves, in-rack cold plates and in-rack "
+     "energy storage", "Included in POD", "Sourced (priced in the GPU racks line)"),
+    ("Rack-to-rack network, power and control cabling, installed and tested", "Included in POD", "Sourced"),
+    ("Scale-out network switches, network cards and optics", "In development",
+     "NVIDIA says the design defines the networking but not who supplies the switches; kept in the network fabric line "
+     "(outside the build total), counted once"),
+    ("800-volt DC input, protection, distribution, grounding and rack connections (the POD's internal busway and "
+     "power distribution)", "Included in POD", "Sourced"),
+    ("Controls, sensors and telemetry inside the POD", "Included in POD", "Sourced (site controls and monitoring stay)"),
     ("Internal liquid loop: manifolds, isolation valves, instruments, leak detection (flushed and pressure-tested)",
      "Included in POD", "Sourced"),
-    ("Container structure: the building shell for the racks", "Included in POD", "Sourced"),
+    ("Container structure, and the airflow inside it: replaces the building shell and air handling for the racks",
+     "Included in POD", "Sourced"),
     ("Fire detection and suppression inside the POD", "In development", "Not stated by NVIDIA; kept in the site cost"),
     ("Pads and foundations, crane and delivery route", "Site provides", "Sourced"),
     ("Power generation and conversion to 800-volt DC upstream of the POD", "Site provides", "Sourced"),
+    ("Backup power (UPS) for the GPU racks", "Not needed", "Sourced (NVIDIA's DSX design gives the GPU racks no UPS)"),
+    ("Site battery storage", "Site option, not in the cost", "Sourced (NVIDIA: sized case by case)"),
     ("Facility water and heat rejection (dry coolers in the yard, not on the POD)", "Site provides", "Sourced"),
-    ("Coolant distribution units", "Site provides", "Estimate (not stated by NVIDIA)"),
+    ("Extra mechanical cooling for the hottest periods, where the local climate needs it", "Site provides",
+     "Sourced (already in the cooling cost)"),
+    ("Coolant distribution units", "Site provides", "Per announced reference (not stated by NVIDIA for the POD)"),
     ("External network fiber, storage and service containers", "Site provides", "Sourced"),
     ("Final commissioning of the complete loop under load", "Site provides", "Sourced"),
 ]
 SCOPE_SOURCE = ("NVIDIA DSX POD technical blog, 21 Oct 2026 "
                 "(https://developer.nvidia.com/blog/achieve-productive-ai-capacity-faster-and-more-predictably-with-"
-                "nvidia-dsx-pod/); NVIDIA DSX POD page (https://www.nvidia.com/en-us/data-center/products/dsx/pod/)")
+                "nvidia-dsx-pod/); NVIDIA DSX POD page (https://www.nvidia.com/en-us/data-center/products/dsx/pod/); "
+                "NVIDIA DSX facilities reference design (https://docs.nvidia.com/dsx/facilities-infra/"
+                "reference-design-overview); NVIDIA blog on 100% liquid cooling "
+                "(https://blogs.nvidia.com/blog/liquid-cooling-ai-factories/)")
 
 
 def active(i: dict) -> bool:
     return (i.get("delivery_method") or "") == DSX
+
+
+def pod_platform(i: dict, p: dict) -> dict:
+    """Platform as designed inside a DSX POD: Vera Rubin racks are 100% liquid-cooled (NVIDIA), so no rack heat goes
+    to air. Only applies when DSX POD is selected; stick-built keeps the platform default."""
+    if active(i) and i.get("platform") == DEFAULT_PLATFORM:
+        return {**p, "liquid": LIQUID_SHARE_POD}
+    return p
 
 
 def _f(i, k, default=None):
@@ -218,8 +251,8 @@ def cost_changes(i: dict, p: dict, it_mw: float, design: dict, div: dict) -> tup
     gross = max(float(v.get("gross_sf") or 0), 1.0)
     white = min(float(v.get("white_sf") or 0) / gross, 1.0)
     shell = sum(a for k, a in div.items() if k.split(" ")[0] in STRUCTURE_DIVS)
-    add("building shell not needed for the white space", "03", -shell * white, "Included in POD",
-        f"Divisions 03-14 ${shell / 1e6:,.1f}M x white-space share {white:.1%} of gross area", True)
+    add("building shell not needed for the rack room", "03", -shell * white, "Included in POD",
+        f"Divisions 03-14 ${shell / 1e6:,.1f}M x rack-room share {white:.1%} of gross area", True)
     add("row power distribution to the racks (busway, tap-offs)", "26", -T["electrical_per_kw"]["Busway, PDUs & RPPs"]
         * pod_kw, "Included in POD", f"{pod_kw / 1000:,.1f} MW x ${T['electrical_per_kw']['Busway, PDUs & RPPs']}/kW "
         "(RackReady trade rate): the POD carries 800-volt DC distribution, protection and rack connections", True)
@@ -227,6 +260,12 @@ def cost_changes(i: dict, p: dict, it_mw: float, design: dict, div: dict) -> tup
     add("row manifolds, valves and leak detection to each rack", "23", -man, "Included in POD",
         f"{pod_racks:,} racks x ${T["manifold_per_rack"][E.D2C]:,.0f} (RackReady trade rate): the POD's internal "
         "loop is piped, flushed and pressure-tested at the factory", True)
+    rows[-1]["Carve"] = "manifolds"
+    air_rate = T["mechanical_per_kw"][E.D2C]["Residual air (fan walls / CRAH)"]
+    add("air handling for the rack room (fan walls)", "23", -air_rate * pod_kw, "Included in POD",
+        f"{pod_kw / 1000:,.1f} MW x ${air_rate}/kW (RackReady trade rate): the container replaces the rack room and "
+        "its airflow; the racks are 100% liquid-cooled. Facility water, coolant distribution units, dry coolers and "
+        "hot-day cooling stay on site", True)
     cab = (T["cabling_per_rack"] + T["cabling_per_gpu"] * p["gpus"]) * pod_racks
     add("rack-to-rack network and power cabling", "27", -cab, "Included in POD",
         f"{pod_racks:,} racks x (${T['cabling_per_rack']:,.0f} + {p['gpus']} GPUs x ${T['cabling_per_gpu']}) "
@@ -271,7 +310,7 @@ def cost_changes(i: dict, p: dict, it_mw: float, design: dict, div: dict) -> tup
     # 5. 800 VDC conversion
     rate_dc, tag = dc_net_per_mw(i)
     if rate_dc:
-        add("800 VDC conversion, net of UPS and LV credit", "26", rate_dc * it_mw, tag,
+        add("800 VDC conversion, net of the backup batteries (UPS) and low-voltage gear it replaces", "26", rate_dc * it_mw, tag,
             f"${rate_dc / 1e3:,.0f}k/MW x {it_mw:,.1f} MW ({i.get('dsx_conversion') or CONV_RPC})")
     else:
         rows.append({"Component": "800 VDC conversion", "Division": "26", "Amount": 0.0, "Tag": "Input",
@@ -330,19 +369,19 @@ def schedule(i: dict, S: dict, sz: dict) -> dict:
     first = start + days / DAYS_PER_MONTH
     last = start + (set_days - 1 + days) / DAYS_PER_MONTH
     steps = [("Site ready (best case)", f"energization month {energ:.1f}"
-              + (f"; 800 VDC conversion lead {conv:,.0f} wk from NTP = month {ntp + conv / WEEKS_PER_MONTH:.1f}"
+              + (f"; 800 VDC conversion lead {conv:,.0f} weeks from notice to proceed = month {ntp + conv / WEEKS_PER_MONTH:.1f}"
                  if conv else "") + f" -> month {site:.1f}"),
              ("POD arrival", (f"Assumption: ordered to arrive when the site is ready, month {arrive:.1f} "
-                              f"({lead:,.0f} wk after NTP); no public lead time yet" if assumed else
-                              f"ordered at NTP (month {ntp:.1f}) + {lead:,.0f} wk = month {arrive:.1f}") if arrive is not None
+                              f"({lead:,.0f} weeks after notice to proceed); no public lead time yet" if assumed else
+                              f"ordered at notice to proceed (month {ntp:.1f}) + {lead:,.0f} weeks = month {arrive:.1f}") if arrive is not None
               else "No public POD lead time yet: arrival assumed not to bind"),
              ("Install clock", f"{days:.0f} days delivery to running per POD (NVIDIA claim, prepared site)"),
              ("Setting rate", f"{sz['pods']:,} PODs at {per_day:g}/day = {set_days:,} crane days"),
              ("First token", f"month {first:.1f}"), ("Last POD running", f"month {last:.1f}"),
              ("Stick-built ready for IT", f"month {S['sc']:.1f}"),
              ("Commissioning", "Confirm with the POD maker which tests run at the factory and which run on site; "
-                               "site power, water and cooler-yard tests (L1-L4) finish before the first POD; "
-                               "integrated tests (L5) run as PODs connect")]
+                               "site power, water and cooler-yard tests (levels 1-4) finish before the first POD; "
+                               "integrated tests (level 5) run as PODs connect")]
     phases = [
         {"phase": "DSX POD factory build and delivery", "track": "DSX POD", "start": ntp,
          "dur": (arrive - ntp) if arrive is not None else 0.0, "end": arrive if arrive is not None else ntp,
@@ -427,7 +466,7 @@ def checks(i: dict, p: dict, sz: dict, sch: dict, v: dict, it_mw: float) -> list
     # 6 crane and route
     ct, rt = _f(i, "dsx_crane_t"), _f(i, "dsx_route_t")
     lim = min([x for x in (ct, rt) if x] or [0])
-    R.append(_row(6, "Crane and delivery route", NOW, "28 t POD (plus rigging)",
+    R.append(_row(6, "Crane and delivery route", NOW, "28 t POD, per announced reference (plus rigging)",
                   f"{lim:,.0f} t" if lim else "crane and route rated above 28 t plus rigging",
                   ("Pass" if lim >= POD_MASS_KG / 1000 else "Fail") if lim else "Site requirement",
                   "Crane chart at the actual radius; bridges, turns and permits on the route"))

@@ -111,7 +111,7 @@ def greenfield_lines(c: dict, dz: dict, p: dict, it_mw: float, racks: float, esc
     cooling = dz["cooling"]
     cdu = v.get("cdus", 0) * PL.UNIT_PRICES["cdu_skid"] * reg
     manifolds = RATES["manifold_per_rack"].get(cooling, 0.0) * racks * reg
-    moved_man = -sum(r["Amount"] for r in c.get("dsx_rows", []) if r.get("Moved") and r["Division"] == "23")
+    moved_man = -sum(r["Amount"] for r in c.get("dsx_rows", []) if r.get("Carve") == "manifolds")
     manifolds = max(manifolds - moved_man * reg, 0.0)          # DSX POD: row manifolds are inside the POD
     racks_carved = min(cdu + manifolds, 0.6 * n23)
     substation = RATES["substation_share_26"] * n26 if dz.get("onsite_hv") else 0.0
