@@ -651,3 +651,12 @@ Label on screen: "Schematic layout, not to scale". Tests: `tests/test_twin.py`.
 | Site boundary | 1 | `land_acres` (footprint + yards over 35% coverage) | Model |
 
 Schematic only: positions, spacing between rows, PODs and yards, all heights, and equipment glyph sizes.
+
+### OpenUSD download (3D model file)
+
+The **Download 3D model (OpenUSD)** button (`twin_usd.py`) writes the same scene as the 3D view, so nothing new is sized or priced.
+Text OpenUSD (`.usda`), Z up, metres. One group per equipment type, one cube per drawn item; the count, the source of each
+size and the status ("From the model" or "In development") are stored on each group as custom data, the "Schematic layout,
+not to scale" label is in the file notes and the root prim's display name. Library: `usd-core` (Pixar OpenUSD, PyPI,
+wheels for Python 3.11 to 3.14 on Linux x86-64; the requirement is skipped on older Python so the app still starts and the
+button is hidden). Tests: `tests/test_twin_usd.py` (builds, counts equal the engine and the 3D view, labels present, deterministic).

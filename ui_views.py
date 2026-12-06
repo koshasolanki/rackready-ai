@@ -20,6 +20,7 @@ import procurement as PR
 import report as R
 import token_econ as TK
 import twin as TW
+import twin_usd as TU
 import risk_mc as MC
 import schedule_export as SX
 import sources_named as SN
@@ -440,6 +441,12 @@ def tab_twin(res):
         _cp("Rack footprints are true size; spacing between rows and PODs is illustrative.")
     with fold("📏 What is drawn and where each size comes from"):
         _df(pd.DataFrame(TW.table(sc)))
+    usd = TU.build(res)
+    if usd:
+        st.download_button("⬇️ Download 3D model (OpenUSD)", data=usd, file_name=TU.FILE_NAME, mime="text/plain",
+                           key="twin_usd", help="The same campus as an OpenUSD file, the 3D format NVIDIA Omniverse "
+                           "opens. Same counts, with the schematic and In development labels inside.")
+        _cp("The file is the same schematic as above: not to scale, and anything marked In development stays marked.")
 
 
 # ------------------------------------------------------------------ operations
