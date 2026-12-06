@@ -12,7 +12,7 @@ import engine as E  # noqa: E402
 import platforms as PL  # noqa: E402
 
 APP = os.path.join(ROOT, "app.py")
-TABS = ["Costs", "Future-ready", "Design calculations", "Schedule & risks", "Codes & procurement",
+TABS = ["Costs", "Future-ready", "Design calculations", "3D campus", "Schedule & risks", "Codes & procurement",
         "Build & commission", "Operations & returns", "Earned value", "Assumptions & sources"]
 
 

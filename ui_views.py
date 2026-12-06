@@ -19,6 +19,7 @@ import platforms as PL
 import procurement as PR
 import report as R
 import token_econ as TK
+import twin as TW
 import risk_mc as MC
 import schedule_export as SX
 import sources_named as SN
@@ -407,6 +408,38 @@ def tab_design(res):
     for sec, g in df.groupby("Section", sort=False):
         with fold(f"{sec} ({len(g)} steps)"):
             _df(g.drop(columns=["Section"]))
+
+
+# ------------------------------------------------------------------ 3D campus
+def tab_twin(res):
+    campus, zoom, sc = TW.figures(res)
+    if not sc["active"]:
+        _in(sc["why"])
+        return
+    c = sc["counts"]
+    if sc["dsx"]:
+        head(f"{c['pods']:,} DSX PODs · {c['racks']:,} {sc['platform']} racks",
+             f"{TW.SCHEMATIC}. DSX POD is in development.")
+    else:
+        head(f"{c['racks']:,} {sc['platform']} racks in {c['rows']:,} rows",
+             f"{TW.SCHEMATIC}. Updates with every input.")
+    v = res["design"]["design"]["v"]
+    mrow([("Generators", f"{c['gens']:,}", f"{v['fuel_gal']:,.0f} gallons of fuel"),
+          ("Main transformers", f"{c.get('main_tx', 0):,}" if c.get("main_tx") else "Utility service",
+           f"{v['service_mva']:,.0f} MVA service"),
+          ("Cooling", f"{c['cdus']:,} coolant units" if c.get("cdus") else "Air and chilled water",
+           f"{v['reject_kw'] / 1000:,.0f} MW of heat to reject"),
+          ("Site", f"{v['land_acres']:,.1f} acres", f"{sc['building_sf']:,.0f} sq ft building")])
+    st.plotly_chart(campus, width="stretch", config={"displaylogo": False}, key="twin_campus")
+    _cp(sc["note"] + " Drag to turn, scroll to zoom, hover for details; click a legend item to hide it.")
+    for n in (sc["phases_note"], sc["pods_note"]):
+        if n:
+            _cp(n)
+    with fold(f"🔎 {sc['close']['title']}", expanded=False):
+        st.plotly_chart(zoom, width="stretch", config={"displaylogo": False}, key="twin_zoom")
+        _cp("Rack footprints are true size; spacing between rows and PODs is illustrative.")
+    with fold("📏 What is drawn and where each size comes from"):
+        _df(pd.DataFrame(TW.table(sc)))
 
 
 # ------------------------------------------------------------------ operations

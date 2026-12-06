@@ -621,3 +621,29 @@ sourced wait; Tier Standard edition year; IPC 2027 release date; NFPA 72 2025 (s
 | Sample narrative | Retrofit-later present cost $1.25B | $1.26B (hand edit, disclosed in the file) | Follows the overhead fix |
 
 Open judgement calls (not changed) are listed in docs/EXPERT_REVIEW.md.
+
+## 3D campus view (digital twin, phase 1, Dec 2026)
+
+The 🏙️ 3D campus tab draws the campus from the engine's own outputs (`twin.py`); it sizes and prices nothing.
+Label on screen: "Schematic layout, not to scale". Tests: `tests/test_twin.py`.
+
+| Drawn element | Count from | Footprint from | Tag |
+| --- | --- | --- | --- |
+| Racks | `design.racks` (stick-built) or DSX POD sizing `pods x 7` | Platform rack width x depth (`platforms.py` rack_w_m, rack_d_m; Vera Rubin uses the GB300 footprint, see section 1) | Model count; platform footprint (Vera Rubin assumed equal to GB300) |
+| Rows | ceil(racks / 10), the busway row of the design calc (`design.py` racks_per_row) | Rack footprints placed side by side; row spacing stretched so the hall area equals the model's white space | Model |
+| Data hall (white space) | 1 zone | `white_sf` = racks x white space per rack (platform figure) | Model; split into separate halls is In development |
+| Building | 1 | `gross_sf` (single storey); with DSX POD, gross less white space (the POD replaces that shell, as in the DSX cost build-up) | Model |
+| Coolant distribution units | `cdus` | Glyph size illustrative | Model count; placement schematic (DSX: where they sit is not stated by NVIDIA) |
+| Medium-to-low voltage transformers | `unit_subs_it + unit_subs_mech` | Glyph size illustrative | Model count |
+| Battery backup modules | `ups_modules` (not drawn with a DSX POD on 800 VDC, where the conversion replaces them, matching the cost credit) | Glyph size illustrative | Model count |
+| Main transformers, medium-voltage switchgear | `main_tx`; one switchgear lineup per main transformer (design calc note) | Glyph size illustrative | Model count |
+| Electrical yard | 1 | utility MVA x 300 sf per MVA (`design.py` yard_sf_per_mva, the land calc allowance) | Model planning allowance, not a published dimension |
+| Standby generators, generator yard | `gens` | generators x 1,200 sf (`yard_sf_per_gen`) | Model count; planning allowance |
+| Heat-rejection yard | 1 | MW of design-day heat x 300 sf (`yard_sf_per_mw_reject`) | Model planning allowance |
+| Dry coolers or cooling towers | Type follows the design (liquid-cooled: dry coolers in the yard; air: towers; DSX tower option) | Number of units not modeled | In development |
+| Cooling plant (chillers for the air-side heat) | Not modeled | Not modeled | In development |
+| 800-volt DC conversion (DSX POD) | 1 zone | No public footprint (DSX check 9) | In development |
+| DSX PODs and pads | DSX sizing `pods` | 12.19 x 2.44 m, ISO 40 ft container (`dsx_pod.POD_L_M, POD_W_M`, estimate, not published); pad overhang 0.3 m | Model count; footprint estimate |
+| Site boundary | 1 | `land_acres` (footprint + yards over 35% coverage) | Model |
+
+Schematic only: positions, spacing between rows, PODs and yards, all heights, and equipment glyph sizes.
