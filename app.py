@@ -604,6 +604,7 @@ with st.expander("⬇ Download: one-page PDF, full report, tables (CSV, Excel)",
 # Flow: what it costs -> what to build in now -> how it is designed -> when it is ready -> what to buy and
 # which codes -> how to commission it -> how it pays back -> where the numbers come from.
 TABS = [("💰 Costs", V.tab_costs), ("🔮 Future-ready", V.tab_future), ("📐 Design calculations", V.tab_design),
+        ("🏙️ 3D campus", V.tab_twin),
         ("🗓️ Schedule & risks", V.tab_schedule), ("📜 Codes & procurement", V.tab_codes),
         ("🏗️ Build & commission", V.tab_build), ("📈 Operations & returns", V.tab_ops),
         ("📊 Earned value", V.tab_evm),
