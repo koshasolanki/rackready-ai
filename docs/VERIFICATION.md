@@ -743,3 +743,7 @@ size and the status ("From the model" or "In development") are stored on each gr
 not to scale" label is in the file notes and the root prim's display name. Library: `usd-core` (Pixar OpenUSD, PyPI,
 wheels for Python 3.11 to 3.14 on Linux x86-64; the requirement is skipped on older Python so the app still starts and the
 button is hidden). Tests: `tests/test_twin_usd.py` (builds, counts equal the engine and the 3D view, labels present, deterministic).
+With DSX POD selected (scope review, 5 Dec 2026) the file also carries the DSX POD scope table as root custom data
+(`rackready:dsx_scope`: item | inside the POD or site | NVIDIA basis); each group's status is "In development",
+"Per announced reference" (the coolant distribution units kept as site equipment) or "From the model"; there is no
+UPS group on an 800 VDC feed, and the racks read 100% liquid-cooled.
