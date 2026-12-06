@@ -60,7 +60,7 @@ def derive(basics: dict, preset: dict | None = None) -> dict:
     if dsx and plat != DX.DEFAULT_PLATFORM:
         plat = DX.DEFAULT_PLATFORM
     if dsx:
-        locks["platform"] = (f"DSX POD containers hold seven {DX.DEFAULT_PLATFORM} racks (NVIDIA, Oct 2026), so the "
+        locks["platform"] = (f"DSX POD containers hold seven {DX.DEFAULT_PLATFORM} racks (NVIDIA, Dec 2026), so the "
                              "platform is fixed while DSX POD is selected.")
     vals["platform"] = plat
     p = _platform(plat, b.get("custom_kw"))
@@ -95,8 +95,10 @@ def derive(basics: dict, preset: dict | None = None) -> dict:
     if dsx:
         vals["dsx_heat"] = DX.HEAT_DRY
         rows.append(_row("Cooling", "Heat rejection", DX.HEAT_DRY, ASSUMPTION,
-                         f"NVIDIA's DSX design supplies {DX.COOLANT_C:.0f} C warm water, which dry coolers can hold in "
-                         "most climates with little water use. Check the site's design dry-bulb in the site checks."))
+                         f"NVIDIA's Vera Rubin racks take coolant up to {DX.COOLANT_C:.0f} C, so closed-loop dry coolers can cut "
+                         "cooling water to near zero. Where the local climate needs it, extra mechanical cooling covers "
+                         "the hottest periods. "
+                         "Check the site's design dry-bulb in the site checks."))
 
     # ---------------------------------------------------------------- power architecture
     if dsx:
@@ -131,7 +133,7 @@ def derive(basics: dict, preset: dict | None = None) -> dict:
         rows += [
             _row("Delivery", "PODs", f"{n:,} PODs x {DX.RACKS_PER_POD} racks = {n * DX.RACKS_PER_POD:,} racks, "
                  f"{n * DX.RACKS_PER_POD * kw / 1000:,.1f} MW", SOURCED,
-                 "Seven Vera Rubin NVL72 racks per POD (NVIDIA keynote, Oct 2026); your size rounded up to whole PODs."),
+                 "Seven Vera Rubin NVL72 racks per POD (NVIDIA, Dec 2026); your size rounded up to whole PODs."),
             _row("Delivery", "Delivery to running", f"{DX.INSTALL_DAYS:.0f} days per POD", SOURCED,
                  "NVIDIA: \"as little as 14 days\" on a prepared site (vendor best case)."),
             _row("Delivery", "POD integration price", "Assumed equal to the site work the POD replaces",
@@ -252,7 +254,7 @@ def conflicts(i: dict) -> list[str]:
     if dsx and m.get("dsx_feed") == DX.FEED_AC:
         out.append("AC feed to a DSX POD: NVIDIA's design is 800 VDC; the POD maker must confirm AC input.")
     if dsx and m.get("dsx_heat") == DX.HEAT_TOWER:
-        out.append("Cooling towers evaporate water; NVIDIA's 45 C warm-water design usually allows dry coolers.")
+        out.append("Cooling towers evaporate water; NVIDIA's design, with coolant up to 45 C, lets closed-loop dry coolers cut cooling water to near zero.")
     if m.get("delivery_method") == DV.PODS:
         n, size = int(m.get("pod_count") or 0), float(m.get("pod_size") or 0)
         if n <= 0 or size <= 0:

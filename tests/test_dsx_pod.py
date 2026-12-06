@@ -198,3 +198,38 @@ def test_app_dsx_mode_renders():
     body = " ".join(m.value for m in at.markdown)
     for s in ("NVIDIA DSX POD", "Ten site checks", "What the POD includes", "POD clock", "facts vs estimates"):
         assert s in body, s
+
+
+# ---- NVIDIA DSX POD reference wording (checked against NVIDIA pages, Dec 2026) ----
+def _facts():
+    return {a: (b, t, d) for a, b, t, d in DX.FACTS}
+
+
+def test_cooling_wording_matches_nvidia_reference():
+    f = _facts()
+    assert DX.COOLANT_C == 45.0
+    assert f["Coolant into the racks"][0].startswith("up to 45 C")           # a maximum, not "supply about 45"
+    h = f["Heat rejection"]
+    assert "dry coolers" in h[0].lower() and "hottest periods" in h[0] and "No share of the year" in h[2]
+    assert "site equipment, not part of the POD" in h[2]
+    # scope line unchanged: dry coolers are site equipment, nothing moved or counted twice
+    row = next(x for x in DX.SCOPE if x[0].startswith("Facility water and heat rejection"))
+    assert row == ("Facility water and heat rejection (dry coolers in the yard, not on the POD)", "Site provides", "Sourced")
+
+
+def test_pod_facts_are_sourced_or_labelled():
+    f = _facts()
+    assert DX.RACKS_PER_POD == 7 and f["Racks per POD"][1] == "Sourced" and "1 Dec 2026" in f["Racks per POD"][2]
+    assert f["POD mass"][1] == "Claim" and "Per announced reference" in f["POD mass"][2]
+    assert f["First PODs"][0] == "announced for early 2027" and "not a fixed date" in f["First PODs"][2]
+    assert "Q1" not in " ".join(str(x) for row in DX.FACTS for x in row)     # NVIDIA says "early 2027", not Q1
+
+
+def test_reference_update_changes_no_cost_and_auto_text_matches():
+    r = _run()
+    assert r["design"]["racks"] == 441 and r["design"]["dsx"]["sizing"]["pods"] == 63
+    import align
+    d = align.derive({"delivery_method": DX.DSX})
+    why = " ".join(str(x) for x in d["rows"])
+    assert "take coolant up to 45 C" in why and "hottest periods" in why and "supplies 45 C" not in why
+    assert "Dec 2026" in " ".join(d["locks"].values())

@@ -945,6 +945,8 @@ SOURCES = [
     ("NVIDIA DSX POD page and GTC DC blog, Dec 1, 2026", "Factory-built containers with seven liquid-cooled Vera Rubin "
      "racks: \"as little as 14 days\" from delivery to running on a prepared site (vendor claim; about six months "
      "for a traditional build, per NVIDIA)"),
+    ("NVIDIA newsroom, Oct 21, 2026", "Vera Rubin cooling liquid up to 45 C with dry coolers (near-zero cooling water); "
+     "local climate decides whether extra mechanical cooling is needed during the hottest periods"),
     ("US government energy statistics, 2026", "US industrial electricity about 9 cents/kWh"),
     ("2025 transformer supply-chain study and 2026 procurement surveys", "Large power transformers: 128 weeks average (Q2 2025), waitlists about 162 weeks (Oct 2026, planning midpoint); "
      "MV switchgear 52-104 weeks; large diesel generators 50-110 weeks"),
