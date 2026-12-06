@@ -416,7 +416,9 @@ def greenfield_cost(p: dict, it_mw: float, design: dict, i: dict, include_land=T
         if g:
             changes.append((f"Generators {ref['gens']:,.0f} -> {v['gens']:,.0f}", "26", g * U["generator_3mw"] * mult * soft))
         u = v["ups_modules"] - ref["ups_modules"]
-        if u:
+        # DSX POD on 800 VDC: NVIDIA's DSX design provides no UPS for the GPU racks and the 800 VDC conversion
+        # line already nets the UPS out, so extra UPS modules for a higher tier are not added (no double count).
+        if u and not DX.no_rack_ups(i):
             m = U["ups_multiplier_2n"] if i["resilience"] == "2N" else 1.0
             changes.append((f"UPS modules {ref['ups_modules']:,.0f} -> {v['ups_modules']:,.0f}", "26",
                             u * U["ups_module_1mw"] * m * soft))
@@ -472,6 +474,7 @@ def run_greenfield(i: dict) -> dict:
         # DSX POD: whole PODs (count x racks per POD x rack kW, or your per-POD MW)
         sz = DX.sizing(i, p, it_mw, racks)
         it_mw, racks = sz["it_mw"], sz["racks"]
+        p = DX.pod_platform(i, p)             # Vera Rubin inside the POD: 100% of rack heat to liquid
     land_price = _land_price(i)
     # IT MW is kept exact; the design uses the exact (fractional) rack count, positions are whole racks
     dz = _design(p, it_mw * 1000 / kw, cooling, i, land_price)
@@ -1290,6 +1293,13 @@ def summary_for_llm(res: dict) -> dict:
     base["total_capex_usd"] = round(cl["total"])
     base["total_capex_usd_per_mw_it"] = round(cl["per_mw"])
     base["total_if_every_line_ticked_usd"] = round(cl["total_all"])
+    _dsx_dev = bool(_dev["cost"] and res["mode"] == "greenfield" and (res["design"].get("dsx") or {}).get("active"))
+    if _dsx_dev:
+        # DSX POD headline cost is in development (no public POD price): the narrative gets no cost figures,
+        # matching the first screen and the PDF
+        dv = "In development (no verified figure)"
+        base["cost_lines"] = [{"line": r["label"], "included": r["included"]} for r in cl["rows"]]
+        base["total_capex_usd"] = base["total_capex_usd_per_mw_it"] = base["total_if_every_line_ticked_usd"] = dv
     base["how_to_avoid_delays"] = G.HOW_TO_AVOID
     base["legal"] = G.LEGAL
     base["commissioning"] = {"levels": [c["level"] + " " + c["name"] for c in CX.CX_LEVELS], "hard_stop": CX.HARD_STOP,
@@ -1307,8 +1317,11 @@ def summary_for_llm(res: dict) -> dict:
                 "platform": d["platform"]["label"], "kw_per_rack": d["kw"], "racks": d["racks"],
                 "it_mw": round(d["it_mw"], 2), "cooling": d["cooling"],
                 "cooling_rule": D2C_NOTE if d["cooling_auto"] else "user choice (<= 45 kW/rack)",
-                "design_calculations": key_design(d["design"]),
-                "facility_usd_per_mw_it": round(d["facility_per_mw"]),
+                "design_calculations": ({**key_design(d["design"]), "ups_modules": "none for the GPU racks (NVIDIA DSX "
+                                         "design; 800 VDC conversion in its place)", "battery_kwh": "not used"}
+                                        if DX.no_rack_ups(i) else key_design(d["design"])),
+                "facility_usd_per_mw_it": ("In development (no verified figure)" if _dsx_dev
+                                           else round(d["facility_per_mw"])),
                 "it_hardware_usd": round(d["it_total"]),
                 "opex_usd_per_year": round(d["opex"]), "revenue_year1_usd": round(d["revenue"]),
                 "gpu_price_per_hr": d["gpu_price"],

@@ -79,7 +79,7 @@ _PLAIN = [
     (r"\bMonte Carlo\b", "risk simulation"),
     (r"\bD2C liquid\b", "direct-to-chip liquid"), (r"\bD2C\b", "direct-to-chip liquid"),
     (r"\b(\d[\d,\.]*)\s?VDC\b", r"\1-volt DC"), (r"\bVDC\b", "volts DC"),
-    (r"\b(\d[\d,\.]*)\s?VAC\b", r"\1-volt AC"), (r"\s*\(Div \d+\)", ""), (r"\bDiv \d+\b", "trade group"),
+    (r"\b(\d[\d,\.]*)\s?VAC\b", r"\1-volt AC"), (r"\s*\(Div \d+(?:\s?[-,]\s?\d+)*\)", ""), (r"\bDiv \d+(?:-\d+)?\b", "trade group"),
     (r"\bNPV\b", "net present value"), (r"\bIRR\b", "internal rate of return"),
     (r"\bPUE\b", "power usage effectiveness"), (r"\bWUE\b", "water usage effectiveness"),
     (r"\bCDUs\b", "coolant distribution units"), (r"\bCDU\b", "coolant distribution unit"),

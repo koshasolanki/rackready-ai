@@ -89,3 +89,17 @@ def test_download_button_in_the_app():
     at = AppTest.from_file(app, default_timeout=120).run()
     assert not at.exception
     assert "twin_usd" in repr(at.main) and "Download 3D model (OpenUSD)" in repr(at.main)
+
+
+def test_dsx_file_follows_the_scope_table():
+    text = TU.build(E.run_model({"delivery_method": DX.DSX}))
+    st, got = _open(text), TU.counts(text)
+    scope = list(st.GetDefaultPrim().GetCustomDataByKey("rackready:dsx_scope"))
+    assert len(scope) == len(DX.SCOPE) and all(s.count(" | ") >= 2 for s in scope)
+    assert got["cdus"]["status"] == "Per announced reference"
+    assert got["conv"]["status"] == "In development"
+    assert "ups" not in got                       # NVIDIA DSX: no UPS for the GPU racks on 800 VDC
+    assert "part air" not in text.lower() and "air-cooled" not in text.lower()
+    assert "100% liquid-cooled" in text
+    stick = TU.build(E.run_model(None))
+    assert "rackready:dsx_scope" not in stick

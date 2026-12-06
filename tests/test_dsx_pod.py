@@ -71,14 +71,14 @@ def test_full_output_like_other_platforms():
 def test_cost_changes_land_in_divisions():
     r, s = _run(), _stick(platform=DX.DEFAULT_PLATFORM, it_mw=63 * 7 * 0.227)
     ch = {n: (c, a) for n, c, a in r["design"]["cost"]["changes"] if n.startswith("DSX POD")}
-    assert len(ch) == 9
+    assert len(ch) == 10
     moved = [a for n, (c, a) in ch.items() if a < 0]
-    assert len(moved) == 4                                      # shell, row power, manifolds, cabling
+    assert len(moved) == 5                                      # shell, row power, manifolds, rack-room air, cabling
     integ = ch["DSX POD: POD factory integration: the scope above, built in the factory"]
     assert integ[0] == "13" and abs(integ[1] + sum(moved)) < 1  # cost-neutral assumption: no double count, no free lunch
-    rpc = ch["DSX POD: 800 VDC conversion, net of UPS and LV credit"]
+    rpc = ch["DSX POD: 800 VDC conversion, net of the backup batteries (UPS) and low-voltage gear it replaces"]
     assert rpc[0] == "26" and abs(rpc[1] - 300_000 * r["design"]["it_mw"]) < 1
-    shell = ch["DSX POD: building shell not needed for the white space"][1]
+    shell = ch["DSX POD: building shell not needed for the rack room"][1]
     assert shell < 0
     net = sum(a for _c, a in ch.values())
     reg = r["design"]["cost"]["region_factor"]
@@ -94,7 +94,7 @@ def test_tower_vs_dry():
 
 def test_sst_and_override_and_ac_feed():
     a = _run(dsx_conversion=DX.CONV_SST)
-    assert DX.DC_NET[DX.CONV_SST] == 300_000
+    assert DX.DC_NET[DX.CONV_SST] == 100_000             # rack storage comes inside each Vera Rubin rack
     b = _run(dc_cost_per_mw=123_000)
     row = [x for x in b["design"]["dsx"]["cost_rows"] if x["Division"] == "26" and not x.get("Moved")][0]
     assert row["Tag"] == "Input" and abs(row["Amount"] - 123_000 * b["design"]["it_mw"]) < 1
@@ -233,3 +233,152 @@ def test_reference_update_changes_no_cost_and_auto_text_matches():
     why = " ".join(str(x) for x in d["rows"])
     assert "take coolant up to 45 C" in why and "hottest periods" in why and "supplies 45 C" not in why
     assert "Dec 2026" in " ".join(d["locks"].values())
+
+
+# ---- DSX POD scope review (Dec 2026): included vs site, no double count, stick-built untouched ----
+import json
+import os
+
+import report as R
+
+
+def test_stick_built_results_unchanged_by_dsx_scope_review():
+    """Every preset x platform, stick-built: totals, every cost line, IT, racks, ready month and warning count match
+    main before this change (13f4ea5)."""
+    from tests.make_stick_baseline import snapshot
+    path = os.path.join(os.path.dirname(__file__), "data", "stick_built_baseline_13f4ea5.json")
+    base = json.load(open(path))
+    now = snapshot()
+    assert set(now) == set(base)
+    for k in base:
+        assert now[k] == base[k], k
+
+
+def test_scope_table_covers_every_item_and_marks_unknowns():
+    items = " | ".join(a.lower() for a, _b, _c in DX.SCOPE)
+    for word in ("racks", "cabling", "network switches", "liquid loop", "coolant distribution units", "manifolds",
+                 "power shelves", "power distribution", "busway", "800-volt", "energy storage", "battery", "controls",
+                 "fire", "pads and foundations", "dry coolers", "hottest periods", "backup power"):
+        assert word in items, word
+    sc = {a: (b, c) for a, b, c in DX.SCOPE}
+    assert sc["Fire detection and suppression inside the POD"][0] == "In development"
+    assert "Per announced reference" in sc["Coolant distribution units"][1]
+    assert sc["Facility water and heat rejection (dry coolers in the yard, not on the POD)"][0] == "Site provides"
+    assert all(b in {"Included in POD", "Site provides", "In development", "Not needed", "Site option, not in the cost",
+                  "Not in the build total"}
+               for _a, b, _c in DX.SCOPE)
+
+
+def test_no_double_count_scope_moved_once_and_site_keeps_its_items():
+    r = _run()
+    rows = r["design"]["dsx"]["cost_rows"]
+    moved = [x for x in rows if x.get("Moved")]
+    assert {x["Tag"] for x in moved} == {"Included in POD"}
+    names = " ".join(x["Component"] for x in rows)
+    for site_item in ("coolant distribution", "fire", "dry cooler"):           # never removed from the site
+        assert not any(site_item in x["Component"] for x in moved), site_item
+    integ = [x for x in rows if x["Component"].startswith("POD factory integration")][0]
+    assert abs(integ["Amount"] + sum(x["Amount"] for x in moved)) < 1         # moved once, priced once
+    assert "air handling for the rack room" in names
+    # the manifolds carve follows only the manifold credit (the rack-room air credit is not a manifold)
+    cl = {x["key"]: x["amount"] for x in r["design"]["cost_lines"]["rows"]}
+    assert cl["racks"] > 0
+
+
+def test_racks_are_never_described_as_part_air_cooled_in_a_pod():
+    r = _run()
+    assert r["design"]["platform"]["liquid"] == 1.0
+    assert E.run_model(deepcopy(E.PRESETS[BASE]))["design"]["platform"]["liquid"] == 0.95   # stick-built untouched
+    import align
+    rows = align.derive({"delivery_method": DX.DSX})["rows"]
+    cool = [x for x in rows if x["Item"] == "Cooling"][0]
+    assert "100% liquid-cooled" in cool["Value"] and "%" not in cool["Value"].replace("100%", "")
+    text = R.markdown_report(r)
+    assert "95% of heat" not in text and "part air" not in text.lower()
+
+
+def test_bridge_adds_up_total_and_per_megawatt():
+    r = _run()
+    b = R.dsx_bridge(r)
+    assert b.attrs["check"] < 1.0 and b.attrs["check_per_mw"] < 0.01
+    s = _stick(platform=DX.DEFAULT_PLATFORM)
+    assert abs(b["Amount"].iloc[0] - s["design"]["capex"]) < 1e-6
+    assert abs(b["Amount"].iloc[-1] - r["design"]["capex"]) < 1e-6
+    assert abs(b["Amount"].iloc[-2]) < 0.001 * r["design"]["capex"]             # the unexplained rest stays tiny
+    assert set(b["Type"].iloc[2:-2]) <= {"Removed (inside the POD)", "Added"}
+    md = R.markdown_report(r)
+    assert "From stick-built to DSX POD, step by step" in md
+
+
+def test_eight_hundred_volt_and_ups_basis():
+    f = {a: (b, t, d) for a, b, t, d in DX.FACTS}
+    assert f["POD power input"][1] == "Sourced" and "standard input 800 VDC" in f["POD power input"][2]
+    assert "Not provided for primary GPU compute loads" in f["Backup power (UPS) for the GPU racks"][2]
+    assert f["Coolant distribution units"][1] == "Claim"
+
+
+def test_app_and_pdf_agree_for_dsx():
+    r = _run()
+    dev = R.in_development(r)
+    pdf = R.pdf_report(r)
+    assert dev["cost"] is True                                               # no public POD price: both say so
+    assert b"in development" in pdf.lower()
+
+
+def test_twin_dsx_elements_follow_scope_table():
+    import twin as TW
+    sc = TW.scene(_run())
+    text = " ".join(str(e) for e in sc["elements"])
+    assert "100% liquid-cooled" in text and "liquid cooled to the chip" not in text
+    assert "per announced reference" in text                                 # coolant units kept on site, labelled
+    assert "800-volt DC input (NVIDIA)" in text
+    assert "Dry coolers (closed loop, in the yard)" in text
+
+
+def test_auto_note_never_shows_zero_pods_next_to_real_count():
+    import align as A
+    lines = A.changes({"dsx_pods": None, "pod_days": 30.0}, {"dsx_pods": 0, "pod_days": 14.0})
+    assert "Number of PODs: worked out from the size" in lines
+    assert "Delivery to running (days): 30 -> 14" in lines
+    assert not any(l.endswith(": 0") for l in lines)
+
+
+def test_plain_wording_drops_division_ranges_cleanly():
+    from ui_common import plain
+    assert plain("Structure, shell & fit-out (Div 02-14) is the largest") == "Structure, shell & fit-out is the largest"
+    assert plain("Fire, security & controls (Div 21, 25, 28)") == "Fire, security & controls"
+    assert "trade group-" not in plain("see Div 02-14")
+
+
+def test_dsx_on_800v_never_counts_ups_for_the_gpu_racks():
+    """NVIDIA DSX facilities design: UPS 'Not provided for primary GPU compute loads'. The 800 VDC conversion
+    line already nets the UPS out, so a higher tier must not add UPS modules back, and the wording says so."""
+    for tier in ("N+1", "2N"):
+        r = _run(resilience=tier)
+        assert DX.no_rack_ups(r["inputs"])
+        assert not any("UPS modules" in a for a, _, _ in r["design"]["cost"]["changes"]), tier
+        line = R.key_design_line(r)
+        assert "UPS modules" not in line and "no UPS for the GPU racks" in line
+    ac = _run(dsx_feed=DX.FEED_AC, resilience="2N")
+    assert not DX.no_rack_ups(ac["inputs"])
+    assert "UPS modules" in R.key_design_line(ac)
+    s = _stick(platform=DX.DEFAULT_PLATFORM, resilience="2N")
+    assert any("UPS modules" in a for a, _, _ in s["design"]["cost"]["changes"])
+    assert "UPS modules" in R.key_design_line(s)
+
+
+def test_narrative_payload_has_no_cost_figures_when_cost_is_in_development():
+    import json
+    r = _run()
+    assert R.in_development(r)["cost"]
+    pl = E.summary_for_llm(r)
+    assert pl["total_capex_usd"].startswith("In development")
+    assert pl["facility_usd_per_mw_it"].startswith("In development")
+    assert all("usd" not in c for c in pl["cost_lines"])
+    assert isinstance(pl["design_calculations"]["ups_modules"], str)
+    txt = json.dumps(pl, default=str)
+    assert f"{round(r['design']['cost_lines']['total'])}" not in txt
+    import llm
+    llm._fingerprint(pl)  # does not crash on the text value
+    s = E.summary_for_llm(_stick(platform=DX.DEFAULT_PLATFORM))
+    assert isinstance(s["total_capex_usd"], int) and isinstance(s["design_calculations"]["ups_modules"], int)

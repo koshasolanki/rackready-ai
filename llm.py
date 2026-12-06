@@ -45,7 +45,8 @@ Domain you apply:
   Hard stop: no IT power-on until the liquid loop passes leak test, flushing, chemistry and leak detection.
   Substantial completion follows a passed IST.
 - Costs: cost_lines lists 13 end-to-end lines with included true/false. total_capex_usd is the sum of the
-  included lines; always quote that total and name any large line that is not included.
+  included lines; always quote that total and name any large line that is not included. If total_capex_usd reads
+  "In development", give no cost figure at all: say the total cost is in development.
 - Call it an "early budget estimate (±30-50%)". Never use the words concept, screening or estimate class.
 - Mention one or two items from how_to_avoid_delays that fit the project.
 - Tier-style resilience wording (Tier I/III/IV-style); do not claim certification. Units needed plus one
@@ -270,8 +271,8 @@ def fallback_narrative(res: dict) -> str:
     out.append(f"Ready for IT {h['rfs_text']}. {pay}")
 
     out.append("## Assumptions commentary")
-    out.append(f"Key design: {R.key_design_line(res)}. Facility peak {v['fac_peak_kw'] / 1000:,.1f} MW (IT, UPS "
-               f"losses, design-day cooling, house load); PUE {v['pue']:.2f} is an annual energy ratio. Resilience "
+    out.append(f"Key design: {R.key_design_line(res)}. Facility peak {v['fac_peak_kw'] / 1000:,.1f} MW (IT, "
+               f"{'power conversion' if R.DX.no_rack_ups(res['inputs']) else 'UPS'} losses, design-day cooling, house load); PUE {v['pue']:.2f} is an annual energy ratio. Resilience "
                f"{E_RES(i)}. Power ${x['power_cost']:.3f}/kWh; GPU rental ${x['gpu_price']:.2f}/GPU-hr "
                "(published 3-year price); operating costs from published per-megawatt figures.")
     bad = [c for c in res["checks"] if not c["ok"]]
@@ -347,7 +348,8 @@ def _fingerprint(payload: dict) -> tuple:
     fr = payload.get("future_ready") or {}
     return (payload.get("project_type"), payload.get("platform"), payload.get("racks"), payload.get("it_mw"),
             payload.get("location"), payload.get("resilience"), payload.get("cooling"),
-            round(payload.get("total_capex_usd", 0), -6),
+            (round(payload["total_capex_usd"], -6) if isinstance(payload.get("total_capex_usd"), (int, float))
+             else payload.get("total_capex_usd")),
             tuple((c["line"], c["included"]) for c in payload.get("cost_lines", [])),
             (payload.get("schedule") or {}).get("ready_for_it"), fr.get("target_kw_per_rack"),
             (payload.get("power_architecture") or {}).get("choice"), (payload.get("delivery_method") or {}).get("method"))

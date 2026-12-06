@@ -25,6 +25,19 @@ def _name(s: str) -> str:
     return s if re.match(r"[A-Za-z_]", s) else "_" + s
 
 
+ANNOUNCED = "Per announced reference"
+
+
+def status(e: dict) -> str:
+    """In development / Per announced reference / From the model, read from the element's label, basis and detail."""
+    txt = " ".join((e["label"], e["basis"], e["hover"])).lower()
+    if DEV.lower() in (e["label"] + " " + e["basis"]).lower():
+        return DEV
+    if ANNOUNCED.lower() in txt:
+        return ANNOUNCED
+    return "From the model"
+
+
 def build(res: dict) -> str | None:
     """The scene as OpenUSD text, or None when there is nothing to draw or usd-core is missing."""
     if not AVAILABLE:
@@ -38,7 +51,7 @@ def build(res: dict) -> str | None:
     root = UsdGeom.Xform.Define(stage, "/Campus")
     stage.SetDefaultPrim(root.GetPrim())
     stage.GetRootLayer().documentation = f"RackReady AI campus. {sc['label']}. {sc['note']}"
-    in_dev = [e["label"] for e in sc["elements"] if DEV in e["label"] or e["basis"] == DEV]
+    in_dev = [e["label"] for e in sc["elements"] if status(e) == DEV]
     rp = root.GetPrim()
     rp.SetDisplayName(f"Campus: {sc['label']}")
     rp.SetCustomDataByKey("rackready:schematic", sc["label"])
@@ -47,6 +60,10 @@ def build(res: dict) -> str | None:
     rp.SetCustomDataByKey("rackready:method", str(sc["method"]))
     rp.SetCustomDataByKey("rackready:in_development", Vt.StringArray(in_dev))
     rp.SetCustomDataByKey("rackready:counts", {k: int(v) for k, v in sorted(sc["counts"].items()) if v is not None})
+    if sc.get("dsx"):
+        # the DSX POD scope table (what NVIDIA puts inside the POD vs what the site provides) travels with the file
+        rp.SetCustomDataByKey("rackready:dsx_scope", Vt.StringArray(
+            [f"{name} | {where} | {basis}" for name, where, basis in TW.DX.SCOPE]))
     for e in sc["elements"]:
         g = UsdGeom.Xform.Define(stage, f"/Campus/{_name(e['key'])}")
         gp = g.GetPrim()
@@ -54,7 +71,7 @@ def build(res: dict) -> str | None:
         gp.SetCustomDataByKey("rackready:label", e["label"])
         gp.SetCustomDataByKey("rackready:count", int(e["count"]))
         gp.SetCustomDataByKey("rackready:basis", e["basis"])
-        gp.SetCustomDataByKey("rackready:status", DEV if (DEV in e["label"] or e["basis"] == DEV) else "From the model")
+        gp.SetCustomDataByKey("rackready:status", status(e))
         gp.SetCustomDataByKey("rackready:detail", re.sub(r"<[^>]+>", "", e["hover"]))
         hz, z0 = TW.H.get(e["key"], 2.0), TW.Z0.get(e["key"], 0.0)
         h = e["color"].lstrip("#")
