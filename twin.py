@@ -165,13 +165,14 @@ def scene(res: dict) -> dict:
                        f"{n:,} PODs x {rpp} racks; footprint drawn as a 40 ft shipping container (not published)",
                        "Model count; footprint estimate", opacity=0.25))
         els.append(_el("racks", f"{p['name']} racks inside the PODs", n * rpp, prack, C["rack"],
-                       f"{n * rpp:,} racks ({n:,} PODs x {rpp}); {d['kw']:,.0f} kW each, liquid cooled to the chip",
+                       f"{n * rpp:,} racks ({n:,} PODs x {rpp}); {d['kw']:,.0f} kW each, 100% liquid-cooled, piped at the factory",
                        "Model count; rack footprint from the platform table"))
         nc = int(v.get("cdus") or 0)
         if nc:
             els.append(_el("cdus", "Coolant distribution units (site equipment)", nc,
                            _grid(nc, fx0, fy0 - 10, fw, 5, fill=0.6), C["cdu"],
-                           f"{nc:,} units, {p['cdu_mw']:.1f} MW each; where they sit is not stated by NVIDIA",
+                           f"{nc:,} units, {p['cdu_mw']:.1f} MW each; kept as site equipment per announced reference (NVIDIA does not "
+                           "say whether the POD carries them)",
                            "Model count; placement schematic"))
         close = {"title": f"DSX POD field: {n:,} PODs x {rpp} racks = {n * rpp:,} racks",
                  "racks": prack, "pods": pods, "pads": pads, "frame": (fx0 - ov, fy0 - ov, fw, fd)}
@@ -192,7 +193,10 @@ def scene(res: dict) -> dict:
         els.append(_el("ups", "Battery backup modules", nu, _grid(nu, sx0, 8 + third, sw, third, 0.55), C["ups"],
                        f"{nu:,} modules, {P['ups_module_mw']:,.0f} MW each, {v['battery_kwh']:,.0f} kWh of batteries",
                        "Model count; size and placement schematic"))
-    plant_note = (f"Chillers for the {v['air_kw'] / 3.517:,.0f} tons of heat left in the air; chiller count and size "
+    plant_note = ("Extra mechanical cooling for the hottest periods, only where the local climate needs it, plus "
+                  "cooling for the power rooms and offices (the racks are 100% liquid-cooled inside the PODs); count "
+                  "and size are in development") if dsx else (
+                  f"Chillers for the {v['air_kw'] / 3.517:,.0f} tons of heat left in the air; chiller count and size "
                   "are in development") if is_liquid else (
                   f"Chillers for {v['cool_tons']:,.0f} tons of cooling; chiller count and size are in development")
     els.append(_el("plant", "Cooling plant (In development)", 1, [(sx0, 12 + 2 * third, sw, third)], C["plant"],
@@ -221,14 +225,15 @@ def scene(res: dict) -> dict:
                        "Model count; size and placement schematic"))
         if feed_dc:
             conv = res["inputs"].get("dsx_conversion") or DX.CONV_RPC
-            els.append(_el("conv", "800-volt DC conversion (In development)", 1,
+            els.append(_el("conv", "800-volt DC conversion (footprint in development)", 1,
                            [(ex + we * 0.1, Db * 0.42, we * 0.8, Db * 0.1)], C["conv"],
-                           f"{conv}; replaces the battery backup modules for the PODs; no public footprint yet",
+                           f"{conv}; the PODs take 800-volt DC input (NVIDIA); replaces the battery backup modules; no public "
+                           "footprint yet",
                            "In development", opacity=0.8))
         ex += we + GAP_M
     elif feed_dc:
-        els.append(_el("conv", "800-volt DC conversion (In development)", 1, [(ex, Db * 0.4, 20, Db * 0.2)],
-                       C["conv"], "Replaces the battery backup modules for the PODs; no public footprint yet",
+        els.append(_el("conv", "800-volt DC conversion (footprint in development)", 1, [(ex, Db * 0.4, 20, Db * 0.2)],
+                       C["conv"], "The PODs take 800-volt DC input (NVIDIA); replaces the battery backup modules; no public footprint yet",
                        "In development", opacity=0.8))
         ex += 20 + GAP_M
     wg = a_g / Db
@@ -248,7 +253,8 @@ def scene(res: dict) -> dict:
                    "hottest day", "Model: yard allowance per MW of heat", opacity=0.5, flat=True))
     els.append(_el("coolers", hname, 1, [(2, hy0 + 2, Wb - 4, a_h / Wb - 4)], C["cooler"],
                    "Number of units is in development (no modeled count)" +
-                   ("" if tower else "; warm-water loop, extra mechanical cooling only on the hottest days"),
+                   ("" if tower else "; warm-water loop, extra mechanical cooling only where the climate needs it in the "
+                                       "hottest periods"),
                    "In development", opacity=0.55))
 
     # ---------------------------------------------------------------- site boundary (model land area)

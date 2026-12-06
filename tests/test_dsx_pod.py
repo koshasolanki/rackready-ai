@@ -264,7 +264,8 @@ def test_scope_table_covers_every_item_and_marks_unknowns():
     assert sc["Fire detection and suppression inside the POD"][0] == "In development"
     assert "Per announced reference" in sc["Coolant distribution units"][1]
     assert sc["Facility water and heat rejection (dry coolers in the yard, not on the POD)"][0] == "Site provides"
-    assert all(b in {"Included in POD", "Site provides", "In development", "Not needed", "Site option, not in the cost"}
+    assert all(b in {"Included in POD", "Site provides", "In development", "Not needed", "Site option, not in the cost",
+                  "Not in the build total"}
                for _a, b, _c in DX.SCOPE)
 
 
@@ -322,3 +323,13 @@ def test_app_and_pdf_agree_for_dsx():
     pdf = R.pdf_report(r)
     assert dev["cost"] is True                                               # no public POD price: both say so
     assert b"in development" in pdf.lower()
+
+
+def test_twin_dsx_elements_follow_scope_table():
+    import twin as TW
+    sc = TW.scene(_run())
+    text = " ".join(str(e) for e in sc["elements"])
+    assert "100% liquid-cooled" in text and "liquid cooled to the chip" not in text
+    assert "per announced reference" in text                                 # coolant units kept on site, labelled
+    assert "800-volt DC input (NVIDIA)" in text
+    assert "Dry coolers (closed loop, in the yard)" in text

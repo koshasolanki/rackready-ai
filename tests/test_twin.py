@@ -95,7 +95,7 @@ def test_dsx_pod_layout(extra):
     if extra.get("dsx_feed") == DX.FEED_AC:
         assert _el(sc, "ups")["count"] == v["ups_modules"] and _el(sc, "conv") is None
     else:
-        assert _el(sc, "ups") is None and "In development" in _el(sc, "conv")["label"]
+        assert _el(sc, "ups") is None and "in development" in _el(sc, "conv")["label"].lower()
     # heat rejection stays in the yard (site equipment), never on the POD
     hy = _el(sc, "yard_h")["boxes"][0]
     assert all(p[1] >= hy[1] + hy[3] for p in pods)

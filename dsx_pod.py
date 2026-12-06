@@ -140,7 +140,7 @@ SCOPE = [
     ("Seven Vera Rubin NVL72 racks, 100% liquid-cooled, with their power shelves, in-rack cold plates and in-rack "
      "energy storage", "Included in POD", "Sourced (priced in the GPU racks line)"),
     ("Rack-to-rack network, power and control cabling, installed and tested", "Included in POD", "Sourced"),
-    ("Scale-out network switches, network cards and optics", "In development",
+    ("Scale-out network switches, network cards and optics", "Not in the build total",
      "NVIDIA says the design defines the networking but not who supplies the switches; kept in the network fabric line "
      "(outside the build total), counted once"),
     ("800-volt DC input, protection, distribution, grounding and rack connections (the POD's internal busway and "

@@ -136,7 +136,7 @@ def summary(res):
     mrow(items)
     if dev["items"]:
         _cp("In development, not counted in these numbers until a verified figure exists: "
-            + "; ".join(a[0].lower() + a[1:] for a, _b in dev["items"]) + ".")
+            + "; ".join((a[0].lower() + a[1:]) if a[1:2].islower() else a for a, _b in dev["items"]) + ".")
     if not dev["returns"] and c.get("rate_3yr"):
         _sc(f"**To earn back the full cost within a 3-year contract, the rental price needs to be about "
             f"${c['rate_3yr']:.2f} per GPU-hour; the published 3-year price today is ${c['rate']:.2f}.**")
