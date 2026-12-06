@@ -27,11 +27,11 @@ designs, but this has not been checked.
 | # | What is needed (units) | Why it matters | Who to ask | Status now |
 |---|---|---|---|---|
 | 6 | POD dimensions, length x width x height (m), and service clearances (m) | Pad size, yard layout, land | Integrator drawings | Estimate (12.19 x 2.44 m, a 40 ft container assumed) |
-| 7 | POD mass, shipping and operating (kg), plus support points and point loads (kN) | Pad and foundation design, crane size, route limits | Integrator datasheet | Sourced (about 28,000 kg, as reported by CNBC); not on a datasheet |
+| 7 | POD mass, shipping and operating (kg), plus support points and point loads (kN) | Pad and foundation design, crane size, route limits | Integrator datasheet | Per announced reference (about 28,000 kg, as reported by business press); not on NVIDIA's own pages or a datasheet |
 | 8 | Pad and foundation requirements: bearing (kPa), flatness, anchorage, seismic restraint | Pad cost (now 0.305 m thick at $1,266 per cubic yard) | Integrator, then the site structural engineer | Estimate |
 | 9 | Electrical interface per POD: 800 V DC input power (kW, including fans, pumps and controls), current (A), number of feeds, fault rating (kA), grounding | Sizing the 800 V DC conversion and the cables to each POD | NVIDIA or the integrator | 800 V DC input Verified; details not published |
 | 10 | 800 V DC conversion equipment: net price ($ per MW of IT) and lead time (weeks), for rectifier power centers or solid-state transformers | Power-yard cost (now $300k per MW net) and schedule | Power-equipment makers | Estimate (published figures disagree) |
-| 11 | Liquid interface: supply and return temperature (C), flow per POD (L/s), pressure drop (kPa), water quality, pipe connection size | Dry-cooler sizing, pumps and yard area | NVIDIA or the integrator | 45 C supply Verified (DSX design); the rest Estimate |
+| 11 | Liquid interface: supply and return temperature (C), flow per POD (L/s), pressure drop (kPa), water quality, pipe connection size | Dry-cooler sizing, pumps and yard area | NVIDIA or the integrator | Coolant "up to 45 C" Verified as a maximum (NVIDIA newsroom, 21 Oct 2026); supply and return set points, flow and pressure not published (Estimate) |
 | 12 | Heat that goes to air instead of liquid, per POD (kW), and whether the POD needs outside air or a chiller | Whether extra air cooling is needed on site | Integrator | Estimate |
 | 13 | Dry coolers at your site: price ($ per kW of heat, installed), plot area (m2 per MW), approach temperature (K) at your design dry-bulb (C) | Heat-rejection cost and yard size (now $160 per kW + 15% install; 17.5 m2 per MW) | Dry-cooler makers | Price Sourced (a large published order); area and install Estimate |
 | 14 | External network: fiber uplinks per POD (count, type) and any network or storage containers | Site network cost | NVIDIA or the integrator | Estimate |
@@ -54,10 +54,10 @@ designs, but this has not been checked.
 
 ## Already verified (no need to ask)
 
-7 Vera Rubin NVL72 racks per POD (504 GPUs). 227 kW per rack. 800 V DC input. 45 C warm-water supply. Inside the POD:
+7 Vera Rubin NVL72 racks per POD (504 GPUs). 227 kW per rack. 800 V DC input. Coolant up to 45 C (a maximum). First deliveries announced for early 2027 (no fixed date). Inside the POD:
 power distribution, controls, liquid loop with leak detection, rack-to-rack cabling and the container. The site
-provides heat rejection (**dry coolers are not on the POD**), water, foundations, upstream power, the external network
-and final commissioning. Source: NVIDIA DSX POD technical blog and press release, 21 Oct 2026, read 2 Dec 2026.
+provides heat rejection (**dry coolers are not on the POD**; closed-loop dry coolers, with extra mechanical cooling only where the local climate needs it in the hottest periods), water, foundations, upstream power, the external network
+and final commissioning. Source: NVIDIA DSX POD technical blog and press releases, 21 Oct 2026; NVIDIA GTC Washington blog, 1 Dec 2026 (seven racks); read 2 and 5 Dec 2026.
 
 When an answer comes in, enter it in the app (Delivery method: NVIDIA DSX POD; the DSX POD inputs) or send it over to
 update `dsx_pod.py`. Items 1 and 2 alone move DSX POD cost, payback and first-computing date from "In development" to

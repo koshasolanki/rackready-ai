@@ -25,11 +25,11 @@ WEEKS_PER_MONTH = 4.345
 KW_PER_TON = 3.517
 
 # ------------------------------------------------------------------ facts and defaults
-RACKS_PER_POD = 7               # Sourced: NVIDIA keynote, Oct 2026 (7 Vera Rubin NVL72 racks, 504 GPUs)
-POD_MASS_KG = 28_000            # Sourced: NVIDIA figure reported by business press, Oct 2026
+RACKS_PER_POD = 7               # Sourced: NVIDIA GTC Washington blog, 1 Dec 2026 ("seven liquid-cooled Vera Rubin racks")
+POD_MASS_KG = 28_000            # Per announced reference: NVIDIA figure as reported by business press (not on NVIDIA pages)
 POD_L_M, POD_W_M = 12.19, 2.44  # Estimate: ISO 40 ft container footprint assumed; NVIDIA has not published it
 INSTALL_DAYS = 14.0             # Claim: NVIDIA "as little as 14 days" delivery to running, prepared site
-COOLANT_C = 45.0                # Sourced: NVIDIA, 45 C warm-water liquid cooling
+COOLANT_C = 45.0                # Sourced: NVIDIA, Vera Rubin coolant temperatures "of up to 45 degrees Celsius" (a maximum)
 DRY_COOLER_M2_PER_MW = 1000 / 57   # Estimate: cooler maker's 57 kW of rejection per m2 of plot (vendor figure)
 RACK_PRICE_RANGE = (7_800_000, 9_100_000)   # Sourced: two investment-bank estimates, May and Jun 2026
 NETWORK_PER_RACK = 1_200_000    # Sourced: investment-bank estimate, Jun 2026 (cross-check only)
@@ -69,13 +69,23 @@ STRUCTURE_DIVS = ("03", "04", "05", "06", "07", "08", "09", "10-12", "14")   # b
 
 # (item, value, tag, basis/method)
 FACTS = [
-    ("Racks per POD", "7 Vera Rubin NVL72 racks (504 GPUs, 252 CPUs)", "Sourced",
-     "NVIDIA, GTC Berlin, 21 Oct 2026 (as reported by CNBC, The New Stack and The Register the same day)"),
-    ("POD mass", "about 28,000 kg (about 62,000 lb)", "Sourced", "NVIDIA, as reported by CNBC, 21 Oct 2026"),
-    ("First PODs", "early 2027", "Sourced", "NVIDIA, as reported by The Register, 21 Oct 2026"),
+    ("Racks per POD", "7 Vera Rubin NVL72 racks", "Sourced",
+     "NVIDIA GTC Washington blog, 1 Dec 2026: \"Packed with seven liquid-cooled Vera Rubin racks, fully cabled and "
+     "factory tested\". 504 GPUs and 252 CPUs follow from 72 GPUs and 36 CPUs per NVL72 rack"),
+    ("POD mass", "about 28,000 kg (about 62,000 lb)", "Claim",
+     "Per announced reference: reported as an NVIDIA figure by business press, 21 Oct 2026; not on NVIDIA's own pages"),
+    ("First PODs", "announced for early 2027", "Sourced",
+     "NVIDIA press release, 21 Oct 2026: partners deliver DSX POD \"worldwide in early 2027\"; not a fixed date"),
     ("POD footprint", f"{POD_L_M} x {POD_W_M} m", "Estimate", "ISO 40 ft container assumed; not published"),
     ("Install, delivery to running", "14 days", "Claim", "NVIDIA \"as little as 14 days\" on a prepared site"),
-    ("Coolant supply", "45 C warm water", "Sourced", "NVIDIA DSX design"),
+    ("Coolant into the racks", "up to 45 C warm water", "Sourced",
+     "NVIDIA newsroom, 21 Oct 2026: Vera Rubin supports 100% liquid cooling \"with coolant temperatures of up to 45 "
+     "degrees Celsius\"; a maximum, not a set point"),
+    ("Heat rejection", "Closed-loop dry coolers; extra mechanical cooling only where the climate needs it in the "
+     "hottest periods", "Sourced",
+     "NVIDIA newsroom, 21 Oct 2026: dry-cooler designs cut cooling water to near zero; \"Local climate determines "
+     "whether supplemental mechanical cooling is needed during the hottest periods\". No share of the year is "
+     "published. Dry coolers stay site equipment, not part of the POD"),
     ("POD power input", "800 VDC", "Sourced", "NVIDIA 800 VDC architecture"),
     ("Rack power", "227 kW (Vera Rubin NVL72)", "Sourced", "NVIDIA reference architecture"),
     ("Rack price (GPUs and rack, without the scale-out network)", "$7.85M", "Sourced",
@@ -356,8 +366,8 @@ def risks(sch: dict, it_complete: bool) -> list[dict]:
     def r(cat, trigger, mit, lo, hi, why):
         return {"category": cat, "trigger": trigger, "mitigation": mit, "owner": "Owner", "phase": "Construction",
                 "impact_low": lo, "impact_high": hi, "active": True, "why": why}
-    out = [r("POD supply and first-of-a-kind delivery", "First deliveries are planned for early 2027; slots and "
-             "factory capacity are not confirmed", "Reserve factory slots with a dated delivery; liquidated damages",
+    out = [r("POD supply and first-of-a-kind delivery", "NVIDIA announced first deliveries for early 2027; slots "
+             "and factory capacity are not confirmed", "Reserve factory slots with a dated delivery; liquidated damages",
              1, 6, "DSX POD selected"),
            r("POD site-ready interfaces", "Pads, 800 VDC, water loop or cooler yard not ready when PODs arrive",
              "Interface control document with the POD maker; site-ready gate before shipping", 1, 4,
