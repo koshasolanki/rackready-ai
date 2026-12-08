@@ -50,11 +50,11 @@ LEAD_TIMES = [
     ("fire", "Fire pumps and pre-action valve assemblies", 20, 36, 28, "Typical 2026 quotes: fire pumps 20-36 weeks, valves 14-24"),
     ("fiber", "Telecom fiber laterals and carrier services", 26, 78, 52, "Typical carrier lateral builds 6-18 months; order 18+ months ahead"),
 ]
+# Source: Wood Mackenzie, "Speed to power: US data centre challenges", 30 Oct 2026 https://www.woodmac.com/blogs/the-edge/speed-to-power-solutions-us-data-centres-challenges/
 TURBINE_NOTE = ("Gas turbines for on-site or bridging power: aeroderivative units about 40 months; heavy-duty "
                 "frame units largely sold out to about 2030, with some slots quoted for 2031-2032 (public 2026 "
                 "reporting). Heavy-frame turbine waitlist 278 weeks (about early 2032) and high-voltage circuit "
-                "breakers 137 weeks (power-sector research, 30 Oct 2026, https://www.woodmac.com/blogs/the-edge/"
-                "speed-to-power-solutions-us-data-centres-challenges/). Reciprocating gas engines are typically "
+                "breakers 137 weeks (public power-sector research, 30 Oct 2026). Reciprocating gas engines are typically "
                 "quoted for 2028-2029 delivery.")
 
 # Reverse-schedule components (weeks), mid-points of the usual public procurement ranges

@@ -9,6 +9,7 @@ import pytest
 
 import design as DS
 import engine as E
+import guide as G
 import llm
 import platforms as PL
 import report as R
@@ -252,7 +253,9 @@ def test_no_internal_references(pre):
     m = BANNED.search(text.replace("NVL72", ""))
     assert m is None, m and text[max(0, m.start() - 80): m.end() + 80]
     md = R.markdown_report(r)
-    assert "Early budget estimate (±30–50%), not a bid" in md and "TERMS.md" in md
+    # Dec 2026: the report footer is now the legal notice; named sources and repo source files are not pointed to.
+    assert "Early budget estimate (±30–50%), not a bid" in md and G.LEGAL_NOTICE in md
+    assert "docs/VERIFICATION.md" not in md and "TERMS.md" not in md
 
 
 @pytest.mark.parametrize("pre", list(E.PRESETS))

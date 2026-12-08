@@ -10,6 +10,7 @@ import pytest
 import buildcx as CX
 import design as DS
 import engine as E
+import guide as G
 import llm
 import procurement as PR
 import report as R
@@ -259,8 +260,9 @@ def test_exports_include_build_tables(pre):
     assert pdf[:4] == b"%PDF" and len(re.findall(rb"/Type\s*/Page[^s]", pdf)) >= 3
     md = R.markdown_report(r)
     assert "## Build & commission" in md and "When to order" in md and "Early budget estimate" in md
+    body = md.replace(G.LEGAL_NOTICE, "")         # Dec 2026: the legal notice itself says "concept-stage"
     for banned in ("Class 5", "AACE", "concept", "screening", "based on these codes"):
-        assert banned.lower() not in md.lower(), banned
+        assert banned.lower() not in body.lower(), banned
 
 
 NAMES = re.compile(r"\b(JLL|Cushman|Wakefield|Turner & Townsend|Uptime Institute|Wood Mackenzie|Schneider|Vertiv|"

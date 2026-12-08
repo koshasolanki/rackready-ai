@@ -433,11 +433,12 @@ def contract_table(res) -> pd.DataFrame:
         return pd.DataFrame([("Returns", dev["label"], "no verified figure for this case")],
                             columns=["Item", "Value", "Source"])
     rows = [("Scenario", E.CONTRACT_SCENARIO, "stated"),
-            ("Rental price ($ per GPU-hour)", f"{c['rate']:.2f}", "published 3-year prices, median (docs/VERIFICATION.md section 4)"),
+            ("Rental price ($ per GPU-hour)", f"{c['rate']:.2f}", "published 3-year prices, median"),
             ("Revenue per year", money(c["revenue"]), "GPUs x price x 8,760 hours"),
             ("Energy per year", money(c["energy"]), "IT load x power usage effectiveness x 8,760 h x power price"),
-            ("Operating costs per year", money(c["fixed"]), f"Epoch AI per MW of IT ({E.EPOCH_URL})"),
-            ("Overhead per year", money(c["overhead"]), f"{E.OVERHEAD_PCT:.1%} of revenue ({E.OVERHEAD_URL})"),
+            # Sources: Epoch AI (operating costs); CoreWeave 2025 results (overhead). See docs/VERIFICATION.md
+            ("Operating costs per year", money(c["fixed"]), "published figures per MW of IT"),
+            ("Overhead per year", money(c["overhead"]), f"{E.OVERHEAD_PCT:.1%} of revenue (published results of a public GPU cloud)"),
             ("Insurance", UNDER_RESEARCH, "not in the published model; not counted"),
             ("Net per year", money(c["net"]), "revenue less the lines above"),
             ("Full cost (facility + GPUs + network)", money(c["invest"]), "cost lines"),
@@ -453,7 +454,8 @@ def all_tables(res) -> dict[str, pd.DataFrame]:
              res["design"]["schedule"] if res["mode"] == "greenfield" else res["schedule"]),
          "long_lead": long_lead_table(), "platforms": platform_table(), "codes_and_standards": codes_table(),
          "confirm_locally": confirm_locally_table(), "us_procurement": procurement_table(),
-         "procurement_suppliers": supplier_table(), "delays_and_fixes": delays_table(),
+         # Supplier links removed from the downloads (Dec 2026); the full URLs stay in procurement.py and docs/VERIFICATION.md
+         "procurement_suppliers": supplier_table().drop(columns=["URL"]), "delays_and_fixes": delays_table(),
          "how_it_works": how_it_works_table()}
     t.update(cx_tables(res))
     if res["mode"] == "greenfield":
@@ -611,8 +613,8 @@ def markdown_report(res, narrative: str = "", narrative_src: str = "") -> str:
     else:
         out += [f"3-year contract ({E.CONTRACT_SCENARIO}): revenue {money(c['revenue'])} a year at ${c['rate']:.2f} "
                 f"per GPU-hour; energy {money(c['energy'])}; published operating costs {money(c['fixed'])} "
-                f"(Epoch AI, {E.EPOCH_URL}); overhead {money(c['overhead'])} ({E.OVERHEAD_PCT:.1%} of revenue, "
-                f"CoreWeave 2025 results); net {money(c['net'])} a year. Earned back in 3 years: "
+                f"(published figures per MW of IT); overhead {money(c['overhead'])} ({E.OVERHEAD_PCT:.1%} of revenue, "
+                f"published results of a public GPU cloud); net {money(c['net'])} a year. Earned back in 3 years: "
                 f"{c['recovered_3yr']:.0%} of the full cost of {money(c['invest'])}. Insurance: {UNDER_RESEARCH}."]
     sch = res["design"]["schedule"] if res["mode"] == "greenfield" else res["schedule"]
     S = res["cx"]["schedule"]
@@ -657,8 +659,7 @@ def markdown_report(res, narrative: str = "", narrative_src: str = "") -> str:
     out += ["## Benchmark checks", _md(checks_table(res))]
     if narrative:
         out += ["## Narrative", f"_{narrative_src}_", narrative]
-    out.append(f"_{G.LEGAL} {G.TRADEMARKS} Sources and ranges: docs/VERIFICATION.md; terms of use: TERMS.md "
-               "(both in the project repository)._")
+    out.append(f"_{G.LEGAL_NOTICE}_")
     return "\n\n".join(out)
 
 
@@ -773,10 +774,10 @@ def pdf_report(res) -> bytes:
     head("Key inputs and their sources")
     for line in [
         f"Rack: {p['label']}, {p['kw']:,.0f} kW, {p['gpus']} GPUs. {p.get('rate_note', '')}",
-        f"Power price ${x['power_cost']:.3f} per kWh; operating costs per MW of IT from Epoch AI (14 May 2026); "
-        f"overhead {E.OVERHEAD_PCT:.1%} of revenue (CoreWeave 2025 results).",
-        f"Contingency {float(i.get('contingency') or 0):.0%} of construction, applied once (AACE example for this "
-        f"estimate class); cost growth {float(i.get('escalation') or 0):.0%} a year to the middle of construction "
+        f"Power price ${x['power_cost']:.3f} per kWh; operating costs per MW of IT from published figures (14 May 2026); "
+        f"overhead {E.OVERHEAD_PCT:.1%} of revenue (published results of a public GPU cloud).",
+        f"Contingency {float(i.get('contingency') or 0):.0%} of construction, applied once (planning assumption "
+        f"for an early estimate); cost growth {float(i.get('escalation') or 0):.0%} a year to the middle of construction "
         "(2025-26 cost index, low end).",
     ]:
         text("- " + line, 7.6, h_=3.7)
@@ -788,16 +789,14 @@ def pdf_report(res) -> bytes:
             text(f"- Under research - {a}: {b_}", 7.4, h_=3.5)
     x_dsx = i.get("delivery_method") == DX.DSX
     head("Sources (last checked " + E.SOURCES_CHECKED + ")")
-    text("NVIDIA Vera Rubin NVL72 reference architecture (docs.nvidia.com); operating costs: epoch.ai (14 May 2026); "
-         "overhead: CoreWeave 2025 results; facility basis: Bernstein (Jun 2026) as reported; "
+    # Other sources behind these figures are kept privately in docs/VERIFICATION.md (not shown to users).
+    text("NVIDIA Vera Rubin NVL72 reference architecture (docs.nvidia.com); "
          + ("NVIDIA DSX POD technical blog (developer.nvidia.com, 21 Oct 2026), DSX facilities reference design "
             "(docs.nvidia.com) and DSX newsroom releases (21 Oct 2026); " if x_dsx else "") +
-         "GPU rental prices: amcompute.com, runware.ai/compute, stninc.com/pricing; "
-         "rack prices: Morgan Stanley (May 2026) and Bernstein (Jun 2026) as reported; lease rates and power prices: "
-         "CBRE North America Data Center Trends H1 2026; token throughput: SemiAnalysis InferenceX; token prices: "
-         "OpenRouter; contingency: AACE International. Full list with links: docs/VERIFICATION.md.", 7.2, h_=3.5)
+         "other figures: publicly available industry information and the author's own planning assumptions.",
+         7.2, h_=3.5)
     pdf.set_y(-13)
-    text(f"{G.LEGAL} {G.TRADEMARKS}", 6, color=(110, 110, 110), h_=2.7)
+    text(G.LEGAL_NOTICE, 6, color=(110, 110, 110), h_=2.7)
     return bytes(pdf.output())
 
 
@@ -844,7 +843,7 @@ def checklist_pdf(res) -> bytes:
     pdf.cell(W, 7, _latin(f"Build & commission checklist - {i['project_name']}"), new_x="LMARGIN", new_y="NEXT")
     text(f"{i['project_type']} | generated {date.today().isoformat()} | notice to proceed about month {S['ntp']:.0f} | "
          f"ready for IT {S['range_text']}. {E.DISCLAIMER} {G.LEGAL} Field use: confirm every value against the "
-         "project specifications, the approved submittals and the AHJ.", 8, color=(90, 90, 90))
+         f"project specifications, the approved submittals and the AHJ. {G.LEGAL_NOTICE}", 8, color=(90, 90, 90))
     head("Liquid-loop hard stop")
     text(CX.HARD_STOP, 8.5, "B")
     head("When to order")
@@ -929,24 +928,26 @@ def benchmark_bridge(res):
                          ("Owner costs (your entry)", per(c["owner"])),
                          ("Cost growth to the middle of construction (6% a year)", per(d["escalation"])),
                          ("Diesel first fill", per(spares))] if abs(r[1]) > 1]
-    bern = [("Investment-bank estimate for Vera Rubin sites (Bernstein, Jun 2026): $15B per GW of facility power, "
+    # Source: Bernstein, Jun 2026, as reported by investing.com
+    bern = [("Investment-bank estimate for Vera Rubin sites (Jun 2026): $15B per GW of facility power, "
              "including land, buildings, substations, power and cooling = $19.2M per MW of rack load (racks are about "
              "78% of facility power)", b0),
             ("Difference on the same scope (building, power, cooling, land, utility connection, 2026 dollars)",
              ours_same_b - b0)] + after
     ours_2026 = per(d["capex"] - d["escalation"])
     cw0, prem = BENCH_CW_PER_MW, BENCH_CW_PER_MW * BENCH_AI_PREMIUM
-    cw = [("2026 Data Center Development Cost Guide average (Cushman & Wakefield): $17.6M per MW, all-in, most "
+    # Source: Cushman & Wakefield, 2026 Data Center Development Cost Guide
+    cw = [("Industry benchmark, 2026: published all-in greenfield average of $17.6M per MW, most "
            "modern facilities, including land and contingency", cw0),
           ("Liquid-cooled AI premium, about 10% (2025-26 cost index)", prem),
-          ("Remainder the guide does not break out (15% contingency here; backup power and liquid cooling sized for "
+          ("Remainder the benchmark does not break out (15% contingency here; backup power and liquid cooling sized for "
            "227 kW racks)", ours_2026 - cw0 - prem),
           ("Same scope here, in 2026 dollars", ours_2026),
           ("Cost growth to the middle of construction (6% a year)", per(d["escalation"]))]
     total = per(d["capex"])
     return {"total": total, "bernstein": bern, "cw": cw, "cw_range": BENCH_CW_RANGE, "ours_2026": ours_2026,
             "same_scope_diff": ours_same_b - b0, "same_scope_pct": ours_same_b / b0 - 1,
-            "sources": [("Bernstein, as reported", BENCH_BERNSTEIN_URL), ("2026 Data Center Development Cost Guide", BENCH_CW_URL)]}
+            "sources": []}   # named sources removed from the app (Dec 2026); kept in docs/VERIFICATION.md
 
 
 def in_development(res) -> dict:

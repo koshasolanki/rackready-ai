@@ -137,7 +137,8 @@ def test_rate_caveats_shown_unless_user_enters_rate():
 # ------------------------------------------------------------------ one GPU rate basis, contingency 15% (Dec 2, 2026)
 def test_contingency_default_15pct_sourced():
     assert E.DEFAULT_INPUTS["contingency"] == E.CONTINGENCY_DEFAULT == 0.15
-    assert "AACE" in E.CONTINGENCY_NOTE
+    # Dec 2026 (Kosha): named sources removed from the app; the contingency basis stays in comments and docs/VERIFICATION.md.
+    assert "cost-engineering risk guidance" in E.CONTINGENCY_NOTE and "AACE" not in E.CONTINGENCY_NOTE
     for name, p in E.PRESETS.items():
         r = E.run_model(p)
         if r["mode"] == "greenfield":

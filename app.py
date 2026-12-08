@@ -442,9 +442,10 @@ with st.sidebar:
         inputs["include_it"] = st.checkbox("Include GPU / IT hardware in ROI", key="w_inc_it")
         inputs["overhead_pct"] = _from_widget("w_oh", st.slider("Cloud operations overhead (% of revenue)", 0.0, 40.0,
                                                                   step=0.5, key="w_oh", format="%.1f%%",
+                                                                  # Source: CoreWeave 2025 results
                                                                   help="Default 15.5%: sales, marketing and "
                                                                        "administration as a share of revenue at a "
-                                                                       "public GPU cloud (CoreWeave, 2025 results)."))
+                                                                       "public GPU cloud (2025 results)."))
         inputs["contingency"] = _from_widget("w_cont", st.slider(
             "Contingency", 0, 25, key="w_cont", format="%d%%",
             help="Default 15%: the cost-engineering profession's risk guide gives 20%, 15% and 10% as simple example "
@@ -532,7 +533,7 @@ def render_narrative():
     text, src = None, None
     if use_ai and api_key:
         try:
-            with st.spinner(f"Asking {model} on Nebius Token Factory..."):
+            with st.spinner("Asking NVIDIA Nemotron for the narrative..."):
                 gen = stream_narrative(payload, api_key, base_url, model)
             text = st.write_stream(esc_stream(gen))
             if isinstance(text, list):
@@ -540,7 +541,7 @@ def render_narrative():
             if not text or not str(text).strip():
                 raise LLMError("The model returned an empty response.")
             text = str(text).replace("\\$", "$")
-            src = f"AI narrative · {model} via Nebius Token Factory"
+            src = "AI narrative · NVIDIA Nemotron"
             st.caption(src)
         except LLMError as e:
             st.warning(f"{e} Showing the built-in rule-based narrative instead.")
@@ -627,7 +628,7 @@ with st.expander("📘 How it works"):
 - **Future-ready.** For a 5, 10 or 15-year horizon it lists the provisions to build in now for the announced
   next racks. The cost of each path is under research (no published price for those racks yet).
 - **One total.** The total is the sum of the ticked cost lines, everywhere: cards, tabs, PDFs, exports, narrative.
-- **AI.** Every number comes from the deterministic model; NVIDIA Nemotron on Nebius Token Factory writes the
+- **AI.** Every number comes from the deterministic model; NVIDIA Nemotron writes the
   narrative, with a rule-based fallback when no key is set.
 """))
     st.markdown("**Limitations**")
@@ -646,6 +647,7 @@ with st.expander(f"📄 {G.TERMS_TITLE}"):
     st.caption(esc_md(G.TERMS_INTRO))
     for head, text in G.TERMS:
         st.markdown(esc_md(f"**{head}.** {text}"))
-st.caption(esc_md(f"{E.DISCLAIMER} {G.LEGAL} See {G.TERMS_TITLE} above."))
-st.caption(esc_md(f"RackReady AI · Built for the Nebius x NVIDIA Global AI Hackathon · MIT License · "
-                  f"{G.TRADEMARKS}"))
+st.caption(esc_md(f"{E.DISCLAIMER} {G.LEGAL_NOTICE}"))
+# The repo keeps the hackathon credit, "Built for the Nebius x NVIDIA Global AI Hackathon" (tests check it);
+# the app footer no longer names the co-host (Dec 2026).
+st.caption(esc_md(f"RackReady AI · MIT License · {G.TRADEMARKS}"))

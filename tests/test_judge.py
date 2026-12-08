@@ -38,7 +38,8 @@ def test_start_here_on_first_screen_and_spinner():
 
 def test_why_nemotron_line_names_the_real_model():
     line = G.ai_purpose(llm.DEFAULT_MODEL)
-    assert llm.DEFAULT_MODEL in line and "Nebius Token Factory" in line
+    # Dec 2026 (Kosha): named companies removed from the app except NVIDIA.
+    assert llm.DEFAULT_MODEL in line and "Nebius" not in line
     assert "never to change a number" in line and "rule-based" in line
     at = AppTest.from_file(os.path.join(ROOT, "app.py"), default_timeout=120).run()
     assert any("Why Nemotron:" in c.value and llm.DEFAULT_MODEL in c.value for c in at.caption)

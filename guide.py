@@ -5,10 +5,22 @@ No project, company or person names. Sources by type here; full URLs in docs/VER
 """
 from __future__ import annotations
 
+# Legal notice (Dec 2026, Kosha: remove named references from the app except NVIDIA, and keep it legal).
+LEGAL_NOTICE = (
+    "RackReady AI is a concept-stage planning aid for general understanding only, not engineering, legal, financial "
+    "or investment advice. Figures are estimates based on publicly available information and the author's own "
+    "assumptions; real projects need site-specific design, permits and local codes. "
+    "RackReady AI is not affiliated with, sponsored by or endorsed by NVIDIA or any other company, and product names "
+    "are trademarks of their respective owners. The app is provided as is, without warranty, and use is at the "
+    "user's own risk.")
+NOTICE_SHORT = ("Concept-stage planning aid for general understanding only, not professional advice. Estimates based "
+                "on publicly available information and the author's own assumptions. Not affiliated with or endorsed "
+                "by NVIDIA or any other company. See Terms of use.")
 LEGAL = ("Not engineering, legal or financial advice. A licensed professional engineer and the local code official "
          "must review any design before it is used.")
-TRADEMARKS = ("NVIDIA, Nebius and product names such as GB300, Vera Rubin and Nemotron are trademarks of their "
-              "owners, used only to identify platforms. RackReady AI is not affiliated with or endorsed by them.")
+# Nebius is named only as the hackathon co-host in the repo; the app's trademark line no longer names it (Dec 2026).
+TRADEMARKS = ("NVIDIA and other product names, such as GB300 and Vera Rubin, are trademarks of their respective "
+              "owners and only identify platforms.")
 
 # (cause, what public reporting shows, proven fixes)
 DELAYS = [
@@ -112,6 +124,8 @@ CAPEX_NOTE = ("Illustrative only. A public 2025 consultancy estimate splits AI d
 TERMS_TITLE = "Terms of use"
 TERMS_INTRO = "RackReady AI · plain-language terms for the app and its outputs. Last updated: October 2026."
 TERMS = [
+    # Dec 2026: legal notice first (Kosha: remove named references from the app except NVIDIA, and keep it legal)
+    ("Legal notice", LEGAL_NOTICE),
     ("Use at your own risk", "RackReady AI is provided as is, without warranty of any kind, including accuracy or "
      "fitness for a particular purpose."),
     ("Not professional advice", "Results are not engineering, legal, financial or investment advice. A licensed "
@@ -127,10 +141,11 @@ TERMS = [
      "and no analytics run; the host may keep standard technical logs."),
     ("AI narrative", "Written by a third-party AI model from the app's numbers; it can be wrong, so check it against "
      "the tables."),
-    ("Trademarks", "NVIDIA, Nebius, product and supplier names belong to their owners and only identify products; "
-     "no affiliation or endorsement is implied."),
+    ("Trademarks", "NVIDIA, product and supplier names belong to their owners and only identify products; "
+     "no affiliation, sponsorship or endorsement is implied."),
     ("Supplier list", "Suppliers are listed alphabetically for reference only, not as an endorsement or ranking."),
-    ("Code and license", "The code is under the MIT License (see LICENSE); cited sources belong to their publishers."),
+    ("Code and license", "The code is under the MIT License (see LICENSE); third-party names and materials belong "
+     "to their owners."),
     ("Governing law", "Governed by the laws that apply where you use the app; if a term is unenforceable, the rest "
      "still applies."),
     ("Changes", "These terms may change; the version in the app and in TERMS.md is current."),
@@ -148,7 +163,7 @@ START_HERE = ("**Start here:** pick a preset or set the size. Everything else is
 
 def ai_purpose(model: str) -> str:
     """One line on why Nemotron is used; `model` is the model id actually selected."""
-    return (f"Why Nemotron: the engine computes every number. Nemotron ({model}) on Nebius Token Factory turns "
+    return (f"Why Nemotron: the engine computes every number. NVIDIA Nemotron ({model}) turns "
             "those results into a plain-English brief on what to build now and the main risks. It is told never "
             "to change a number; the cards, tabs and exports come from the engine. If the call fails, a "
             "rule-based summary from the same numbers is shown.")

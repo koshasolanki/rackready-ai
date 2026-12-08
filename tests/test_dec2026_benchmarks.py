@@ -8,6 +8,7 @@ from streamlit.testing.v1 import AppTest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import buildcx as CX  # noqa: E402
+import guide as G  # noqa: E402
 import codes as CD  # noqa: E402
 import costlines as CL  # noqa: E402
 import engine as E  # noqa: E402
@@ -25,7 +26,8 @@ def test_every_region_has_a_wait_entry_with_kind_and_basis():
         if kind == "none":
             assert months == E.GRID_WAIT_PLACEHOLDER == 54 and "no sourced" in basis, r
         else:
-            assert "https://" in basis, r                         # a link for every sourced figure
+            # Dec 2026 (Kosha): named sources and links removed from the app; each sourced figure keeps its dated basis.
+            assert "20" in basis and "http" not in basis, r
 
 
 def test_sourced_regions():
@@ -136,4 +138,5 @@ def test_scenario_sweep_is_finite():
                 for k in ("total", "total_all", "per_mw", "rfs"):
                     assert math.isfinite(h[k]) and h[k] > 0, (plat, mw, reg, k)
                 md = R.markdown_report(r)
-                assert "concept" not in md.lower() and "nan" not in md.lower().split()
+                body = md.replace(G.LEGAL_NOTICE, "")   # Dec 2026: the legal notice itself says "concept-stage"
+                assert "concept" not in body.lower() and "nan" not in body.lower().split()
