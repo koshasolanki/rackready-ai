@@ -132,6 +132,7 @@ def test_no_banned_wording_or_calendar_dates(pre):
     assert S["sc_low"] <= S["sc"] <= S["sc_high"]
     text = "\n".join([R.markdown_report(res), llm.fallback_narrative(res), CX.ESTIMATE_LABEL, str(E.summary_for_llm(res))]
                      + [p["phase"] for p in S["phases"]] + [c for _g, _n, c in CX.STAGE_GATES])
+    text = text.replace(G.LEGAL_NOTICE, "")       # Dec 2026: the legal notice itself says "concept-stage"
     m = WORDS.search(text)
     assert m is None, text[max(0, m.start() - 60): m.end() + 60]
     md = re.sub(r"Generated 20\d\d-\d\d-\d\d", "", R.markdown_report(res))   # report stamp only

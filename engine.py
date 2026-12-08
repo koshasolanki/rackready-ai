@@ -79,8 +79,10 @@ LEASE_URL = "https://www.cbre.com/insights/books/north-america-data-center-trend
 def lease_rate(region: str) -> tuple[float, str]:
     r = LEASE_PER_KW_MONTH.get(region)
     if r:
-        return r, f"CBRE H1 2026 asking rent, 10 MW and up, midpoint for {region.replace('US - ', '')}"
-    return LEASE_PRIMARY_AVG, "CBRE H1 2026 average asking rent, 10 MW and up, North American primary markets (no local band)"
+        # Source: CBRE North America Data Center Trends H1 2026 (see docs/VERIFICATION.md)
+        return r, f"Published asking rent for facilities of 10 MW and up, 2026, midpoint for {region.replace('US - ', '')}"
+    # Source: CBRE North America Data Center Trends H1 2026 (see docs/VERIFICATION.md)
+    return LEASE_PRIMARY_AVG, "Published average asking rent for facilities of 10 MW and up, 2026, North American primary markets (no local band)"
 
 
 REGIONS = {
@@ -103,22 +105,24 @@ REGION_NAMES = list(REGIONS)
 GRID_WAIT_PLACEHOLDER = 54
 GRID_WAIT = {
     "US - Northern Virginia": (54, "published",
-        "power-sector research, 30 Oct 2026: Virginia grid-connection wait 54 months at best "
-        "(https://www.woodmac.com/blogs/the-edge/speed-to-power-solutions-us-data-centres-challenges/); other "
+        # Source: Wood Mackenzie, "Speed to power: US data centre challenges", 30 Oct 2026 https://www.woodmac.com/blogs/the-edge/speed-to-power-solutions-us-data-centres-challenges/
+        "public power-sector research, 30 Oct 2026: Virginia grid-connection wait 54 months at best; other "
         "2026 reports say 5-7 years in Ashburn"),
     "US - Dallas / Texas": (36, "published",
-        "interconnection typically 2 to 4 years (ASHRAE AI Data Center Framework, as listed on "
-        "https://datacentersiteselectioncriteria.com/data-center-power-availability-by-market/, rechecked Nov 2026); "
+        # Source: ASHRAE AI Data Center Framework, as listed on datacentersiteselectioncriteria.com (rechecked Nov 2026)
+        "interconnection typically 2 to 4 years (published industry framework on data center power availability, "
+        "rechecked Nov 2026); "
         "mid-point of the range used; primary document not opened; a 500 MW transmission-tier request can take 4-6 years"),
     "US - Phoenix": (42, "estimate",
-        "modelled estimate of about 42 months, stated by its publisher not to be a utility date "
-        "(https://dchub.cloud/ai-answers/time-to-power-phoenix, as of 12 Nov 2026)"),
+        # Source: DC Hub, "Time to power: Phoenix", 12 Nov 2026
+        "modelled estimate of about 42 months from a public industry tracker, not a utility date "
+        "(as of 12 Nov 2026)"),
     "US - New York / New Jersey": (GRID_WAIT_PLACEHOLDER, "none",
         "no sourced figure found (1 Dec 2026); 54 months is a placeholder, not a finding"),
     "Ireland - Dublin": (GRID_WAIT_PLACEHOLDER, "none",
         "no sourced time-to-power; the Irish grid operator's May 2026 overview calls greater Dublin fully constrained for "
-        "new data centres, so 54 months is a placeholder and may be optimistic "
-        "(https://www.eirgrid.ie/sites/default/files/publications/Data-Centre-Constrained-Area-Overview-May-2026.pdf)"),
+        # Source: EirGrid, Data Centre Constrained Area Overview, May 2026
+        "new data centres, so 54 months is a placeholder and may be optimistic"),
     "Nordics - Stockholm / Oslo": (GRID_WAIT_PLACEHOLDER, "none",
         "no sourced figure found (1 Dec 2026); 54 months is a placeholder, not a finding"),
     "Singapore": (GRID_WAIT_PLACEHOLDER, "none",
@@ -226,7 +230,8 @@ TRANSFORMER_WEEKS = 162   # planning midpoint (Oct 2026 waitlists); 128 = Q2 202
 # a Class 5-style +50/-30% range goes with a contingency of about 25%. This early estimate is labelled +/-30-50%
 # (Class 5-like), so 15% is a planning ASSUMPTION at the low end of those references; the Monte Carlo tab shows P50/P80.
 CONTINGENCY_DEFAULT = 0.15
-CONTINGENCY_NOTE = ("15% planning assumption (was 8%). The cost-engineering profession's risk guide (AACE International) "
+# Contingency basis: AACE International PGD 02 and RP 119R-21 (see the comment above and docs/VERIFICATION.md)
+CONTINGENCY_NOTE = ("15% planning assumption (was 8%). Published cost-engineering risk guidance "
                     "gives 20%, 15% and 10% as simple example contingencies for early, feasibility and budget-stage "
                     "estimates, and ties a +50/-30% accuracy range to about 25%. Applied once: the cost basis holds "
                     "4%, only the difference is added; the Monte Carlo replaces it rather than adding to it")
@@ -1106,16 +1111,17 @@ def cw_reconciliation(res) -> list[dict] | None:
     return [
         {"Item": "App all-in, ticked lines excluding GPU/IT", "$/MW": app, "Note": f"{d['platform']['label']}, "
          f"{d['kw']:,.0f} kW/rack, {res['inputs']['region']}, {res['inputs']['resilience']}"},
-        {"Item": "2026 development cost guide: all-in greenfield average (US/Canada, excl. chips/GPUs)", "$/MW": CW["avg"],
-         "Note": f"Commercial real-estate advisor, 2026 development cost guide, {CW['date']} (link in docs/VERIFICATION.md)"},
-        {"Item": "Difference (app vs guide average)", "$/MW": app - CW["avg"],
+        {"Item": "2026 industry benchmark: all-in greenfield average (US/Canada, excl. chips/GPUs)", "$/MW": CW["avg"],
+         # Source: Cushman & Wakefield, 2026 Data Center Development Cost Guide, 3 Sep 2026
+         "Note": f"Public industry benchmark from a commercial real-estate advisor, {CW['date']}"},
+        {"Item": "Difference (app vs benchmark average)", "$/MW": app - CW["avg"],
          "Note": f"{app / CW['avg'] - 1:+.0%}"},
-        {"Item": "Guide average without tenant items (OFCI + IT/network, 15% of all-in)", "$/MW": ex_tenant,
+        {"Item": "Benchmark average without tenant items (OFCI + IT/network, 15% of all-in)", "$/MW": ex_tenant,
          "Note": "Derived: 17.6 x 0.85. The app prices racks/CDUs in its own lines and AI network/GPUs separately"},
-        {"Item": "Guide reported range, high end", "$/MW": CW["range_high"],
-         "Note": "Range $8.9-23.3M/MW per secondary coverage; not confirmed on the publisher's page"},
+        {"Item": "Benchmark reported range, high end", "$/MW": CW["range_high"],
+         "Note": "Range $8.9-23.3M/MW per secondary coverage; not confirmed on the original publisher's page"},
         {"Item": "Why they differ", "$/MW": None,
-         "Note": "The guide is an average across workloads and densities; the app prices one liquid-cooled design at its "
+         "Note": "The benchmark is an average across workloads and densities; the app prices one liquid-cooled design at its "
                  "kW/rack, with the contingency, escalation and redundancy you selected. A large gap is a prompt to "
                  "review the basis, not proof of an error."},
     ]

@@ -225,9 +225,10 @@ def derive(basics: dict, preset: dict | None = None) -> dict:
     rows.append(_row("Money", "Contingency", f"{E.CONTINGENCY_DEFAULT:.0%}", ASSUMPTION, E.CONTINGENCY_NOTE))
     rows.append(_row("Money", "Escalation", "6% per year", SOURCED,
                      "Low end of the 2026 cost index (North America +13% in 2026, global 6%)."))
-    rows.append(_row("Money", "Operating costs and overhead", f"Epoch AI per MW of IT; {E.OVERHEAD_PCT:.1%} of revenue",
-                     SOURCED, f"{E.EPOCH_URL} (14 May 2026); CoreWeave 2025 results (sales, general and administrative "
-                     "over revenue)."))
+    # Sources: Epoch AI (14 May 2026); CoreWeave 2025 results (see docs/VERIFICATION.md)
+    rows.append(_row("Money", "Operating costs and overhead", f"Published figures per MW of IT; {E.OVERHEAD_PCT:.1%} of revenue",
+                     SOURCED, "Published operating-cost figures per MW of IT (14 May 2026); published 2025 results of a "
+                     "public GPU cloud (sales, general and administrative over revenue)."))
     rows.append(_row("Money", "Returns basis", "Every GPU under a 3-year contract at the published price", SOURCED,
                      "Payback and value over 10 years (share of hours sold, later prices, refresh, discount rate) are "
                      "under research and not shown."))

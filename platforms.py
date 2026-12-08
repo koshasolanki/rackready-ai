@@ -95,7 +95,8 @@ _MIX = {
 # 1, 2026", re-read 2 Dec 2026), each provider counted once at its lowest 3-year price. Median, not lowest, so one
 # outlier seller does not set the rate. Where the tracker has no 3-year price, the rate is an ESTIMATE, derived as
 # stated in that platform's rate_note (never typed in by hand).
-RATE_BASIS = ("median 3-year reserved price across providers, amcompute.com GPU cloud price pages (updated 1 Dec 2026, "
+# Source: amcompute.com GPU cloud price pages (see docs/VERIFICATION.md)
+RATE_BASIS = ("median 3-year reserved price across providers on a public GPU price tracker (updated 1 Dec 2026, "
               "re-read 2 Dec 2026)")
 RATE_DATE = "2 Dec 2026"
 RATE_URL = "https://www.amcompute.com/gpu-cloud-prices/"
@@ -139,8 +140,8 @@ def _hw_parity_rate(it_per_rack: float, gpus: int) -> float:
 
 
 def _rate_note(name: str) -> str:
-    return (f"Rental rate is the median 3-year reserved price for {name} on a public tracker (amcompute.com, updated "
-            f"1 Dec 2026, re-read 2 Dec 2026, {RATE_URL}). All platforms use this one basis.")
+    return (f"Rental rate is the median 3-year reserved price for {name} on a public tracker (updated "
+            f"1 Dec 2026, re-read 2 Dec 2026). All platforms use this one basis.")
 
 
 P = {
@@ -172,11 +173,12 @@ P = {
         liquid=0.85, cdu_mw=1.6, rate=19_000_000, low=17_800_000, high=24_000_000, gsf_per_mw=2_700,
         white_sf=30, fabric_per_mw=5_000_000, gpu_hr=GB200_RATE_EST, mix=_MIX["GB200"],   # was 11.90 (one hyperscaler 3-yr list); estimate on the one basis
         rate_note=(f"Rental rate ${GB200_RATE_EST:.2f}/GPU-hr is an ESTIMATE: the tracker used for every platform "
-                   f"(amcompute.com, updated 1 Dec 2026) lists no 3-year GB200 price, so it is GB200's 1-year median "
+                   f"(updated 1 Dec 2026) lists no 3-year GB200 price, so it is GB200's 1-year median "
                    f"(${RATE_1YR_MEDIAN['GB200 NVL72']:.2f}, one provider) x {GB200_3YR_FACTOR:.3f}, the average 3-year/1-year "
                    "ratio of H100, H200, B200 and GB300 on the same tracker. Cross-checks: a reported 3-year GB200 NVL72 "
-                   "deal at $3.63 (Jun 2026) and one hyperscaler 3-year list price of $11.90 (Azure West US 3), both "
-                   "on https://computemarketprice.com/contracts/ (re-read 2 Dec 2026). Test a range."),
+                   # Cross-check sources: computemarketprice.com contracts (Azure West US 3 list), re-read 2 Dec 2026
+                   "deal at $3.63 (Jun 2026) and one hyperscaler 3-year list price of $11.90, both "
+                   "from a public GPU contract-price tracker (re-read 2 Dec 2026). Test a range."),
         spec_note="About 120 kW typical, up to about 132 kW; about 1,360 kg (3,000 lb); about 85% to liquid."),
     "GB300 NVL72": dict(
         label="NVIDIA GB300 NVL72", status="shipping", year=2025,
@@ -192,8 +194,9 @@ P = {
         liquid=0.95, cdu_mw=1.3, rate=VR_FACILITY_RATE, low=18_325_600, high=28_000_000, gsf_per_mw=2_000,
         white_sf=30, fabric_per_mw=VR_NETWORK_PER_RACK / 0.227, gpu_hr=VR_RATE, mix=_MIX["RUBIN"],   # was 10.84 (estimate)
         rate_note=(f"Rental rate ${VR_RATE:.2f} per GPU-hour (72 GPUs per rack, counted as packages) is the median of "
-                   "the two published 3-year reserved prices: Runware $7.25 (https://runware.ai/compute) and STN $7.45, "
-                   "indicative (https://www.stninc.com/pricing), both read 2 Dec 2026, both pre-orders for capacity "
+                   # Sources: Runware $7.25 (runware.ai/compute) and STN $7.45 indicative (stninc.com/pricing), 2 Dec 2026
+                   "two published 3-year reserved prices from two providers: $7.25 and $7.45 (indicative), "
+                   "both read 2 Dec 2026, both pre-orders for capacity "
                    "from 2027. Same method as the other platforms; only two providers, so test a range."),
         spec_note="NVIDIA now names this rack Vera Rubin NVL72 (72 GPU packages, 144 dies; earlier called NVL144). "
                   "Production shipments began Aug 2026 (NVIDIA Q2 FY27 earnings call, 26 Aug 2026). Up to 227 kW thermal "
@@ -201,8 +204,10 @@ P = {
                   "https://docs.nvidia.com/reference-architectures/vera-rubin-nvl72-ai-factory/system-hardware); "
                   "NVIDIA's Oct 2026 datasheet also lists MaxQ 187 kW and MaxLPS 156 kW operating modes (as reported "
                   "by resellers; the app designs at MaxP 227 kW). Single-wide MGX rack of roughly 4,000 lb (NVIDIA). Footprint "
-                  "assumed the same as GB300 (600 x 1,068 mm). Rack price $7.85M without the scale-out network (Morgan Stanley "
-                  "$7.80M; Bernstein $9.1M including $1.2M of networking) plus $1.2M per rack of network (Bernstein). "
+                  "assumed the same as GB300 (600 x 1,068 mm). Rack price $7.85M without the scale-out network (two "
+                  # Rack price sources: Morgan Stanley $7.80M (May 2026); Bernstein $9.1M incl. $1.2M networking (Jun 2026)
+                  "investment-bank estimates: $7.80M; $9.1M including $1.2M of networking) plus $1.2M per rack of "
+                  "network (investment-bank estimate). "
                   "Peak power is an estimate."),
     "Kyber NVL144 (Vera Rubin Ultra)": dict(
         label="NVIDIA Kyber NVL144 rack, Vera Rubin Ultra (announced)", status="announced", year=2027,

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 
+import guide as G
 import twin as TW
 
 try:                                    # usd-core is optional: the app still runs without it
@@ -50,7 +51,7 @@ def build(res: dict) -> str | None:
     UsdGeom.SetStageMetersPerUnit(stage, 1.0)
     root = UsdGeom.Xform.Define(stage, "/Campus")
     stage.SetDefaultPrim(root.GetPrim())
-    stage.GetRootLayer().documentation = f"RackReady AI campus. {sc['label']}. {sc['note']}"
+    stage.GetRootLayer().documentation = f"RackReady AI campus. {sc['label']}. {sc['note']} {G.LEGAL_NOTICE}"
     in_dev = [e["label"] for e in sc["elements"] if status(e) == DEV]
     rp = root.GetPrim()
     rp.SetDisplayName(f"Campus: {sc['label']}")

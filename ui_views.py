@@ -154,6 +154,7 @@ def summary(res):
             f"revenue less energy, published operating costs and overhead, divided by the full cost including GPUs, "
             f"for {E.CONTRACT_SCENARIO}.")
     _cp(E.DISCLAIMER)
+    _cp(G.NOTICE_SHORT)   # one quiet legal line under the headline results
 
 
 def benchmark_view(res):
@@ -169,10 +170,10 @@ def benchmark_view(res):
         st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
     lo, hi = b["cw_range"]
     _cp(f"On the same scope this project is {b['same_scope_pct']:+.0%} against the investment-bank figure. In 2026 "
-        f"dollars it is {R.money(b['ours_2026'])} per megawatt, inside the guide's {R.money(lo)}-{R.money(hi)} range. "
+        f"dollars it is {R.money(b['ours_2026'])} per megawatt, inside the industry benchmark's "
+        f"{R.money(lo)}-{R.money(hi)} range. "
         "The rest of the gap to the investment-bank figure is contingency and cost growth while the site "
-        "waits for power. Sources: "
-        + "; ".join(f"{a} ({u})" for a, u in b["sources"]) + ".")
+        "waits for power. Both benchmarks are published industry figures.")
 
 
 def init_include_state():
@@ -495,8 +496,9 @@ def returns_drivers(res):
             f"3-year contract, or **${c['rate_5yr']:.2f}** if one price held for the 5-year hardware life, against "
             f"${c['rate']:.2f} published today.")
     _cp(f"Scenario: {E.CONTRACT_SCENARIO}. Net per year = revenue less energy (IT load x power usage effectiveness x "
-        f"8,760 hours x power price), published operating costs per megawatt ({E.EPOCH_URL}, 14 May 2026) and "
-        f"{E.OVERHEAD_PCT:.1%} overhead ({E.OVERHEAD_URL}). Simple years = cost / net per year, no discounting. "
+        f"8,760 hours x power price), published operating costs per megawatt (14 May 2026) and "
+        f"{E.OVERHEAD_PCT:.1%} overhead (published results of a public GPU cloud). Simple years = cost / net per year, "
+        "no discounting. "
         f"Lease: {L.get('source', '')}; the tenant pays the electricity.")
 
 
@@ -535,8 +537,9 @@ def token_view(res):
                              TK.WHY_NOT.get(k, "")))
         _df(pd.DataFrame(rows, columns=["Platform", "Tokens per second per GPU", "Tokens per second per megawatt of IT",
                                         "Token revenue per GPU-hour", "Rental price per GPU-hour", "Run dates / note"]))
-        _cp(f"Throughput: SemiAnalysis InferenceX, {TK.WORKLOAD} ({TK.IX}<platform>, read 2 Dec 2026). "
-            f"Price: {TK.PRICE_NOTE} ({TK.PRICE_URL}). Token revenue per GPU-hour = tokens per second x 3,600 x "
+        # Throughput source: SemiAnalysis InferenceX; price source: OpenRouter (see docs/VERIFICATION.md)
+        _cp(f"Throughput: published inference benchmark runs, {TK.WORKLOAD} (read 2 Dec 2026). "
+            f"Price: {TK.PRICE_NOTE}. Token revenue per GPU-hour = tokens per second x 3,600 x "
             "price per million / 1,000,000.")
 
 
@@ -565,7 +568,8 @@ def tab_ops(res):
         rows.append((f"Cloud operations overhead ({E.OVERHEAD_PCT:.1%} of revenue)", R.money(c["overhead"])))
         rows.append(("Insurance", R.UNDER_RESEARCH))
         _df(pd.DataFrame(rows, columns=["Item", "Per year"]))
-        _cp(f"Sources: {E.EPOCH_URL} (14 May 2026); {E.OVERHEAD_URL} (26 Feb 2026). Insurance is not in the published "
+        _cp("Operating costs: published figures per MW of IT (14 May 2026). Overhead: published 2025 results of a "
+            "public GPU cloud (26 Feb 2026). Insurance is not in the published "
             "model, so it is under research and not counted.")
     _in("**Under research:** payback and value over 10 years. They depend on rental prices after the 3-year "
         "contract, the price of the next hardware refresh and a discount rate, none of which is published.")
@@ -982,9 +986,11 @@ SOURCES = [
     ("US government diesel price survey, week of Nov 30, 2026", "US on-highway diesel about $5.47/gal"),
     ("Power-sector research, Oct 30, 2026", "Virginia grid wait 54 months at best, Ohio 84; heavy-frame gas turbine "
      "waitlist 278 weeks; transformer waitlist 162 weeks; circuit breakers 137 weeks"),
-    ("ASHRAE TC 9.9 thermal and liquid cooling guidance", "Recommended inlet 18-27 C for all air classes with "
+    # Source: ASHRAE TC 9.9 Thermal Guidelines
+    ("Published thermal and liquid cooling guidance for data centers", "Recommended inlet 18-27 C for all air classes with "
      "dew-point limits; liquid classes W17-W45 and W+"),
-    ("US codes and standards (NFPA, ICC, ASHRAE, TIA, BICSI, IEEE, UL, OSHA, EPA)",
+    # Code bodies: NFPA, ICC, ASHRAE, TIA, BICSI, IEEE, UL, OSHA, EPA (listed in the Codes & procurement tab)
+    ("US codes and standards",
      "Latest editions listed in the Codes & procurement tab; the design calculations follow their rules"),
 ]
 
@@ -998,7 +1004,7 @@ def tab_assumptions(res):
     mrow([("Benchmark checks in range", f"{ok} of {len(ck)}", "public ranges"),
           ("Estimate accuracy", "±30–50%", "planning stage"),
           ("Contingency", f"{cont:.0%}", "applied once"),
-          ("Public sources", f"{len(SOURCES)}", "plus docs/VERIFICATION.md")])
+          ("Public sources", f"{len(SOURCES)}", "by type")])
     crit(f"Contingency is counted once: {cont:.0%} in the estimate (the cost basis already holds 4%, only the "
          "difference is added). The Monte Carlo run replaces it with simulated pricing and delay costs instead of "
          "adding to it.", label="How contingency works", kind="info")
@@ -1028,7 +1034,7 @@ def tab_assumptions(res):
             f"({'published' if _gk == 'published' else 'modelled estimate' if _gk == 'estimate' else 'no sourced figure, placeholder'}). {_gb}.")
     rec = res.get("reconciliation")
     if rec:
-        with fold("Reconciliation with the published 2026 average ($17.6M/MW all-in, excluding chips/GPUs)"):
+        with fold("Reconciliation with the published 2026 industry average ($17.6M/MW all-in, excluding chips/GPUs)"):
             _df(pd.DataFrame([{**r, "$/MW": (f"${r['$/MW'] / 1e6:,.1f}M" if r["$/MW"] is not None else "")} for r in rec]))
     with fold("Benchmark checks: each key result against a public range"):
         _df(ck)
@@ -1055,7 +1061,6 @@ def tab_assumptions(res):
             _mk("**Citations** (publisher, title, date)")
             for pub, title, when, use, url in SN.NAMED_SOURCES:
                 _mk(f"- {pub}, *{title}* ({when}): {use}. {url}")
-        _cp("Every number, range and source link: docs/VERIFICATION.md in the repository.")
 
 
 # ------------------------------------------------------------------ codes & procurement
@@ -1086,6 +1091,6 @@ def tab_codes(res):
     with fold("Tariffs and trade (2026)"):
         _cp(PR.TARIFF_2026)
     with fold("Verified suppliers"):
-        _mk("**Verified suppliers** (each backed by a public source; full links in docs/VERIFICATION.md)")
+        _mk("**Verified suppliers** (each backed by a public source)")
         _in(PR.DISCLAIMER)
         _df(sup.drop(columns=["URL"]))
