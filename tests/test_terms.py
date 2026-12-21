@@ -18,7 +18,7 @@ def test_terms_cover_required_points():
                    "authority having jurisdiction", "±30–50%", "not liable", "not saved", "only if an api key",
                    "no analytics", "trademarks", "no affiliation", "alphabetically", "reference only", "mit license",
                    "governed by", "harmless", "third-party ai model", "can be wrong", "may change",
-                   "last updated: october 2026"):
+                   "last updated: december 2026"):
         assert phrase in t, phrase
     assert len(t.split()) <= 400                                  # Dec 2026: adds the legal notice; still about a minute
     assert "inc." not in t and "llc" not in t and "ltd" not in t  # no invented company entity

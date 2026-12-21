@@ -174,7 +174,8 @@ def test_no_company_names_in_dsx_outputs(kw):
 # Dec 2, 2026: Vera Rubin NVL72 default in every preset (GB300/H200 were 2504234546.38 / 227536173.91)
 # Dec 2: Vera Rubin facility rate on the sourced basis ($19.16M/MW; was 2806822469.4 and 279766935.66)
 # Dec 2 sourcing pass: owner costs, utility upgrade allowance, critical spares Under research (were 2494487494.8 / 248117217.69)
-PINNED = {"100 MW AI campus": 2402419276.75, "10 MW edge AI hall": 238775449.16}
+# Dec 21, 2026: diesel updated $5.47 -> $5.02/gal (EIA $5.015/gal, week of Dec 14, 2026)
+PINNED = {"100 MW AI campus": 2402224088.46, "10 MW edge AI hall": 238755930.33}
 
 
 @pytest.mark.parametrize("name", list(PINNED))

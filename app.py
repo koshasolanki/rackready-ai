@@ -355,7 +355,7 @@ with st.sidebar:
             inputs["dsx_pods"] = int(c1.number_input("Number of PODs (0 = from size)", 0, 100000, step=1,
                                                      key="w_dsx_n", help="0 rounds the size up to whole PODs."))
             inputs["dsx_racks_per_pod"] = int(c2.number_input("Racks per POD", 1, 64, step=1, key="w_dsx_rpp",
-                                                              help="Sourced: 7 (NVIDIA, Oct 2026)."))
+                                                              help="Sourced: 7 (NVIDIA, Dec 2026)."))
             mwp = float(st.number_input("MW per POD (optional; 0 = racks x rack kW)", 0.0, 50.0, 0.0, step=0.1,
                                         key="w_dsx_mwp"))
             inputs["dsx_mw_per_pod"] = mwp or None

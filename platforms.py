@@ -194,16 +194,21 @@ P = {
         liquid=0.95, cdu_mw=1.3, rate=VR_FACILITY_RATE, low=18_325_600, high=28_000_000, gsf_per_mw=2_000,
         white_sf=30, fabric_per_mw=VR_NETWORK_PER_RACK / 0.227, gpu_hr=VR_RATE, mix=_MIX["RUBIN"],   # was 10.84 (estimate)
         rate_note=(f"Rental rate ${VR_RATE:.2f} per GPU-hour (72 GPUs per rack, counted as packages) is the median of "
-                   # Sources: Runware $7.25 (runware.ai/compute) and STN $7.45 indicative (stninc.com/pricing), 2 Dec 2026
+                   # Sources: Runware $7.25 (runware.ai/compute) and STN $7.45 indicative (stninc.com/pricing), re-read 21 Dec 2026;
+                   # Short-term blocks: AWS Capacity Blocks (https://aws.amazon.com/ec2/capacityblocks/pricing/, GA 1 Dec 2026)
                    "two published 3-year reserved prices from two providers: $7.25 and $7.45 (indicative), "
-                   "both read 2 Dec 2026, both pre-orders for capacity "
-                   "from 2027. Same method as the other platforms; only two providers, so test a range."),
+                   "re-read 21 Dec 2026, both pre-orders for capacity from 2027. For short-term context, public "
+                   "short-term reserved blocks launched 1 Dec 2026 at $28.93 per GPU-hour (72-GPU server, Northern Virginia) "
+                   "and $25.83 (8-GPU node, Oregon; previous-generation B300 $16.15 on the same scheme). "
+                   "The model keeps the 3-year reserved basis for long-term payback; test a range."),
         spec_note="NVIDIA now names this rack Vera Rubin NVL72 (72 GPU packages, 144 dies; earlier called NVL144). "
                   "Production shipments began Aug 2026 (NVIDIA Q2 FY27 earnings call, 26 Aug 2026). Up to 227 kW thermal "
                   "design power and four 110 kW power shelves (NVIDIA reference architecture, "
                   "https://docs.nvidia.com/reference-architectures/vera-rubin-nvl72-ai-factory/system-hardware); "
                   "NVIDIA's Oct 2026 datasheet also lists MaxQ 187 kW and MaxLPS 156 kW operating modes (as reported "
-                  "by resellers; the app designs at MaxP 227 kW). Single-wide MGX rack of roughly 4,000 lb (NVIDIA). Footprint "
+                  "by resellers; the app designs at MaxP 227 kW). NVIDIA's GTC DC blog (1 Dec 2026) states DSX MaxLPS "
+                  "delivers the same output with about 30% less power and dry coolers with near-zero cooling water "
+                  "(per announced reference; model power numbers unchanged). Single-wide MGX rack of roughly 4,000 lb (NVIDIA). Footprint "
                   "assumed the same as GB300 (600 x 1,068 mm). Rack price $7.85M without the scale-out network (two "
                   # Rack price sources: Morgan Stanley $7.80M (May 2026); Bernstein $9.1M incl. $1.2M networking (Jun 2026)
                   "investment-bank estimates: $7.80M; $9.1M including $1.2M of networking) plus $1.2M per rack of "

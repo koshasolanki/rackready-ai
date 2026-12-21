@@ -1,7 +1,7 @@
 {
  "1 GW AI campus (phased)|ASIC rack (estimated)": {
-  "capex": 25423087592.56,
-  "capex_all": 47763128829.67,
+  "capex": 25421135709.67,
+  "capex_all": 47761176946.78,
   "it_hw": 16000000000.0,
   "it_mw": 1000.0,
   "lines": {
@@ -17,15 +17,15 @@
    "onsite": 2840041237.11,
    "racks": 1035000000.0,
    "security": 548174636.17,
-   "spares": 23726220.87
+   "spares": 21774337.98
   },
   "racks": 10000.0,
   "rfs": 61.4337,
   "warnings": 3
  },
  "1 GW AI campus (phased)|B200 HGX": {
-  "capex": 24821222185.17,
-  "capex_all": 66749263422.28,
+  "capex": 24819270302.28,
+  "capex_all": 66747311539.39,
   "it_hw": 35088000000.0,
   "it_mw": 1000.0,
   "lines": {
@@ -41,15 +41,15 @@
    "onsite": 2840041237.11,
    "racks": 1364778947.37,
    "security": 526920120.58,
-   "spares": 23726220.87
+   "spares": 21774337.98
   },
   "racks": 17544.0,
   "rfs": 61.4337,
   "warnings": 1
  },
  "1 GW AI campus (phased)|GB200 NVL72": {
-  "capex": 25390702048.81,
-  "capex_all": 59899543285.92,
+  "capex": 25388750165.92,
+  "capex_all": 59897591403.04,
   "it_hw": 26668800000.0,
   "it_mw": 1000.0,
   "lines": {
@@ -65,15 +65,15 @@
    "onsite": 2840041237.11,
    "racks": 902050000.0,
    "security": 549273735.11,
-   "spares": 23726220.87
+   "spares": 21774337.98
   },
   "racks": 8334.0,
   "rfs": 61.4337,
   "warnings": 2
  },
  "1 GW AI campus (phased)|GB300 NVL72": {
-  "capex": 25585519749.28,
-  "capex_all": 63057560986.39,
+  "capex": 25583567866.39,
+  "capex_all": 63055609103.5,
   "it_hw": 29632000000.0,
   "it_mw": 1000.0,
   "lines": {
@@ -89,15 +89,15 @@
    "onsite": 2840041237.11,
    "racks": 912072222.22,
    "security": 547435539.67,
-   "spares": 23726220.87
+   "spares": 21774337.98
   },
   "racks": 7408.0,
   "rfs": 61.4337,
   "warnings": 1
  },
  "1 GW AI campus (phased)|H100 HGX": {
-  "capex": 23340501969.72,
-  "capex_all": 54011543206.83,
+  "capex": 23338247686.83,
+  "capex_all": 54009288923.94,
   "it_hw": 24391000000.0,
   "it_mw": 1000.0,
   "lines": {
@@ -113,15 +113,15 @@
    "onsite": 3280041237.11,
    "racks": 705365853.66,
    "security": 491946902.65,
-   "spares": 27402060.87
+   "spares": 25147777.98
   },
   "racks": 24391.0,
   "rfs": 61.4337,
   "warnings": 1
  },
  "1 GW AI campus (phased)|H200 HGX": {
-  "capex": 23710592978.7,
-  "capex_all": 60943634215.81,
+  "capex": 23708338695.81,
+  "capex_all": 60941379932.93,
   "it_hw": 30953000000.0,
   "it_mw": 1000.0,
   "lines": {
@@ -137,15 +137,15 @@
    "onsite": 3280041237.11,
    "racks": 691428571.43,
    "security": 500628318.58,
-   "spares": 27402060.87
+   "spares": 25147777.98
   },
   "racks": 23810.0,
   "rfs": 61.4337,
   "warnings": 1
  },
  "1 GW AI campus (phased)|Kyber NVL144 (Vera Rubin Ultra)": {
-  "capex": 39887275761.53,
-  "capex_all": 85734316998.65,
+  "capex": 39885323878.65,
+  "capex_all": 85732365115.76,
   "it_hw": 35007000000.0,
   "it_mw": 1000.0,
   "lines": {
@@ -161,15 +161,15 @@
    "onsite": 2840041237.11,
    "racks": 1214450000.0,
    "security": 777143800.78,
-   "spares": 23726220.87
+   "spares": 21774337.98
   },
   "racks": 1667.0,
   "rfs": 61.4337,
   "warnings": 5
  },
  "1 GW AI campus (phased)|Vera Rubin NVL72": {
-  "capex": 25486723343.66,
-  "capex_all": 68200208193.11,
+  "capex": 25484771460.77,
+  "capex_all": 68198256310.22,
   "it_hw": 34587100000.0,
   "it_mw": 1000.0,
   "lines": {
@@ -185,15 +185,15 @@
    "onsite": 2840041237.11,
    "racks": 1027808590.31,
    "security": 543664711.4,
-   "spares": 23726220.87
+   "spares": 21774337.98
   },
   "racks": 4406.0,
   "rfs": 61.4337,
   "warnings": 2
  },
  "1 GW AI campus (phased)|preset": {
-  "capex": 25486723343.66,
-  "capex_all": 68200208193.11,
+  "capex": 25484771460.77,
+  "capex_all": 68198256310.22,
   "it_hw": 34587100000.0,
   "it_mw": 1000.0,
   "lines": {
@@ -209,15 +209,15 @@
    "onsite": 2840041237.11,
    "racks": 1027808590.31,
    "security": 543664711.4,
-   "spares": 23726220.87
+   "spares": 21774337.98
   },
   "racks": 4406.0,
   "rfs": 61.4337,
   "warnings": 2
  },
  "10 MW edge AI hall|ASIC rack (estimated)": {
-  "capex": 237053372.76,
-  "capex_all": 460453785.13,
+  "capex": 237033853.93,
+  "capex_all": 460434266.3,
   "it_hw": 160000000.0,
   "it_mw": 10.0,
   "lines": {
@@ -233,15 +233,15 @@
    "onsite": 28400412.37,
    "racks": 9522000.0,
    "security": 5715634.21,
-   "spares": 237262.21
+   "spares": 217743.38
   },
   "racks": 100.0,
   "rfs": 39.7907,
   "warnings": 3
  },
  "10 MW edge AI hall|B200 HGX": {
-  "capex": 230614267.47,
-  "capex_all": 651014679.84,
+  "capex": 230594748.64,
+  "capex_all": 650995161.01,
   "it_hw": 352000000.0,
   "it_mw": 10.0,
   "lines": {
@@ -257,15 +257,15 @@
    "onsite": 28400412.37,
    "racks": 12710526.32,
    "security": 5494020.46,
-   "spares": 237262.21
+   "spares": 217743.38
   },
   "racks": 176.0,
   "rfs": 39.7907,
   "warnings": 1
  },
  "10 MW edge AI hall|GB200 NVL72": {
-  "capex": 236988601.67,
-  "capex_all": 584189014.05,
+  "capex": 236969082.85,
+  "capex_all": 584169495.22,
   "it_hw": 268800000.0,
   "it_mw": 10.0,
   "lines": {
@@ -281,15 +281,15 @@
    "onsite": 28400412.37,
    "racks": 9062000.0,
    "security": 5727094.14,
-   "spares": 237262.21
+   "spares": 217743.38
   },
   "racks": 84.0,
   "rfs": 39.7907,
   "warnings": 2
  },
  "10 MW edge AI hall|GB300 NVL72": {
-  "capex": 238973041.97,
-  "capex_all": 617373454.34,
+  "capex": 238953523.14,
+  "capex_all": 617353935.52,
   "it_hw": 300000000.0,
   "it_mw": 10.0,
   "lines": {
@@ -305,15 +305,15 @@
    "onsite": 28400412.37,
    "racks": 8806444.44,
    "security": 5707927.89,
-   "spares": 237262.21
+   "spares": 217743.38
   },
   "racks": 75.0,
   "rfs": 39.7907,
   "warnings": 1
  },
  "10 MW edge AI hall|H100 HGX": {
-  "capex": 215189733.19,
-  "capex_all": 521990145.56,
+  "capex": 215167190.36,
+  "capex_all": 521967602.73,
   "it_hw": 244000000.0,
   "it_mw": 10.0,
   "lines": {
@@ -329,15 +329,15 @@
    "onsite": 32800412.37,
    "racks": 6489365.85,
    "security": 5129366.37,
-   "spares": 274020.61
+   "spares": 251477.78
   },
   "racks": 244.0,
   "rfs": 39.7907,
   "warnings": 1
  },
  "10 MW edge AI hall|H200 HGX": {
-  "capex": 218843657.76,
-  "capex_all": 592344070.13,
+  "capex": 218821114.93,
+  "capex_all": 592321527.31,
   "it_hw": 310700000.0,
   "it_mw": 10.0,
   "lines": {
@@ -353,15 +353,15 @@
    "onsite": 32800412.37,
    "racks": 6361142.86,
    "security": 5219884.6,
-   "spares": 274020.61
+   "spares": 251477.78
   },
   "racks": 239.0,
   "rfs": 39.7907,
   "warnings": 1
  },
  "10 MW edge AI hall|Kyber NVL144 (Vera Rubin Ultra)": {
-  "capex": 376840281.71,
-  "capex_all": 842240694.09,
+  "capex": 376820762.89,
+  "capex_all": 842221175.26,
   "it_hw": 357000000.0,
   "it_mw": 10.0,
   "lines": {
@@ -377,15 +377,15 @@
    "onsite": 28400412.37,
    "racks": 12052000.0,
    "security": 8103019.36,
-   "spares": 237262.21
+   "spares": 217743.38
   },
   "racks": 17.0,
   "rfs": 39.7907,
   "warnings": 5
  },
  "10 MW edge AI hall|Vera Rubin NVL72": {
-  "capex": 238775449.16,
-  "capex_all": 673289297.66,
+  "capex": 238755930.33,
+  "capex_all": 673269778.83,
   "it_hw": 353250000.0,
   "it_mw": 10.0,
   "lines": {
@@ -401,15 +401,15 @@
    "onsite": 28400412.37,
    "racks": 10875859.03,
    "security": 5668610.72,
-   "spares": 237262.21
+   "spares": 217743.38
   },
   "racks": 45.0,
   "rfs": 39.7907,
   "warnings": 2
  },
  "10 MW edge AI hall|preset": {
-  "capex": 238775449.16,
-  "capex_all": 673289297.66,
+  "capex": 238755930.33,
+  "capex_all": 673269778.83,
   "it_hw": 353250000.0,
   "it_mw": 10.0,
   "lines": {
@@ -425,15 +425,15 @@
    "onsite": 28400412.37,
    "racks": 10875859.03,
    "security": 5668610.72,
-   "spares": 237262.21
+   "spares": 217743.38
   },
   "racks": 45.0,
   "rfs": 39.7907,
   "warnings": 2
  },
  "100 MW AI campus|ASIC rack (estimated)": {
-  "capex": 2397300720.62,
-  "capex_all": 4631304844.33,
+  "capex": 2397105532.33,
+  "capex_all": 4631109656.04,
   "it_hw": 1600000000.0,
   "it_mw": 100.0,
   "lines": {
@@ -449,15 +449,15 @@
    "onsite": 284004123.71,
    "racks": 103500000.0,
    "security": 54817463.62,
-   "spares": 2372622.09
+   "spares": 2177433.8
   },
   "racks": 1000.0,
   "rfs": 59.76,
   "warnings": 2
  },
  "100 MW AI campus|B200 HGX": {
-  "capex": 2342467455.59,
-  "capex_all": 6536471579.31,
+  "capex": 2342272267.31,
+  "capex_all": 6536276391.02,
   "it_hw": 3510000000.0,
   "it_mw": 100.0,
   "lines": {
@@ -473,15 +473,15 @@
    "onsite": 284004123.71,
    "racks": 137107894.74,
    "security": 52692012.06,
-   "spares": 2372622.09
+   "spares": 2177433.8
   },
   "racks": 1755.0,
   "rfs": 59.76,
   "warnings": 0
  },
  "100 MW AI campus|GB200 NVL72": {
-  "capex": 2394062166.24,
-  "capex_all": 5846866289.95,
+  "capex": 2393866977.95,
+  "capex_all": 5846671101.66,
   "it_hw": 2668800000.0,
   "it_mw": 100.0,
   "lines": {
@@ -497,15 +497,15 @@
    "onsite": 284004123.71,
    "racks": 91150000.0,
    "security": 54927373.51,
-   "spares": 2372622.09
+   "spares": 2177433.8
   },
   "racks": 834.0,
   "rfs": 59.76,
   "warnings": 1
  },
  "100 MW AI campus|GB300 NVL72": {
-  "capex": 2412298917.31,
-  "capex_all": 6160303041.02,
+  "capex": 2412103729.02,
+  "capex_all": 6160107852.73,
   "it_hw": 2964000000.0,
   "it_mw": 100.0,
   "lines": {
@@ -521,15 +521,15 @@
    "onsite": 284004123.71,
    "racks": 92572222.22,
    "security": 54743553.97,
-   "spares": 2372622.09
+   "spares": 2177433.8
   },
   "racks": 741.0,
   "rfs": 59.76,
   "warnings": 0
  },
  "100 MW AI campus|H100 HGX": {
-  "capex": 2204238845.35,
-  "capex_all": 5272242969.06,
+  "capex": 2204013417.06,
+  "capex_all": 5272017540.77,
   "it_hw": 2440000000.0,
   "it_mw": 100.0,
   "lines": {
@@ -545,15 +545,15 @@
    "onsite": 328004123.71,
    "racks": 70536585.37,
    "security": 49194690.27,
-   "spares": 2740206.09
+   "spares": 2514777.8
   },
   "racks": 2440.0,
   "rfs": 59.76,
   "warnings": 0
  },
  "100 MW AI campus|H200 HGX": {
-  "capex": 2238953685.22,
-  "capex_all": 5962257808.94,
+  "capex": 2238728256.94,
+  "capex_all": 5962032380.65,
   "it_hw": 3095300000.0,
   "it_mw": 100.0,
   "lines": {
@@ -569,15 +569,15 @@
    "onsite": 328004123.71,
    "racks": 69142857.14,
    "security": 50062831.86,
-   "spares": 2740206.09
+   "spares": 2514777.8
   },
   "racks": 2381.0,
   "rfs": 59.76,
   "warnings": 0
  },
  "100 MW AI campus|Kyber NVL144 (Vera Rubin Ultra)": {
-  "capex": 3757175423.26,
-  "capex_all": 8348179546.97,
+  "capex": 3756980234.97,
+  "capex_all": 8347984358.69,
   "it_hw": 3507000000.0,
   "it_mw": 100.0,
   "lines": {
@@ -593,15 +593,15 @@
    "onsite": 284004123.71,
    "racks": 121550000.0,
    "security": 77714380.08,
-   "spares": 2372622.09
+   "spares": 2177433.8
   },
   "racks": 167.0,
   "rfs": 59.76,
   "warnings": 4
  },
  "100 MW AI campus|Vera Rubin NVL72": {
-  "capex": 2402419276.75,
-  "capex_all": 6676907761.69,
+  "capex": 2402224088.46,
+  "capex_all": 6676712573.4,
   "it_hw": 3461850000.0,
   "it_mw": 100.0,
   "lines": {
@@ -617,15 +617,15 @@
    "onsite": 284004123.71,
    "racks": 104565859.03,
    "security": 54366471.14,
-   "spares": 2372622.09
+   "spares": 2177433.8
   },
   "racks": 441.0,
   "rfs": 59.76,
   "warnings": 1
  },
  "100 MW AI campus|preset": {
-  "capex": 2402419276.75,
-  "capex_all": 6676907761.69,
+  "capex": 2402224088.46,
+  "capex_all": 6676712573.4,
   "it_hw": 3461850000.0,
   "it_mw": 100.0,
   "lines": {
@@ -641,7 +641,7 @@
    "onsite": 284004123.71,
    "racks": 104565859.03,
    "security": 54366471.14,
-   "spares": 2372622.09
+   "spares": 2177433.8
   },
   "racks": 441.0,
   "rfs": 59.76,

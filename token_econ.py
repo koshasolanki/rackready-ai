@@ -35,7 +35,9 @@ IN_DEVELOPMENT = "In development"
 WHY_NOT = {
     # Throughput sources: SemiAnalysis InferenceX; MLPerf Inference v6.1 preview (see docs/VERIFICATION.md)
     "Vera Rubin NVL72": "No published DeepSeek R1 throughput run yet; the available DeepSeek R1 figure is a preview on a "
-                        "different benchmark (vendor-submitted).",
+                        "different benchmark (vendor-submitted). NVIDIA's GTC DC blog (1 Dec 2026) cites up to 10x tokens "
+                        "per megawatt versus Grace Blackwell (per announced reference; not yet independently measured on "
+                        "the shared benchmark).",
     "Kyber NVL144 (Vera Rubin Ultra)": "Not shipping; no measured throughput.",
     "ASIC rack (estimated)": "No public measurement for a generic custom accelerator.",
 }
