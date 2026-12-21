@@ -52,7 +52,7 @@ RATES = {
     "design_pct": 0.025,             # design fee carved from general conditions (assumption)
     "substation_share_26": 0.15,     # on-site HV substation share of electrical when service is on-site HV
     "spares_pct": 0.0,               # critical spares: no published rate, Under research (was 1%, unsourced)
-    "diesel_per_gal": 5.47,          # was 6.00. US on-highway diesel $5.474/gal, week of 30 Nov 2026 (https://www.eia.gov/petroleum/gasdiesel/); bulk lower
+    "diesel_per_gal": 5.02,          # was 5.47. US on-highway diesel $5.015/gal, week of 14 Dec 2026 (released 15 Dec 2026, https://www.eia.gov/petroleum/gasdiesel/); bulk lower
     "onsite_per_kw": 2_000.0,        # gas turbine / engine plant, $/kW installed (public cost study range)
     "onsite_margin": 1.10,           # plant sized at 1.1 x facility peak
     "rack_per_rack": 6_000.0,        # rack enclosure, HGX-type platforms (NVL-type prices include the rack)

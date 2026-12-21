@@ -86,7 +86,7 @@ What to ask NVIDIA and the POD makers to close these: [DSX_POD_DATA_REQUEST.md](
 
 | Item | RackReady | Other source | Note |
 |---|---|---|---|
-| Facility cost per MW, Vera Rubin | **Resolved 2 Dec 2026**: $19.16M/MW basis (was $21.63M, interpolated with no source) -> $24.9M/MW all-in | Bernstein $15B per GW of facility power = $19.2M per MW of rack load; 2026 Data Center Development Cost Guide $17.6M/MW all-in | See the bridge below. Same scope is within 3% of Bernstein; the rest is contingency, owner costs and cost growth. |
+| Facility cost per MW, Vera Rubin | **Resolved 2 Dec 2026**: $19.16M/MW basis (was $21.63M, interpolated with no source) -> $24.02M/MW all-in | Bernstein $15B per GW of facility power = $19.2M per MW of rack load; 2026 Data Center Development Cost Guide $17.6M/MW all-in | See the bridge below. Same scope is within 3% of Bernstein; the rest is contingency, owner costs and cost growth. |
 | Facility residual value | not counted (10-year analysis) | buildings last 20-30 years | Conservative: understates net present value; payback is unaffected. |
 
 ### Benchmark bridge: published figure -> this app (100 MW Vera Rubin preset, $M per MW of IT, no GPUs)
@@ -265,10 +265,12 @@ widened for Blackwell (below).
 | WUE, evaporative towers | about 2.3 L/kWh (physics: evaporation = heat / 2,430 kJ/kg, 5 cycles) | 1.8-2.6 | Verified | public operator reports; hyperscale averages 1.8-1.9 |
 | WUE, dry/adiabatic (liquid) | 0.20 L/kWh | 0-0.5 | Verified range | operator reports (dry coolers near zero; best fleets about 0.3) |
 | Diesel use | 0.070 gal/kWh | 0.068-0.072 at high load | Verified | 2,000 kVA / 1,600 ekW genset at full load about 114 gal/h |
-| Maintenance | 2% of facility cost/yr | 1.5-3% | Assumption | |
-| Staffing | 8 + 0.5 FTE per MW, $140k loaded | | Assumption | |
-| Insurance / property tax | 0.3% / 0.5% of facility cost | site-specific | Assumption | |
-| Cloud operations overhead | 15% of revenue | 10-20% | Assumption | |
+| Maintenance | $120k per MW IT per year | | Sourced | Epoch AI 1 GW AI data center TCO ($120M/yr per GW, 14 May 2026, https://epoch.ai/data-insights/ai-datacenter-cost-breakdown) |
+| Staff | $40k per MW IT per year | | Sourced | Epoch AI 1 GW AI data center TCO ($40M/yr per GW, 14 May 2026) |
+| Taxes (property and payroll) | $143k per MW IT per year (after typical abatements) | site-specific | Sourced | Epoch AI 1 GW AI data center TCO ($143M/yr per GW, 14 May 2026) |
+| Water (operating) | $6k per MW IT per year | | Sourced | Epoch AI 1 GW AI data center TCO ($6M/yr per GW, 14 May 2026) |
+| Insurance | Under research (not counted) | site-specific | Under research | Not broken out in the published TCO model |
+| Cloud operations overhead | 15.5% of revenue | 10-20% | Sourced | CoreWeave FY2025 results (26 Feb 2026): S&M $144M + G&A $651M on $5,131M revenue |
 
 ## 4. GPU rental prices: one basis (re-read 2 Dec 2026)
 
@@ -285,7 +287,7 @@ rate is an **estimate** and the derivation is stated (also shown as a warning in
 | B200 HGX | $3.98 | $7.09 (gpu.gl 3-yr low) | 3-yr median, 5 providers (lowest $3.50); 1-yr median $4.68 | Verified | $3.15-14.24 |
 | GB200 NVL72 | $4.73 | $11.90 (one hyperscaler 3-yr list) | **Estimate**: no 3-yr price on the tracker; 1-yr median $6.04 (one provider) x 0.783 = average 3-yr/1-yr ratio of H100, H200, B200, GB300 on the same tracker. Cross-checks: reported 3-yr GB200 NVL72 deal $3.63 (Jun 2026) and Azure West US 3 3-yr list $11.90 (https://computemarketprice.com/contracts/, re-read 2 Dec 2026) | Estimate | $3.63-27.04 (deal to Azure on-demand list, https://gpueconomy.com/providers/azure/gb200, 2 Dec 2026) |
 | GB300 NVL72 | $5.10 | $5.90 (mid-market pick) | 3-yr median, 3 providers ($4.62, $5.10, $5.95); 1-yr median $8.17 | Verified | $4.62-18.00 |
-| Vera Rubin NVL72 | $7.35 | $10.84 (estimate) | median of two published 3-year reserved prices: Runware $7.25, STN $7.45 (indicative), read 2 Dec 2026 | Sourced, indicative | pre-orders for 2027 capacity |
+| Vera Rubin NVL72 | $7.35 | $10.84 (estimate) | median of two published 3-year reserved prices: Runware $7.25, STN $7.45 (indicative), re-read 21 Dec 2026; short-term context: AWS Capacity Blocks launched 1 Dec 2026 at $28.93/GPU-hr (72-GPU UltraServer, N. Virginia) and $25.834 (8-GPU, Oregon; B300 $16.146) — https://aws.amazon.com/ec2/capacityblocks/pricing/ and https://aws.amazon.com/about-aws/whats-new/2026/12/amazon-ec2-p7-verarubin-rubin-available/ | Sourced, indicative | pre-orders for 2027 capacity (short-term blocks $25.83-$28.93) |
 | Kyber NVL144 | $3.35 per die ($6.69 per package) | $3.00 (assumption) | **Estimate**: GB300 $5.10 x ($21M/576 vs $4.0M/72) | Estimate | no market yet |
 | ASIC rack | $2.29 | $3.00 (assumption) | **Estimate**: GB300 $5.10 x ($1.6M/64 vs $4.0M/72) | Estimate | no market |
 
@@ -313,7 +315,7 @@ Lead time = released for manufacture (approved submittals) to delivery, incl. fa
 | Chillers / CDUs / busway | 55 / 40 / 26 | 40-70 / 30-50 / 16-40 | Verified range | 2026 surveys; busway depends on rating |
 | Fire pumps and pre-action valves; carrier fiber laterals | 28; 52 | 20-36; 26-78 | Assumption | confirm with suppliers and carriers |
 | Gas turbines (bridging / on-site) | aeroderivative about 40 months; heavy-frame waitlist 278 weeks (about early 2032); HV circuit breakers 137 weeks | | Verified (commentary) | https://www.woodmac.com/blogs/the-edge/speed-to-power-solutions-us-data-centres-challenges/ (30 Oct 2026, re-read 1 Dec 2026) |
-| Months to utility power (default by location) | N. Virginia 54; Dallas / Texas 36; Phoenix 42; other locations 54 (placeholder) | 18 to 84 | Virginia verified; Texas published range 2-4 years (mid-point, secondary page for the ASHRAE framework; primary not opened); Phoenix a modelled estimate that its publisher says is not a utility date; the rest have no sourced figure and are flagged in the app | Virginia 54 months at best, Ohio 84 (Oct 30, 2026, https://www.woodmac.com/blogs/the-edge/speed-to-power-solutions-us-data-centres-challenges/); Texas https://datacentersiteselectioncriteria.com/data-center-power-availability-by-market/ (Nov 2026); Phoenix https://dchub.cloud/ai-answers/time-to-power-phoenix (12 Nov 2026); Dublin: the grid operator calls greater Dublin fully constrained (https://www.eirgrid.ie/sites/default/files/publications/Data-Centre-Constrained-Area-Overview-May-2026.pdf, May 2026) |
+| Months to utility power (default by location) | N. Virginia 54; Dallas / Texas 36; Phoenix 42; Singapore 48; Mumbai 24; NY/NJ, Dublin, Nordics 54 (placeholder) | 18 to 84 | Virginia verified; Texas published range 2-4 years; Phoenix modelled estimate (cross-check: JLL Jan 2026 chart ~30 mo, kept 42 as more recent/cautious); Singapore (~48 mo) and Mumbai (~24 mo) approximate readings from JLL 2026 Global Data Center Outlook p. 18 bar chart without data labels; Dublin placeholder 54 with note that new connections are paused until 2028; NY/NJ and Nordics flagged placeholders | Virginia 54 months at best, Ohio 84 (WoodMac, Oct 30, 2026); Texas (Nov 2026); Phoenix (DC Hub, 12 Nov 2026); Mumbai ~24 mo, Singapore ~48 mo, Dublin paused until 2028, Phoenix ~30 mo cross-check: JLL 2026 Global Data Center Outlook p. 18 (Jan 5, 2026, https://www.jll.com/content/dam/jllcom/en/global/documents/reports/research-reports/26-research-global-data-center-outlook-new.pdf); Dublin grid constraint: EirGrid May 2026 |
 
 **Procurement chain per item (reverse schedule):** specification and RFQ 6 wk + bids 6 + award/PO 3 + submittal
 preparation 5 + review 8 + quoted lead + staging 1.5, plus a 15% buffer on submittals and lead (planning practice:
@@ -437,7 +439,8 @@ the model always uses direct-to-chip liquid cooling. Immersion is a niche option
   mapping above only). Editions and URLs: section 10.
 - 2026 equipment procurement surveys (lead times) and published overtime-productivity studies.
 - US EPA Technology Transitions rule (low-GWP refrigerants for IT cooling, 2027).
-- Public GPU rental price trackers (October 2026).
+- Public GPU rental price trackers (updated December 2026; 3-year reserved medians re-read 21 Dec 2026; hourly/short-term increases documented via American Compute 19 Dec 2026 https://www.amcompute.com/insights/why-gpu-rental-prices-rose-in-2026, Platform Monkey 20 Nov 2026 https://platform-monkey.com/articles/gpu-rental-price-inflection-2026, and Mulligan Compute daily index 21 Dec 2026 https://mulligancompute.com/price-index/).
+- NVIDIA GTC DC blog (Ian Buck, 1 Dec 2026, https://blogs.nvidia.com/blog/ian-buck-gtc-dc-26/): DSX MaxLPS ~30% less power with dry coolers (near-zero water) and up to 10x tokens/MW vs Grace Blackwell (both per announced reference; model numbers unchanged).
 
 ## 9. End-to-end cost lines and the "Include in total" checklist
 
@@ -458,7 +461,7 @@ rule-based narrative, the one-page PDF, the Markdown report and the CSV exports.
 | 10 | Design, permits and fees | ticked | 2.5% design carve + owner costs | Assumption (below published A/E fee guides) |
 | 11 | Commissioning | ticked | 1.5% of construction (0.75-2%) | Trade press: about 1.5% of construction cost for complex data centers |
 | 12 | Owner contingency and escalation | ticked | planning contingency + escalation to the construction mid-point | Assumption; cost index |
-| 13 | Spares and first fill | ticked | 1% of electrical + mechanical + diesel first fill at $5.47/gal (was $6.00) | US EIA on-highway diesel $5.474/gal, week of 30 Nov 2026, https://www.eia.gov/petroleum/gasdiesel/ |
+| 13 | Spares and first fill | ticked | Critical spares Under research (0% counted) + diesel first fill at $5.02/gal (was $5.47) | US EIA on-highway diesel $5.015/gal, week of 14 Dec 2026 (released 15 Dec 2026), https://www.eia.gov/petroleum/gasdiesel/ |
 
 **Greenfield carve.** Lines 1, 2 (site part), 3 (substation part), 7, 8, 9, 10 (design part), 11 and 12 (embedded
 contingency) are regrouped from the facility estimate, so they add back exactly to the facility cost (tested). Only
@@ -469,7 +472,7 @@ spares, the interconnect allowance, land and (for HGX-type platforms) racks and 
 | 100 MW GB300 NVL72 greenfield | $2,367.9M | $23.68M | $6,115.9M | $61.16M |
 | 10 MW H200 HGX greenfield | $215.1M | $21.51M | $588.6M | $58.86M |
 
-## 10. Codes and standards: editions checked on the publishers' sites (October 2026)
+## 10. Codes and standards: editions checked on the publishers' sites (re-checked December 2026)
 
 | Code / standard | Edition used | Publisher page |
 |---|---|---|
@@ -592,7 +595,7 @@ checked): a cooling maker whose US production starts only in 2027; a CDU product
 multinational with no category-specific US source; two makers whose sources covered other products (for example
 1-10 MVA units, not LPTs); US makers of optical transceivers; guessed product URLs that did not resolve.
 
-## 13. Final QA checks (October 2026)
+## 13. Final QA checks (updated December 2026)
 
 | Check | Result | Enforced by |
 |---|---|---|

@@ -114,22 +114,25 @@ GRID_WAIT = {
         "rechecked Nov 2026); "
         "mid-point of the range used; primary document not opened; a 500 MW transmission-tier request can take 4-6 years"),
     "US - Phoenix": (42, "estimate",
-        # Source: DC Hub, "Time to power: Phoenix", 12 Nov 2026
+        # Source: DC Hub, "Time to power: Phoenix", 12 Nov 2026; cross-check: 2026 global data center outlook p. 18 (Jan 5, 2026, see docs/VERIFICATION.md) chart ~30 months (kept 42 as more recent and cautious)
         "modelled estimate of about 42 months from a public industry tracker, not a utility date "
         "(as of 12 Nov 2026)"),
     "US - New York / New Jersey": (GRID_WAIT_PLACEHOLDER, "none",
         "no sourced figure found (1 Dec 2026); 54 months is a placeholder, not a finding"),
     "Ireland - Dublin": (GRID_WAIT_PLACEHOLDER, "none",
         "no sourced time-to-power; the Irish grid operator's May 2026 overview calls greater Dublin fully constrained for "
-        # Source: EirGrid, Data Centre Constrained Area Overview, May 2026
-        "new data centres, so 54 months is a placeholder and may be optimistic"),
+        # Source: EirGrid, Data Centre Constrained Area Overview, May 2026; 2026 global data center outlook p. 18 (Jan 5, 2026, see docs/VERIFICATION.md) notes new connections paused until 2028
+        "new data centres and new grid connections are paused until 2028, so 54 months is a placeholder and may be optimistic"),
     "Nordics - Stockholm / Oslo": (GRID_WAIT_PLACEHOLDER, "none",
         "no sourced figure found (1 Dec 2026); 54 months is a placeholder, not a finding"),
-    "Singapore": (GRID_WAIT_PLACEHOLDER, "none",
-        "no sourced figure found (1 Dec 2026): capacity is allocated by call for applications rather than a queue; "
-        "54 months is a placeholder, not a finding"),
-    "India - Mumbai": (GRID_WAIT_PLACEHOLDER, "none",
-        "no sourced figure found (1 Dec 2026); 54 months is a placeholder, not a finding"),
+    "Singapore": (48, "published",
+        # Source: 2026 global data center outlook, Jan 5, 2026, p. 18 (see docs/VERIFICATION.md; bar chart without data labels; approximate)
+        "about 48 months (published, approximate reading from a 2026 global data center market chart without data labels; "
+        "capacity is allocated by call for applications rather than a standard queue)"),
+    "India - Mumbai": (24, "published",
+        # Source: 2026 global data center outlook, Jan 5, 2026, p. 18 (see docs/VERIFICATION.md; bar chart without data labels; approximate)
+        "about 24 months (published, approximate reading from a 2026 global data center market chart without data labels; "
+        "actual dates are set by the serving utility)"),
 }
 GRID_WAIT_SOURCE = GRID_WAIT["US - Northern Virginia"][2]
 

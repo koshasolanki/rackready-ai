@@ -122,7 +122,7 @@ CAPEX_NOTE = ("Illustrative only. A public 2025 consultancy estimate splits AI d
 
 # Terms of use: short and plain. TERMS.md in the repo is generated from this list (tested to match).
 TERMS_TITLE = "Terms of use"
-TERMS_INTRO = "RackReady AI · plain-language terms for the app and its outputs. Last updated: October 2026."
+TERMS_INTRO = "RackReady AI · plain-language terms for the app and its outputs. Last updated: December 2026."
 TERMS = [
     # Dec 2026: legal notice first (Kosha: remove named references from the app except NVIDIA, and keep it legal)
     ("Legal notice", LEGAL_NOTICE),

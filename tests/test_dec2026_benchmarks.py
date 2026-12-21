@@ -34,8 +34,9 @@ def test_sourced_regions():
     assert E.region_wait("US - Northern Virginia")[:2] == (54, "published")
     assert E.region_wait("US - Dallas / Texas")[:2] == (36, "published")       # mid-point of 2-4 years
     assert E.region_wait("US - Phoenix")[:2] == (42, "estimate")
-    for r in ("US - New York / New Jersey", "Ireland - Dublin", "Nordics - Stockholm / Oslo", "Singapore",
-              "India - Mumbai"):
+    assert E.region_wait("Singapore")[:2] == (48, "published")
+    assert E.region_wait("India - Mumbai")[:2] == (24, "published")
+    for r in ("US - New York / New Jersey", "Ireland - Dublin", "Nordics - Stockholm / Oslo"):
         assert E.region_wait(r)[:2] == (54, "none")
 
 
@@ -55,9 +56,10 @@ def test_wait_warnings():
     assert "below the published grid-connection wait" in w({"region": "US - Dallas / Texas", "months_to_power": 18})
     assert "below the published grid-connection wait" not in w({"region": "US - Dallas / Texas"})
     assert "modelled estimate" in w({"region": "US - Phoenix"})
-    assert "no sourced figure" in w({"region": "Singapore"})
-    assert "no sourced figure" not in w({"region": "Singapore", "months_to_power": 60})
+    assert "no sourced figure" in w({"region": "US - New York / New Jersey"})
+    assert "no sourced figure" not in w({"region": "US - New York / New Jersey", "months_to_power": 60})
     assert "no sourced time-to-power" in w({"region": "Ireland - Dublin"})
+    assert "paused until 2028" in w({"region": "Ireland - Dublin"})
 
 
 def test_region_change_updates_months_in_the_app():
@@ -66,6 +68,10 @@ def test_region_change_updates_months_in_the_app():
     at.selectbox(key="w_region").set_value("US - Dallas / Texas").run()
     assert not at.exception and at.number_input(key="w_mtp").value == 36
     at.selectbox(key="w_region").set_value("Singapore").run()
+    assert at.number_input(key="w_mtp").value == 48
+    at.selectbox(key="w_region").set_value("India - Mumbai").run()
+    assert at.number_input(key="w_mtp").value == 24
+    at.selectbox(key="w_region").set_value("US - New York / New Jersey").run()
     assert at.number_input(key="w_mtp").value == 54
     assert any("No sourced figure" in c.value for c in at.caption)
 
@@ -109,7 +115,7 @@ def test_gpu_defaults_and_ranges_from_dated_sources():
 
 
 def test_diesel_and_turbine_notes():
-    assert CL.RATES["diesel_per_gal"] == pytest.approx(5.47)
+    assert CL.RATES["diesel_per_gal"] == pytest.approx(5.02)
     assert "278 weeks" in CX.TURBINE_NOTE and "137 weeks" in CX.TURBINE_NOTE
 
 

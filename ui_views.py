@@ -224,7 +224,9 @@ def tab_costs(res):
              + (" cooling (picked automatically above 45 kW/rack)" if d["cooling_auto"] else ""))
         it_amt = amt["gpu"]["amount"] + amt["fabric"]["amount"]
         it_in = amt["gpu"]["included"] or amt["fabric"]["included"]
-        mrow([("Total (ticked lines)", R.money(cl["total"]), f"all lines {R.money(cl['total_all'])}"),
+        _cost_dev = R.in_development(res)["cost"]
+        mrow([("Total (ticked lines)", R.money(cl["total"]),
+               (f"planning assumption · all lines {R.money(cl['total_all'])}" if _cost_dev else f"all lines {R.money(cl['total_all'])}")),
               ("Facility construction", R.money(d["cost"]["facility"]), f"{R.money(d['facility_per_mw'])}/MW"),
               ("GPU + network hardware", R.money(it_amt), "in the total" if it_in else "not in the total"),
               ("Contingency + escalation", R.money(amt["contingency"]["amount"]),
@@ -305,10 +307,10 @@ def tab_future(res):
         mrow([("Day-one rack", R.day_one_density(res).split(" about ")[-1].split(";")[0][:24], "today"),
               ("Target rack", f"{f['target_kw']:,.0f} kW", "announced specification"),
               ("Cost of each path", R.UNDER_RESEARCH, "no published price for 600 kW racks"),
-              ("Core and shell", f"{len(now_fail)} fail" if gf else "n/a", "must be right now")])
+              ("Core and shell", f"{len(now_fail)} fail" if gf else "n/a", "future rack check · must be right now")])
     else:
         head("Future-proofing is off for this case", f["reason"])
-        mrow([("Core and shell", f"{len(now_fail)} fail" if gf else "n/a", "must be right now"),
+        mrow([("Core and shell", f"{len(now_fail)} fail" if gf else "n/a", "future rack check · must be right now"),
               ("Horizon", "Today only", "pick 5, 10 or 15 years in the sidebar")])
     if now_fail:
         crit(f"{len(now_fail)} core-and-shell item(s) fail for the next racks ("
@@ -538,6 +540,10 @@ def token_view(res):
         _df(pd.DataFrame(rows, columns=["Platform", "Tokens per second per GPU", "Tokens per second per megawatt of IT",
                                         "Token revenue per GPU-hour", "Rental price per GPU-hour", "Run dates / note"]))
         # Throughput source: SemiAnalysis InferenceX; price source: OpenRouter (see docs/VERIFICATION.md)
+        _cp("NVIDIA's GTC DC blog (1 Dec 2026) cites up to 10x tokens per megawatt for Vera Rubin versus Grace Blackwell "
+            "(per announced reference). On the shared benchmark above, measured Grace Blackwell throughput is 3.64 million "
+            "tokens per second per megawatt (GB200 NVL72) and 3.24 million (GB300 NVL72); Vera Rubin stays In development "
+            "until an independent like-for-like run is published.")
         _cp(f"Throughput: published inference benchmark runs, {TK.WORKLOAD} (read 2 Dec 2026). "
             f"Price: {TK.PRICE_NOTE}. Token revenue per GPU-hour = tokens per second x 3,600 x "
             "price per million / 1,000,000.")
@@ -559,6 +565,14 @@ def tab_ops(res):
           ("Other operating costs", R.money(c["fixed"] + c["overhead"]), "published rates"),
           ("Net per year", R.money(c["net"]), "before any hardware refresh")])
     returns_drivers(res)
+    if x.get("basis") == "gpu":
+        _cp("Market context (Dec 2026): hourly and short-term GPU rental rates rose through late 2026 "
+            "(daily public tracker medians on 21 Dec 2026: H100 $3.92/hr hourly / $3.14 mixed-term contract, "
+            "H200 $4.59 / $3.74, B200 $8.50 / $5.11, GB200 $13.77 hourly, GB300 $18.00 / $6.84). "
+            "For Vera Rubin, public short-term reserved blocks launched 1 Dec 2026 at $28.93 per GPU-hour "
+            "(72-GPU server, Northern Virginia) and $25.83 (8-GPU node, Oregon; previous-generation B300 $16.15 on "
+            "the same scheme). Published 3-year reserved medians are unchanged as of 21 Dec 2026, so the model "
+            "keeps its 3-year reserved basis; override the rental rate in the sidebar to test higher short-term pricing.")
     if res["mode"] == "greenfield":
         token_view(res)
         contract_drivers_view(res)
@@ -727,10 +741,16 @@ def dsx_clock_section(res):
     S = x["schedule"]
     _mk("**NVIDIA DSX POD clock (the last mile).** The 14-day install starts only when power, the 800 VDC "
         "conversion, the water loop and the cooler yard are ready.")
+    _sched_dev = R.in_development(res)["first"]
+    if _sched_dev:
+        _cp("Planning assumption: the months below assume PODs are on site when utility power arrives. "
+            "Headline first computing stays In development until you enter a vendor POD lead time.")
     c = st.columns(3)
     metric(c[0], "Site ready", f"month {S['site_month']:.0f}", "best case")
-    metric(c[1], "First token", f"month {S['first_token_month']:.1f}", f"{S['saving_months']:+.1f} months vs stick-built")
-    metric(c[2], "Last POD running", f"month {S['last_pod_month']:.1f}", f"{S['set_days']:,} crane days")
+    metric(c[1], "First token", f"month {S['first_token_month']:.1f}",
+           ("planning assumption · " if _sched_dev else "") + f"{S['saving_months']:+.1f} months vs stick-built")
+    metric(c[2], "Last POD running", f"month {S['last_pod_month']:.1f}",
+           ("planning assumption · " if _sched_dev else "") + f"{S['set_days']:,} crane days")
     _df(R.dsx_tables(res)["dsx_pod_clock"])
 
 
@@ -764,8 +784,9 @@ def tab_schedule(res):
     items = [("Utility power on", f"month {b['power_month']:.0f}", "energization starts"),
              ("Ready for IT", f"month {S['sc']:.0f}", S["range_text"].replace("about ", "").replace(" from start", ""))]
     if x:
+        _sdev = R.in_development(res)["first"]
         items.append(("First token (DSX POD)", f"month {x['schedule']['first_token_month']:.1f}",
-                      f"{x['schedule']['saving_months']:+.1f} months vs stick-built"))
+                      ("planning assumption · " if _sdev else "") + f"{x['schedule']['saving_months']:+.1f} months vs stick-built"))
     if b["item"]:
         items.append(("Longest lead", f"{b['lead_wk']:,} wk", b["item"].split(" (")[0][:30]))
     mrow(items)
@@ -970,7 +991,8 @@ SOURCES = [
      "racks; Kyber NVL144 rack; Vera Rubin DSX reference design"),
     ("NVIDIA DSX POD page and GTC DC blog, Dec 1, 2026", "Factory-built containers with seven liquid-cooled Vera Rubin "
      "racks: \"as little as 14 days\" from delivery to running on a prepared site (vendor claim; about six months "
-     "for a traditional build, per NVIDIA)"),
+     "for a traditional build, per NVIDIA); DSX MaxLPS cited at about 30% less power for the same output with dry coolers "
+     "and near-zero water, and up to 10x tokens per megawatt versus Grace Blackwell (per announced reference; model numbers unchanged)"),
     ("NVIDIA newsroom, Oct 21, 2026", "Vera Rubin cooling liquid up to 45 C with dry coolers (near-zero cooling water); "
      "local climate decides whether extra mechanical cooling is needed during the hottest periods"),
     ("US government energy statistics, 2026", "US industrial electricity about 9 cents/kWh"),
@@ -983,7 +1005,11 @@ SOURCES = [
      "$1.18-11.06; H200 $2.00-10.60; B200 $3.15-14.24; GB200 $3.63-27.04 (deal to hyperscaler list); GB300 $4.62-18.00"),
     ("Public GPU contract-price tracker, rows dated Oct 2026", "GB300 3-year contracts about $4.62-7.15/GPU-hr; "
      "GB200 large-cloud 3-year $11.90; reported 3-year GB200 NVL72 deal $3.63 (Jun 2026)"),
-    ("US government diesel price survey, week of Nov 30, 2026", "US on-highway diesel about $5.47/gal"),
+    ("Public daily GPU price tracker and short-term cloud pricing, Dec 2026", "Hourly and short-term rates rose in late 2026 "
+     "(21 Dec 2026 hourly medians: H100 $3.92, H200 $4.59, B200 $8.50, GB200 $13.77, GB300 $18.00); Vera Rubin short-term "
+     "reserved blocks launched 1 Dec 2026 at $28.93/GPU-hr (72-GPU server, N. Virginia) and $25.83 (8-GPU, Oregon; B300 $16.15); "
+     "3-year reserved medians unchanged"),
+    ("US government diesel price survey, week of Dec 14, 2026", "US on-highway diesel about $5.02/gal"),
     ("Power-sector research, Oct 30, 2026", "Virginia grid wait 54 months at best, Ohio 84; heavy-frame gas turbine "
      "waitlist 278 weeks; transformer waitlist 162 weeks; circuit breakers 137 weeks"),
     # Source: ASHRAE TC 9.9 Thermal Guidelines

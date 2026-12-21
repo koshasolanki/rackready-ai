@@ -156,9 +156,10 @@ def test_preset_totals_pinned():
     # Dec 2 benchmark reconciliation: Vera Rubin facility rate $21.63M -> $19.16M per MW (sourced basis): 2806.8 -> 2494.5.
     # Dec 2 sourcing pass: owner costs (3%), utility upgrade allowance and critical spares have no published rate,
     # so they are Under research and not counted: 2494.5 -> 2402.4.
-    want = {"100 MW AI campus": (2402.4, 6676.9),
+    # Dec 21, 2026: diesel updated $5.47 -> $5.02/gal (EIA $5.015/gal, week of Dec 14, 2026): 2402.4 -> 2402.2.
+    want = {"100 MW AI campus": (2402.2, 6676.7),
             "10 MW edge AI hall": (238.8, 673.3),   # + 13% size factor below 20 MW
-            "Existing-hall fit-out (200 racks, 15 kW -> Vera Rubin)": (586.5, 2525.5)}
+            "Existing-hall fit-out (200 racks, 15 kW -> Vera Rubin)": (586.4, 2525.4)}
     for name, (total, total_all) in want.items():
         h = R.headline(E.run_model(E.PRESETS[name]))
         assert round(h["total"] / 1e6, 1) == total and round(h["total_all"] / 1e6, 1) == total_all, name

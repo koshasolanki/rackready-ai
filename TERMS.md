@@ -1,6 +1,6 @@
 # Terms of use
 
-RackReady AI · plain-language terms for the app and its outputs. Last updated: October 2026.
+RackReady AI · plain-language terms for the app and its outputs. Last updated: December 2026.
 
 **Legal notice.** RackReady AI is a concept-stage planning aid for general understanding only, not engineering, legal, financial or investment advice. Figures are estimates based on publicly available information and the author's own assumptions; real projects need site-specific design, permits and local codes. RackReady AI is not affiliated with, sponsored by or endorsed by NVIDIA or any other company, and product names are trademarks of their respective owners. The app is provided as is, without warranty, and use is at the user's own risk.
 
