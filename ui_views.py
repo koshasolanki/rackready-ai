@@ -15,6 +15,7 @@ import costlines as CL
 import engine as E
 import evm as EV
 import guide as G
+import new_tech as NT
 import platforms as PL
 import procurement as PR
 import report as R
@@ -327,6 +328,8 @@ def tab_future(res):
     if gf:
         with fold("🏗️ Core and shell: is the building ready for the next racks?", expanded=not f.get("active")):
             core_shell_section(res)
+    with fold("⚡ New technologies: pricing and notes (2027 power, cooling & modular blocks)", expanded=True):
+        new_tech_section(res)
     if not f.get("active"):
         return
     with fold("Day one vs future target: what changes"):
@@ -334,6 +337,23 @@ def tab_future(res):
     with fold(f"Provisions to build in now ({len(f['provisions'])})"):
         _df(pd.DataFrame([{"Provision": p["provision"], "What": p["what"], "When": p["when"], "Why": p["why"]}
                           for p in f["provisions"]]))
+
+
+def new_tech_section(res):
+    _cp(NT.NEW_TECH_NOTE)
+    _df(R.new_tech_table(res))
+
+
+def energy_2027_section(res):
+    i = res["inputs"]
+    if i.get("power_stress_2027"):
+        pc = res["design"]["power_cost"] if res["mode"] == "greenfield" else res["future"]["power_cost"]
+        _in(f"**2027 capacity & tariff stress test is ON (+1.5¢/kWh):** effective power price is now "
+            f"${pc:.3f}/kWh (untick in the sidebar to return to the base rate).")
+    with fold(f"⚡ {NT.ENERGY_2027_TITLE}", expanded=bool(i.get("power_stress_2027"))):
+        _cp(NT.ENERGY_2027_SUMMARY)
+        for b in NT.ENERGY_2027_BULLETS:
+            _mk(f"- {b}")
 
 
 def core_shell_section(res):
@@ -564,6 +584,7 @@ def tab_ops(res):
           ("Energy per year", R.money(c["energy"]), "full power, published price"),
           ("Other operating costs", R.money(c["fixed"] + c["overhead"]), "published rates"),
           ("Net per year", R.money(c["net"]), "before any hardware refresh")])
+    energy_2027_section(res)
     returns_drivers(res)
     if x.get("basis") == "gpu":
         _cp("Market context (Dec 2026): hourly and short-term GPU rental rates rose through late 2026 "
@@ -791,6 +812,12 @@ def tab_schedule(res):
         items.append(("Longest lead", f"{b['lead_wk']:,} wk", b["item"].split(" (")[0][:30]))
     mrow(items)
     crit(b["text"])
+    with fold("⚡ 2027 grid queues & bring-your-own-power lead times"):
+        _cp("Heavy-frame natural gas turbines are backlogged into 2029-2031, pushing 2027 bridge builds toward "
+            "solid-oxide fuel cells (months to ~1 year) or aeroderivative turbines (~18-24 months) paired with "
+            "4-hour battery storage. Small modular nuclear reactors remain a 2030s option. Texas resumed large-load "
+            "interconnection processing under stricter curtailment and voltage ride-through rules, and Dublin grid "
+            "connections remain effectively paused until 2028. See Future-ready for verified public pricing and notes.")
     st.plotly_chart(_gantt(S), width="stretch")
     if x:
         with fold("🧊 NVIDIA DSX POD clock", expanded=True):

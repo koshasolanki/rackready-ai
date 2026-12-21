@@ -19,6 +19,7 @@ import costlines as CL
 import delivery as DV
 import engine as E
 import guide as G
+import new_tech as NT
 import platforms as PL
 import procurement as PR
 
@@ -338,15 +339,19 @@ def monte_carlo_tables(res, rows=None) -> dict[str, pd.DataFrame]:
     import risk_mc as MC
     m = MC.simulate(res, rows)
     summ = pd.DataFrame([
-        {"Result": "Total project cost (ticked lines), $M", "Estimate": m["base_cost"] / M, "P50": m["cost_p50"] / M,
-         "P80": m["cost_p80"] / M},
-        {"Result": "Ready for IT, months from start", "Estimate": m["base_rfi"], "P50": m["rfi_p50"],
-         "P80": m["rfi_p80"]},
-        {"Result": "Risk delay, months", "Estimate": 0.0, "P50": m["delay_p50"], "P80": m["delay_p80"]}])
+        {"Result": "Total project cost (ticked lines), $M", "Estimate": m["base_cost"] / M, "Likely": m["cost_p50"] / M,
+         "Cautious": m["cost_p80"] / M},
+        {"Result": "Ready for IT, months from start", "Estimate": m["base_rfi"], "Likely": m["rfi_p50"],
+         "Cautious": m["rfi_p80"]},
+        {"Result": "Risk delay, months", "Estimate": 0.0, "Likely": m["delay_p50"], "Cautious": m["delay_p80"]}])
     risks = pd.DataFrame(MC.risk_rows(res) if rows is None else rows)
     contrib = pd.DataFrame(m["contributions"])
     steps = pd.DataFrame({"Step": range(1, len(m["steps"]) + 1), "How it is worked out": m["steps"]})
-    return {"risk_p50_p80": summ, "risk_inputs": risks, "risk_expected_delay": contrib, "risk_method": steps}
+    return {"risk_likely_cautious": summ, "risk_inputs": risks, "risk_expected_delay": contrib, "risk_method": steps}
+
+
+def new_tech_table(res) -> pd.DataFrame:
+    return NT.new_tech_table(headline(res)["it_mw"])
 
 
 def dsx_tables(res) -> dict[str, pd.DataFrame]:
@@ -456,6 +461,7 @@ def all_tables(res) -> dict[str, pd.DataFrame]:
          "confirm_locally": confirm_locally_table(), "us_procurement": procurement_table(),
          # Supplier links removed from the downloads (Dec 2026); the full URLs stay in procurement.py and docs/VERIFICATION.md
          "procurement_suppliers": supplier_table().drop(columns=["URL"]), "delays_and_fixes": delays_table(),
+         "new_technologies": new_tech_table(res),
          "how_it_works": how_it_works_table()}
     t.update(cx_tables(res))
     if res["mode"] == "greenfield":
@@ -484,7 +490,7 @@ def all_tables(res) -> dict[str, pd.DataFrame]:
 
 # ------------------------------------------------------------------ Excel export
 def _sheet_name(name: str, used: set) -> str:
-    up = {"us": "US", "roi": "ROI", "it": "IT", "ist": "IST", "cx": "Commissioning", "p50": "P50", "p80": "P80"}
+    up = {"us": "US", "roi": "ROI", "it": "IT", "ist": "IST", "cx": "Commissioning"}
     words = [up.get(w, w) if (w != "it" or n == 0) else w
              for n, w in enumerate(re.sub(r"[\[\]:*?/\\]", " ", name.replace("_", " ")).split())]
     text = " ".join(words)
@@ -655,6 +661,10 @@ def markdown_report(res, narrative: str = "", narrative_src: str = "") -> str:
             "## US procurement (long-lead packages)", PR.TARIFF_2026, procurement_table().to_markdown(index=False),
             "### Verified suppliers and sources", PR.DISCLAIMER,
             supplier_table().drop(columns=["URL"]).to_markdown(index=False),
+            "## New technologies: pricing and notes", NT.NEW_TECH_NOTE,
+            new_tech_table(res).to_markdown(index=False),
+            f"### {NT.ENERGY_2027_TITLE}", NT.ENERGY_2027_SUMMARY,
+            "\n".join(f"- {b}" for b in NT.ENERGY_2027_BULLETS),
             "## How it works", how_it_works_table().to_markdown(index=False)]
     out += ["## Benchmark checks", _md(checks_table(res))]
     if narrative:

@@ -67,14 +67,14 @@ CODES = [
      "UL Standards & Engagement", "Cell-to-unit fire tests that NFPA 855 and the IFC use for spacing and protection.",
      "Fire and life safety"),
     ("IBC", "International Building Code", "2027 (first printing Sept 2026)", "ICC",
-     "Construction type, height and area, structure, fire-resistance and egress.", "Building codes"),
+     "Construction type, height and area, structure, fire-resistance and egress. The 2027 edition formally classifies data centers as Group F-1 (moderate-hazard industrial).", "Building codes"),
     ("ASCE/SEI 7", "Minimum Design Loads and Associated Criteria for Buildings and Other Structures", "7-22 (with supplements)",
      "ASCE", "Dead, live, roof, wind, snow and seismic loads, including anchorage of racks, CDUs, pipe and electrical "
      "gear (Chapter 13). The 2024 IBC references 7-22; ASCE 7-28 is scheduled for end-2027.", "Building codes"),
     ("ACI 318", "Building Code Requirements for Structural Concrete", "318-25", "ACI",
      "Slab, foundation and anchor design for heavy racks, transformers and generator pads.", "Building codes"),
     ("IFC", "International Fire Code", "2027 (first printing Sept 2026)", "ICC",
-     "Fire department access, fire protection systems, batteries and hazardous materials in use.", "Building codes"),
+     "Fire department access, fire protection systems, batteries and hazardous materials in use. Aligns with the 2027 IBC Group F-1 data center classification.", "Building codes"),
     ("IMC", "International Mechanical Code", "2027 (digital since Aug 2026)", "ICC",
      "HVAC equipment, ventilation, refrigeration machinery rooms and ductwork.", "Building codes"),
     ("IPC", "International Plumbing Code", "2027", "ICC",
@@ -92,8 +92,8 @@ CODES = [
      "Mechanical and energy"),
     ("ASHRAE 188", "Legionellosis: Risk Management for Building Water Systems", "2021", "ASHRAE",
      "Water management program for cooling towers and other building water systems.", "Mechanical and energy"),
-    ("TIA-942", "Telecommunications Infrastructure Standard for Data Centers", "TIA-942-C (2024)", "TIA",
-     "Data center cabling, spaces, pathways and infrastructure ratings.", "Telecom"),
+    ("TIA-942", "Telecommunications Infrastructure Standard for Data Centers", "TIA-942-C (2024); AI Addendum targeted mid-2027", "TIA",
+     "Data center cabling, spaces, pathways and infrastructure ratings. An upcoming ANSI/TIA-942 AI Addendum for high-density AI infrastructure is targeted for mid-2027.", "Telecom"),
     ("BICSI 002", "Data Center Design and Implementation Best Practices", "2024", "BICSI",
      "Design best practice across power, cooling, cabling and security.", "Telecom"),
     ("Tier Standard: Topology", "Data center tier classification (Tier I-IV)", "Current publisher edition",
@@ -126,7 +126,7 @@ CONFIRM_LOCALLY = [
     "Fire marshal requirements: access roads, water supply, battery rooms, clean agent, pre-incident plan.",
 ]
 
-CODES_NOTE = ("Latest editions as published (checked 1 Dec 2026). The edition that applies is the one your "
+CODES_NOTE = ("Latest editions as published (checked 1 Dec 2026; 2027 cycle notes added 21 Dec 2026). The edition that applies is the one your "
               "jurisdiction adopted: confirm with the AHJ. Early planning reference only, not engineering or code "
               "advice: a licensed engineer and the AHJ must review the design.")
 

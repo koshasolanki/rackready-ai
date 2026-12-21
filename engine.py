@@ -28,12 +28,13 @@ import delivery as DV
 import design as DS
 import dsx_pod as DX
 import guide as G
+import new_tech as NT
 import platforms as PL
 import token_econ as TK
 from design import AIR, COOLING_TYPES, D2C, D2C_AUTO_KW, HYBRID, effective_cooling
 
 D2C_NOTE = "Direct-to-chip liquid cooling picked automatically above 45 kW/rack"
-SOURCES_CHECKED = "2 December 2026"
+SOURCES_CHECKED = "21 December 2026"
 DISCLAIMER = ("Early planning estimate, not a bid: the real cost could be about 30% lower or 50% higher. "
               "Not an engineering deliverable. Sources last checked " + SOURCES_CHECKED + ".")
 ESTIMATE_NOTE = ("Early budget estimate (±30–50%), not a bid: built from per-MW benchmarks and design quantities before any "
@@ -248,7 +249,7 @@ DEFAULT_INPUTS = {
     "current_kw": 15.0, "current_cooling": AIR, "current_gpus": 8, "current_gpu_price": 2.50,
     "current_gpu_hw": 30_000,
     # operations & revenue
-    "power_cost": None, "utilization": 0.80, "years": 10, "gpu_price": None, "price_change": -0.08,
+    "power_cost": None, "power_stress_2027": False, "utilization": 0.80, "years": 10, "gpu_price": None, "price_change": -0.08,
     "include_it": True, "include_fabric": True,
     # cost options
     # owner_pct: no published rate, so Under research and 0 by default (was 3%, unsourced)
@@ -348,7 +349,8 @@ def _gpu_price(i, p):
 
 
 def _power_cost(i):
-    return float(i["power_cost"]) if i.get("power_cost") else REGIONS[i["region"]]["power"]
+    base = float(i["power_cost"]) if i.get("power_cost") else REGIONS[i["region"]]["power"]
+    return base + (NT.POWER_STRESS_ADDER if i.get("power_stress_2027") else 0.0)
 
 
 def _land_price(i):
