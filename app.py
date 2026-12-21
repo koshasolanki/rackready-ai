@@ -18,8 +18,8 @@ import streamlit as st
 import importlib as _il
 import platforms as _pl, design as _ds, buildcx as _cx, engine as _engine, report as _rep, llm as _llm, ui_common as _uic, ui_views as _uiv
 import guide as _gd, codes as _cd, costlines as _cl, procurement as _pr
-import delivery as _dv, dsx_pod as _dx, align as _al, risk_mc as _mc, evm as _evm, schedule_export as _sx, sources_named as _sn
-for _m in (_pl, _ds, _dx, _dv, _gd, _cd, _cx, _cl, _engine, _al, _mc, _evm, _sx, _sn, _pr, _rep, _llm, _uic, _uiv):
+import delivery as _dv, dsx_pod as _dx, align as _al, risk_mc as _mc, evm as _evm, schedule_export as _sx, sources_named as _sn, new_tech as _nt
+for _m in (_pl, _ds, _dx, _dv, _gd, _cd, _cx, _cl, _nt, _engine, _al, _mc, _evm, _sx, _sn, _pr, _rep, _llm, _uic, _uiv):
     _il.reload(_m)
 
 import buildcx as CX
@@ -98,7 +98,7 @@ DERIVED = {
     "w_cm": ("construction_months", ZERO), "w_phases": ("phases", ZERO), "w_stagger": ("phase_stagger_months", RAW),
     "w_scale": ("scale_adjust", RAW), "w_ot": ("overtime_hours", RAW), "w_weather": ("weather_factor", PCT),
     "w_cong": ("congestion_factor", PCT), "w_gp": ("gpu_price", ZERO), "w_util": ("utilization", PCT),
-    "w_pc": ("power_cost", ZERO), "w_pchg": ("price_change", PCT), "w_years": ("years", RAW),
+    "w_pc": ("power_cost", ZERO), "w_pstress": ("power_stress_2027", RAW), "w_pchg": ("price_change", PCT), "w_years": ("years", RAW),
     "w_inc_it": ("include_it", RAW), "w_oh": ("overhead_pct", PCT), "w_cont": ("contingency", PCT),
     "w_owner": ("owner_pct", PCT), "w_land": ("land_per_acre", ZERO), "w_esc": ("escalation", PCT),
     "w_dsx_feed": ("dsx_feed", RAW), "w_dsx_conv": ("dsx_conversion", RAW), "w_dsx_heat": ("dsx_heat", RAW),
@@ -436,6 +436,10 @@ with st.sidebar:
         pc = float(st.number_input("Power price $/kWh (0 = location default)", 0.0, 0.5, step=0.005, key="w_pc",
                                    format="%.3f"))
         inputs["power_cost"] = pc or None
+        inputs["power_stress_2027"] = st.checkbox(
+            "Add 2027 capacity & tariff stress test (+1.5¢/kWh)", key="w_pstress",
+            help="Optional stress test: adds $0.015/kWh on top of the base power price to test 2027 grid "
+                 "capacity-auction caps (~1.4¢/kWh in constrained East Coast grids) and large-load utility tariffs.")
         inputs["price_change"] = _from_widget("w_pchg", st.slider("GPU rental price change per year", -25.0, 5.0,
                                                                     step=1.0, key="w_pchg", format="%.0f%%"))
         inputs["years"] = int(st.slider("Analysis period (years)", 3, 20, key="w_years"))

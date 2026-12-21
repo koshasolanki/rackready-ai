@@ -217,7 +217,7 @@ def derive(basics: dict, preset: dict | None = None) -> dict:
 
     # ---------------------------------------------------------------- financial
     vals.update({"gpu_price": None, "utilization": 0.80, "price_change": -0.08, "years": 10, "overhead_pct": E.OVERHEAD_PCT,
-                 "contingency": E.CONTINGENCY_DEFAULT, "owner_pct": 0.0, "escalation": 0.06, "power_cost": None,
+                 "contingency": E.CONTINGENCY_DEFAULT, "owner_pct": 0.0, "escalation": 0.06, "power_cost": None, "power_stress_2027": False,
                  "land_per_acre": None, "include_it": True})
     est = "ESTIMATE" in (p.get("rate_note") or "")
     rows.append(_row("Money", "GPU rental rate", f"${p['gpu_hr']:.2f}/GPU-hr", ESTIMATE if est or plat == PL.CUSTOM else SOURCED,

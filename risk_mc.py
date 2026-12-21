@@ -152,7 +152,7 @@ def simulate(res, rows: list[dict] | None = None, n: int = ITERATIONS, seed: int
              "Bridging-power risks (gas supply, turbines) left out: no on-site or bridging power is ticked, so ready "
              "for IT already waits for the utility date"),
             f"Contingency applied once: the estimate's planning contingency (${cont_in / 1e6:,.0f}M) is taken out and "
-            "replaced by the simulated pricing spread and delay cost; P80 minus the estimate shows whether the "
+            "replaced by the simulated pricing spread and delay cost; Cautious minus the estimate shows whether the "
             "planning contingency is enough",
             f"Base cost: ticked non-IT lines excluding contingency ${non_it / 1e6:,.0f}M x triangular{COST_SPREAD}"
             + (f" + IT lines ${it_ticked / 1e6:,.0f}M x triangular{IT_SPREAD}" if it_ticked else ""),

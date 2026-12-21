@@ -235,7 +235,7 @@ def test_excel_export_has_every_table(gw):
     assert all(len(n) <= 31 for n in wb.sheetnames)
     for k in ("phases", "returns_3yr_contract"):
         assert k in tables
-    for k in ("roi_sensitivity", "risk_p50_p80", "cash_flow", "future_paths"):   # Under research: not exported
+    for k in ("roi_sensitivity", "risk_likely_cautious", "cash_flow", "future_paths"):   # Under research: not exported
         assert k not in tables
 
 
